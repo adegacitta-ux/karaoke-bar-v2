@@ -1599,7 +1599,6 @@
 
                     if (user) {
                         console.log(user.isAnonymous ? '👤 Sessão anônima ativa' : `🔑 Logado como ${user.email}`);
-                        if (typeof sincronizarDispositivosBloqueados === 'function') sincronizarDispositivosBloqueados();
                     } else if (!anonimoTentado) {
                         // Não havia nenhuma sessão salva (nem DJ, nem anônima) — cria uma agora.
                         anonimoTentado = true;
@@ -1607,6 +1606,7 @@
                             console.error('❌ Erro na autenticação anônima:', error);
                         });
                     }
+                    if (typeof sincronizarDispositivosBloqueados === 'function') sincronizarDispositivosBloqueados();
 
                     restaurarAbaAdminSeNecessario();
                     executarLimpezaHistoricoSeAdmin();
