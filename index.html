@@ -951,18 +951,18 @@
                         <div class="p-6">
                             <p class="text-xs text-gray-400 mb-3">
                                 Diferente do "Relatórios da Noite" (que reseta em "Limpar Tudo"), isso guarda o que foi
-                                cantado ao longo do <strong>último ano</strong> — útil pra saber a música mais pedida do mês/ano.
-                                Registros com mais de 1 ano são removidos automaticamente, pra não acumular pra sempre.
+                                cantado ao longo do <strong>últimos 90 dias</strong> — útil pra saber a música mais pedida do mês/ano.
+                                Registros com mais de 90 dias são removidos automaticamente, pra não acumular pra sempre.
                             </p>
                             <button type="button" id="btn-carregar-historico-permanente" onclick="carregarEstatisticasPermanentes()" class="w-full py-2 rounded-lg border border-indigo-200 text-indigo-600 font-semibold text-sm hover:bg-indigo-50 transition-colors">
-                                <i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Ver estatísticas do último ano
+                                <i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Ver estatísticas do últimos 90 dias
                             </button>
 
                             <div id="permanente-conteudo" class="hidden mt-4 space-y-6">
                                 <div class="grid grid-cols-2 gap-3 text-center">
                                     <div class="bg-indigo-50 rounded-xl py-3">
                                         <div class="text-2xl font-bold text-indigo-600" id="perm-total-musicas">0</div>
-                                        <div class="text-xs text-gray-500">Músicas cantadas (último ano)</div>
+                                        <div class="text-xs text-gray-500">Músicas cantadas (últimos 90 dias)</div>
                                     </div>
                                     <div class="bg-indigo-50 rounded-xl py-3">
                                         <div class="text-2xl font-bold text-indigo-600" id="perm-total-noites">0</div>
@@ -971,14 +971,14 @@
                                 </div>
 
                                 <div>
-                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎵 Músicas mais cantadas (último ano)</h4>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎵 Músicas mais cantadas (últimos 90 dias)</h4>
                                     <ol id="perm-ranking-musicas" class="space-y-1 text-sm text-gray-600">
                                         <!-- Inserido via JS -->
                                     </ol>
                                 </div>
 
                                 <div>
-                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎤 Quem mais cantou (último ano)</h4>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎤 Quem mais cantou (últimos 90 dias)</h4>
                                     <p class="text-xs text-gray-400 -mt-1 mb-2">Considera só o primeiro nome — duas pessoas diferentes com o mesmo primeiro nome em noites diferentes podem aparecer somadas aqui.</p>
                                     <ol id="perm-ranking-cantores" class="space-y-1 text-sm text-gray-600">
                                         <!-- Inserido via JS -->
@@ -1546,6 +1546,7 @@
             }
 
             restaurarAbaAdminSeNecessario();
+            executarLimpezaHistoricoSeAdmin();
         }
 
         let db = null;
@@ -1607,6 +1608,7 @@
                     }
 
                     restaurarAbaAdminSeNecessario();
+                    executarLimpezaHistoricoSeAdmin();
                 });
 
                 // Carrega o nome/cor/e-mail do admin desse bar específico (config pública,
@@ -2618,6 +2620,14 @@
 
         function isAdminAuthenticated() {
             return !!(usuarioAtual && !usuarioAtual.isAnonymous && usuarioAtual.email === ADMIN_EMAIL);
+        }
+
+        let limpezaHistorico90DiasExecutada = false;
+        function executarLimpezaHistoricoSeAdmin() {
+            if (!limpezaHistorico90DiasExecutada && barConfigCarregada && isAdminAuthenticated() && useFirebase && db) {
+                limpezaHistorico90DiasExecutada = true;
+                limparHistoricoPermanenteAntigo(Date.now() - NOVENTA_DIAS_EM_MS);
+            }
         }
 
         // Depois do location.reload() forçado ao voltar de segundo plano (ver
@@ -4303,9 +4313,9 @@
             });
         }
 
-        const UM_ANO_EM_MS = 365 * 24 * 60 * 60 * 1000;
+        const NOVENTA_DIAS_EM_MS = 90 * 24 * 60 * 60 * 1000;
 
-        // Busca só o último ANO do histórico permanente SOB DEMANDA (só quando o DJ
+        // Busca só o últimos 90 DIAS do histórico permanente SOB DEMANDA (só quando o DJ
         // clica no botão) — usa orderByChild pra já filtrar no próprio Firebase (não
         // baixa o resto), então mesmo depois de vários anos de uso a consulta continua
         // limitada a, no máximo, ~1 ano de dados.
@@ -4318,7 +4328,7 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>Carregando...';
 
-            const corte = Date.now() - UM_ANO_EM_MS;
+            const corte = Date.now() - NOVENTA_DIAS_EM_MS;
 
             db.ref(caminhoBar('historicoPermanente')).orderByChild('timestamp').startAt(corte).once('value')
                 .then((snapshot) => {
@@ -4334,12 +4344,12 @@
                 })
                 .finally(() => {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Ver estatísticas do último ano';
+                    btn.innerHTML = '<i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Ver estatísticas do últimos 90 dias';
                 });
         }
 
-        // Remove do banco os registros com mais de 1 ano — mantém o histórico
-        // permanente sempre dentro de uma janela de 12 meses, tanto pra não crescer
+        // Remove do banco os registros com mais de 90 dias — mantém o histórico
+        // permanente sempre dentro de uma janela de 90 dias, tanto pra não crescer
         // pra sempre (custo/armazenamento) quanto pra manter a consulta sempre rápida.
         // Roda sozinha, sem travar nada nem pedir confirmação — é manutenção de rotina.
         function limparHistoricoPermanenteAntigo(corte) {
@@ -4355,7 +4365,7 @@
                     return db.ref(caminhoBar('historicoPermanente')).update(atualizacoes).then(() => chaves.length);
                 })
                 .then((quantidadeRemovida) => {
-                    if (quantidadeRemovida) console.log(`🧹 Histórico permanente: ${quantidadeRemovida} registro(s) com mais de 1 ano removido(s)`);
+                    if (quantidadeRemovida) console.log(`🧹 Histórico permanente: ${quantidadeRemovida} registro(s) com mais de 90 dias removido(s)`);
                 })
                 .catch((error) => console.error('❌ Erro ao limpar histórico permanente antigo:', error));
         }
