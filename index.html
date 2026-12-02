@@ -2940,19 +2940,22 @@
                 if (historicoCompletoCarregado) {
                     dados.historico = historico;
                 }
-                // Grava cada área em seu próprio caminho para permitir regras
-                // específicas sem liberar escrita no nó inteiro "karaoke".
-                const caminhos = ['fila', 'contagem', 'manualFechada', 'apresentacaoAtual', 'dispositivosBloqueados', 'ultimaAtualizacao'];
-                const gravacoes = caminhos.map(chave => db.ref(caminhoBar(chave)).set(dados[chave]));
-                if (historicoCompletoCarregado) gravacoes.push(db.ref(caminhoBar('historico')).set(historico));
-                Promise.all(gravacoes).then(() => {
+                // Atualização multi-caminho atômica: cada recurso é autorizado
+                // pelas próprias regras, sem liberar escrita no nó "karaoke".
+                const atualizacoes = {};
+                Object.keys(dados).forEach(chave => {
+                    atualizacoes[caminhoBar(chave)] = dados[chave];
+                });
+                if (historicoCompletoCarregado) atualizacoes[caminhoBar('historico')] = historico;
+                db.ref().update(atualizacoes, (error) => {
                     syncInProgress = false;
-                    console.log('✅ Dados salvos no Firebase (caminhos separados)');
-                }).catch((error) => {
-                    syncInProgress = false;
-                    console.error('❌ Erro ao salvar no Firebase:', error);
-                    salvarNoLocalStorage();
-                    avisarFalhaAoSalvar(error);
+                    if (error) {
+                        console.error('❌ Erro ao salvar no Firebase:', error);
+                        salvarNoLocalStorage();
+                        avisarFalhaAoSalvar(error);
+                    } else {
+                        console.log('✅ Dados salvos no Firebase (atualização multi-caminho)');
+                    }
                 });
             } catch (error) {
                 syncInProgress = false;
@@ -4321,13 +4324,13 @@
                 // fila/contagem/apresentacaoAtual, a causa do desalinhamento de
                 // vezesCantadas). historicoPermanente (linha acima) não tem esse
                 // problema porque já usa push().
-                const dados = { apresentacaoAtual: null };
-                if (historicoCompletoCarregado) dados.historico = historico;
-                const gravacoes = [db.ref(caminhoBar('apresentacaoAtual')).set(null)];
-                if (historicoCompletoCarregado) gravacoes.push(db.ref(caminhoBar('historico')).set(historico));
-                Promise.all(gravacoes).catch((error) => {
-                    console.error('❌ Erro ao finalizar apresentação:', error);
-                    avisarFalhaAoSalvar(error);
+                const atualizacoes = { [caminhoBar('apresentacaoAtual')]: null };
+                if (historicoCompletoCarregado) atualizacoes[caminhoBar('historico')] = historico;
+                db.ref().update(atualizacoes, (error) => {
+                    if (error) {
+                        console.error('❌ Erro ao finalizar apresentação:', error);
+                        avisarFalhaAoSalvar(error);
+                    }
                 });
             } else {
                 salvarNoLocalStorage();
