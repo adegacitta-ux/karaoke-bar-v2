@@ -1599,6 +1599,7 @@
 
                     if (user) {
                         console.log(user.isAnonymous ? '👤 Sessão anônima ativa' : `🔑 Logado como ${user.email}`);
+                        if (typeof sincronizarDispositivosBloqueados === 'function') sincronizarDispositivosBloqueados();
                     } else if (!anonimoTentado) {
                         // Não havia nenhuma sessão salva (nem DJ, nem anônima) — cria uma agora.
                         anonimoTentado = true;
@@ -2706,6 +2707,7 @@
         // normalmente pra quem for usar o computador/celular como cliente depois)
         function sairDoAdmin() {
             firebase.auth().signOut().then(() => {
+                if (typeof pararListenerAdminDispositivosBloqueados === 'function') pararListenerAdminDispositivosBloqueados();
                 firebase.auth().signInAnonymously().catch((error) => {
                     console.error('❌ Erro ao criar sessão anônima após sair do admin:', error);
                 });
@@ -2713,6 +2715,28 @@
             }).catch((error) => {
                 console.error('❌ Erro ao sair do modo admin:', error);
             });
+        }
+
+        // Clientes só consultam seu próprio status de bloqueio; a lista completa
+        // fica disponível exclusivamente para o DJ autenticado.
+        let listenerAdminDispositivosBloqueadosAtivo = false;
+        function pararListenerAdminDispositivosBloqueados() {
+            if (!db || !listenerAdminDispositivosBloqueadosAtivo) return;
+            db.ref(caminhoBar('dispositivosBloqueados')).off('value');
+            listenerAdminDispositivosBloqueadosAtivo = false;
+        }
+        function sincronizarDispositivosBloqueados() {
+            if (!useFirebase || !db) return;
+            if (isAdminAuthenticated()) {
+                if (listenerAdminDispositivosBloqueadosAtivo) return;
+                listenerAdminDispositivosBloqueadosAtivo = true;
+                db.ref(caminhoBar('dispositivosBloqueados')).on('value', (snapshot) => {
+                    dispositivosBloqueados = snapshot.val() || {};
+                    atualizarUI();
+                }, (error) => tratarErroDeSincronizacao(error));
+            } else {
+                pararListenerAdminDispositivosBloqueados();
+            }
         }
 
         // --- Sincronizar com Firebase ---
@@ -2776,11 +2800,14 @@
                 contagemCantores = snapshot.val() || {};
             }, (error) => tratarErroDeSincronizacao(error));
 
-            db.ref(caminhoBar('dispositivosBloqueados')).on('value', (snapshot) => {
-                if (syncInProgress) return;
-                dispositivosBloqueados = snapshot.val() || {};
+            // O cliente consulta apenas sua própria chave.
+            db.ref(caminhoBar(`dispositivosBloqueados/${DEVICE_ID}`)).on('value', (snapshot) => {
+                if (syncInProgress || isAdminAuthenticated()) return;
+                if (snapshot.val() === true) dispositivosBloqueados[DEVICE_ID] = true;
+                else delete dispositivosBloqueados[DEVICE_ID];
                 atualizarUI();
             }, (error) => tratarErroDeSincronizacao(error));
+            sincronizarDispositivosBloqueados();
 
             // Nota: historico é salvo com o mais recente PRIMEIRO (acaoFinalizarApresentacao
             // usa unshift), então os itens mais recentes ficam nos índices MAIS BAIXOS do
@@ -2894,7 +2921,7 @@
             syncInProgress = true;
             try {
                 const dados = {
-                    fila: fila,
+                    fila: arrayFilaParaMapa(fila),
                     contagem: contagemCantores,
                     manualFechada: filaManualFechada,
                     apresentacaoAtual: apresentacaoAtual,
@@ -2913,15 +2940,19 @@
                 if (historicoCompletoCarregado) {
                     dados.historico = historico;
                 }
-                db.ref(caminhoBar()).update(dados, (error) => {
+                // Grava cada área em seu próprio caminho para permitir regras
+                // específicas sem liberar escrita no nó inteiro "karaoke".
+                const caminhos = ['fila', 'contagem', 'manualFechada', 'apresentacaoAtual', 'dispositivosBloqueados', 'ultimaAtualizacao'];
+                const gravacoes = caminhos.map(chave => db.ref(caminhoBar(chave)).set(dados[chave]));
+                if (historicoCompletoCarregado) gravacoes.push(db.ref(caminhoBar('historico')).set(historico));
+                Promise.all(gravacoes).then(() => {
                     syncInProgress = false;
-                    if (error) {
-                        console.error('❌ Erro ao salvar no Firebase:', error);
-                        salvarNoLocalStorage();
-                        avisarFalhaAoSalvar(error);
-                    } else {
-                        console.log('✅ Dados salvos no Firebase');
-                    }
+                    console.log('✅ Dados salvos no Firebase (caminhos separados)');
+                }).catch((error) => {
+                    syncInProgress = false;
+                    console.error('❌ Erro ao salvar no Firebase:', error);
+                    salvarNoLocalStorage();
+                    avisarFalhaAoSalvar(error);
                 });
             } catch (error) {
                 syncInProgress = false;
@@ -4292,8 +4323,11 @@
                 // problema porque já usa push().
                 const dados = { apresentacaoAtual: null };
                 if (historicoCompletoCarregado) dados.historico = historico;
-                db.ref(caminhoBar()).update(dados, (error) => {
-                    if (error) { console.error('❌ Erro ao finalizar apresentação:', error); avisarFalhaAoSalvar(error); }
+                const gravacoes = [db.ref(caminhoBar('apresentacaoAtual')).set(null)];
+                if (historicoCompletoCarregado) gravacoes.push(db.ref(caminhoBar('historico')).set(historico));
+                Promise.all(gravacoes).catch((error) => {
+                    console.error('❌ Erro ao finalizar apresentação:', error);
+                    avisarFalhaAoSalvar(error);
                 });
             } else {
                 salvarNoLocalStorage();
