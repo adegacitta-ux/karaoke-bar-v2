@@ -3819,14 +3819,6 @@
             const ativos = fila.filter(p => !p.ausenteDesde);
             const ausentes = fila.filter(p => !!p.ausenteDesde);
 
-            function compararPrioridade(a, b) {
-                const diferenca = (a.vezesCantadas || 0) - (b.vezesCantadas || 0);
-                if (diferenca !== 0) return diferenca;
-
-                return (a.timestampFila || a.timestamp || 0) -
-                       (b.timestampFila || b.timestamp || 0);
-            }
-
             // A quantidade de vezes que a pessoa já cantou é o critério principal:
             // quem ainda não cantou fica à frente de quem já cantou uma ou mais vezes.
             // O teto de 75 minutos funciona como desempate DENTRO da mesma faixa,
