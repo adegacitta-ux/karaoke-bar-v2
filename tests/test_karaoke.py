@@ -167,12 +167,15 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     estado_runtime = page.evaluate("""({
         useFirebase: useFirebase,
         dbNulo: db === null,
-        fila: fila.length,
+        authPronta: authPronta,
+        btnEnviarDisabled: !!document.getElementById('btn-enviar')?.disabled,
+        fila: fila.map(p => ({id: p.id, nome: p.nome, deviceId: p.deviceId})),
         apresentacaoAtualNula: apresentacaoAtual === null
     })""")
     print(
         f"[DIAG] nova_pagina bar={bar!r} useFirebase={estado_runtime['useFirebase']} "
-        f"dbNulo={estado_runtime['dbNulo']} fila={estado_runtime['fila']} "
+        f"dbNulo={estado_runtime['dbNulo']} authPronta={estado_runtime['authPronta']} "
+        f"btnEnviarDisabled={estado_runtime['btnEnviarDisabled']} fila={estado_runtime['fila']} "
         f"apresentacaoAtualNula={estado_runtime['apresentacaoAtualNula']}"
     )
     if estado_runtime["useFirebase"] or not estado_runtime["dbNulo"]:
@@ -272,7 +275,16 @@ def test_voto_nao_reconstroi_a_tela(browser, base_url):
     piscar/recarregar a cada voto."""
     context, page, erros = nova_pagina(browser, base_url)
     preencher_pedido(page, "Carlos", "MusicaTeste")
-    pedido_id = page.evaluate("fila[0].id")
+    pedido_id = page.evaluate("fila[0]?.id ?? null")
+    if pedido_id is None:
+        registrar(
+            "Votar NÃO reconstrói a fila/histórico na tela (mesmo com chaves reordenadas)",
+            False,
+            f"nenhum pedido foi criado; useFirebase={page.evaluate('useFirebase')}, "
+            f"fila={page.evaluate('fila')}, erros={erros}",
+        )
+        context.close()
+        return
     page.evaluate(f"acaoProximo({pedido_id})")
     page.wait_for_timeout(150)
 
