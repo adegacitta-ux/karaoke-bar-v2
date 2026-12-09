@@ -622,6 +622,23 @@
             #admin .dj-queue-table { min-width:690px; }
         }
 
+        .admin-queue-actions.confirming { min-width:0; white-space:normal; }
+        .queue-remove-confirm { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; }
+        .queue-remove-confirm__yes, .queue-remove-confirm__no { min-height:48px; padding:.55rem .85rem; border-radius:.65rem; font-size:.8rem; font-weight:800; touch-action:manipulation; }
+        .queue-remove-confirm__yes { background:#B91C1C; color:#fff; border:1px solid #991B1B; }
+        .queue-remove-confirm__no { background:var(--admin-surface); color:var(--admin-text); border:1px solid var(--admin-border); }
+        .modo-escuro #aviso-regras-fila { color:#F5F2F2; border-color:#3A3435; }
+        .modo-escuro .queue-remove-confirm span { color:#FCA5A5 !important; }
+        .modo-escuro #aviso-regras-fila summary, .modo-escuro #aviso-regras-fila li { color:#F5F2F2; }
+        @media (max-width:640px) {
+            #admin .dj-queue-table { min-width:0 !important; }
+            #admin .dj-queue-table tbody td:nth-child(5).confirming { flex-wrap:wrap !important; white-space:normal !important; justify-content:flex-end !important; }
+            .admin-queue-actions.confirming .queue-remove-confirm { width:100%; }
+        }
+        .auto-proximo-note { color:#525252; }
+        .reset-noite-note { color:#B91C1C; font-weight:700; }
+        .modo-escuro #admin .auto-proximo-note { color:var(--admin-muted); }
+        .modo-escuro #admin .reset-noite-note { color:#FCA5A5; }
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -684,7 +701,7 @@
                 <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
                         <h2 class="text-2xl font-bold" data-i18n="peca_sua_musica_titulo">Peça sua Música</h2>
-                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro — esperando há mais de 75 minutos, você tem prioridade.</p>
+                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro. Com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.</p>
                     </div>
 
                     <div class="p-6">
@@ -698,9 +715,19 @@
                             <span><i class="fas fa-hourglass-half mr-2" aria-hidden="true"></i><span data-i18n="espera_estimada_label">Espera estimada:</span></span>
                             <span id="cliente-tempo-espera">0 min</span>
                         </div>
-                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
-                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
-
+                                                <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.</p>
+                        <details id="aviso-regras-fila" class="mb-3 rounded-lg border border-indigo-100 bg-indigo-50 text-indigo-900">
+                            <summary class="px-3 py-2 text-sm font-semibold cursor-pointer" data-i18n="fila_como_funciona_titulo">Como funciona a fila</summary>
+                            <ul class="px-4 pb-3 text-xs leading-relaxed list-disc space-y-1">
+                                <li data-i18n="fila_regra_menos">Quem cantou menos vezes nesta noite tem prioridade.</li>
+                                <li data-i18n="fila_regra_atraso">Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.</li>
+                                <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
+                                <li data-i18n="fila_regra_chamada">Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.</li>
+                                <li data-i18n="fila_regra_repeticao">Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.</li>
+                            </ul>
+                        </details>
+                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; após esse prazo, o pedido pode ser removido.</p>
+                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. Quando a chamada automática estiver ativa, o próximo é chamado 5 segundos após o fim da apresentação; o aviso por voz depende das opções do DJ e do volume do aparelho.</p>
                         <!-- Toggle de Notificação -->
                         <label class="mb-3 flex items-center justify-between bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg text-xs cursor-pointer select-none client-notification-toggle">
                             <span class="text-gray-700"><i class="fas fa-bell mr-2 text-yellow-600" aria-hidden="true"></i><span data-i18n="avisar_minha_vez">Avisar quando for minha vez</span></span>
@@ -774,8 +801,9 @@
 
                         <div id="feedback-sucesso" class="hidden mt-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-center" role="status" aria-live="polite">
                             <i class="fas fa-check-circle mr-2" aria-hidden="true"></i>
-                            <strong>Pedido confirmado!</strong>
-                            <p class="mt-1">Sua música foi adicionada à fila. Não precisa enviar novamente.</p>
+                            <strong data-i18n="pedido_confirmado_titulo">Pedido confirmado!</strong>
+                            <p id="feedback-resumo" class="mt-2 text-sm font-semibold"></p>
+                            <p class="mt-1" data-i18n="pedido_confirmado_nota">Sua música entrou na fila. A posição pode mudar conforme a prioridade da noite.</p>
                         </div>
 
                         <div class="mt-6 text-center space-x-4">
@@ -853,7 +881,7 @@
                             A lista atualiza sozinha.
                         </div>
                         <p class="mt-3 text-center text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2" data-i18n="proximos_regra_fila">
-                            Ordem justa: quem cantou menos hoje vai primeiro; em empate, quem pediu primeiro. Também evitamos a mesma pessoa em apresentações seguidas.
+                            Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 minutos ou mais têm prioridade; depois, vale a ordem de chegada. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.
                         </p>
                     </div>
                 </div>
@@ -862,7 +890,7 @@
                 <div id="secao-ja-cantadas" class="bg-white rounded-2xl shadow-xl overflow-hidden scroll-mt-4">
                     <div class="bg-gradient-custom p-6 text-white text-center">
                         <h2 class="text-2xl font-bold" data-i18n="historico_titulo">Já Cantadas</h2>
-                        <p class="opacity-90 text-sm" data-i18n="historico_subtitulo">Quem já se apresentou hoje e as notas que recebeu.</p>
+                        <p class="opacity-90 text-sm" data-i18n="historico_subtitulo">Apresentações concluídas nesta noite e as avaliações recebidas. Este painel mostra apenas a noite atual.</p>
                     </div>
 
                     <div class="p-6">
@@ -927,13 +955,15 @@
 
                     <div class="admin-settings-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
                         <h3 class="text-lg font-bold mb-4 border-b border-gray-200 pb-2">Configurações</h3>
-                        <p class="admin-reading-copy text-xs mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
-                        <p class="admin-reading-copy text-xs mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
+                        <p class="admin-reading-copy text-xs mb-4">A fila prioriza quem cantou menos vezes. Com a mesma contagem, pedidos com 75 minutos ou mais passam à frente; persistindo o empate, vale a ordem de chegada.</p>
+                        <p class="admin-reading-copy text-xs mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. O prazo de 60 min só começa depois de chamar e marcar alguém como ausente; pedidos nessa condição podem ser removidos ao atingir 60 min.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
-                            <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i>Chamar próximo automaticamente</span>
+                            <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i><span data-i18n="auto_proximo_label">Chamar próximo automaticamente</span></span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
                         </label>
-                        <button type="button" onclick="resetarNoite()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm font-medium transition-colors">
+                        <p class="auto-proximo-note text-xs mb-4 leading-relaxed" data-i18n="auto_proximo_aviso">Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.</p>
+                        <p class="reset-noite-note text-xs mb-2 leading-relaxed" data-i18n="reset_noite_aviso">Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.</p>
+                        <button type="button" onclick="resetarNoite()" class="w-full min-h-12 bg-red-700 hover:bg-red-800 text-white py-3 rounded-lg text-sm font-bold transition-colors border border-red-400">
                             LIMPAR TODOS OS DADOS DA NOITE
                         </button>
                     </div>
@@ -980,7 +1010,7 @@
 
                     <div class="dj-queue-card bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                         <div class="dj-queue-header bg-gray-50 px-6 py-4 border-b flex justify-between items-center">
-                            <div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-gray-800">Fila de Reprodução (Ordenada por Rodadas)</h3><span id="badge-novos-pedidos" class="hidden text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-bold" aria-live="polite"></span><button type="button" id="btn-marcar-pedidos-vistos" onclick="marcarPedidosComoVistos()" class="hidden text-xs font-semibold text-indigo-700 underline">Marcar como vistos</button></div>
+                            <div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-gray-800">Fila de Reprodução · ordem de prioridade</h3><span id="badge-novos-pedidos" class="hidden text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-bold" aria-live="polite"></span><button type="button" id="btn-marcar-pedidos-vistos" onclick="marcarPedidosComoVistos()" class="hidden text-xs font-semibold text-indigo-700 underline">Marcar como vistos</button></div>
                             <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full font-bold">PRIORIDADE ATIVA</span>
                         </div>
                         <div class="dj-queue-scroll overflow-x-auto">
@@ -1191,7 +1221,7 @@
 
             <form id="reset-noite-form" class="space-y-4">
                 <div>
-                    <p class="text-sm text-gray-600 mb-3">Essa ação apaga a fila, o histórico e a contagem de cantores da noite — não pode ser desfeita. Para confirmar, digite <strong>APAGAR</strong> abaixo.</p>
+                    <p class="text-sm text-gray-600 mb-3">Essa ação apaga a fila, o histórico e a contagem de cantores da noite atual — não pode ser desfeita. O Histórico Permanente de 90 dias é preservado. Para confirmar, digite <strong>APAGAR</strong> abaixo.</p>
                     <label for="reset-noite-input" class="block text-sm font-medium text-gray-700 mb-1">Digite APAGAR para confirmar</label>
                     <input id="reset-noite-input" type="text" autocomplete="off" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500" />
                 </div>
@@ -1386,9 +1416,9 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'A fila considera primeiro quem cantou menos vezes. Entre pessoas com a mesma contagem, quem espera há mais de 75 minutos ganha prioridade; persistindo o empate, vale a ordem de chegada.',
-                espera_estimativa_aviso: 'O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.',
-                chamada_ausencia_aviso: 'Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.',
+                peca_sua_musica_subtitulo: 'A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.',
+                espera_estimativa_aviso: 'O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.',
+                chamada_ausencia_aviso: 'A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; após esse prazo, o pedido pode ser removido.',
                 live_now_label: 'Cantando agora',
                 live_next_label: 'Próximo da fila',
                 live_queue_label: 'Pessoas na fila',
@@ -1413,6 +1443,24 @@
                 artista_opcional_tag: '(opcional — já veio do YouTube)',
                 btn_enviar_pedido: 'ENVIAR PEDIDO',
                 pedido_enviado_sucesso: 'Pedido enviado para a fila!',
+                pedido_confirmado_titulo: 'Pedido confirmado!',
+                pedido_confirmado_nota: 'Sua música entrou na fila. A posição pode mudar conforme a prioridade da noite.',
+                pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · posição {posicao} · já cantou {vezes}',
+                pedido_status_fila: 'Na fila',
+                pedido_status_prioridade: 'Em prioridade (75 min ou mais)',
+                pedido_status_chamado: 'Chamado agora',
+                pedido_status_sync: 'Aguardando sincronização',
+                pedido_duplicado_confirmar: 'Já existe um pedido de {musica} na Mesa {mesa}. Quer enviar outro mesmo assim?',
+                chamada_telao_aviso: 'Acompanhe o Telão e fique atento à chamada da equipe. Quando a chamada automática estiver ativa, o próximo é chamado 5 segundos após o fim da apresentação; o aviso por voz depende das opções do DJ e do volume do aparelho.',
+                fila_como_funciona_titulo: 'Como funciona a fila',
+                fila_regra_menos: 'Quem cantou menos vezes nesta noite tem prioridade.',
+                fila_regra_atraso: 'Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.',
+                fila_regra_chegada: 'Se continuar empatado, vale a ordem de chegada.',
+                fila_regra_chamada: 'Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.',
+                fila_regra_repeticao: 'Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.',
+                auto_proximo_label: 'Chamar próximo automaticamente',
+                auto_proximo_aviso: 'Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.',
+                reset_noite_aviso: 'Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.',
                 link_catalogo: 'Não sabe o que cantar? Ver catálogo ↓',
                 link_proximos: 'Ver a ordem e próximos cantores ↓',
                 link_ja_cantou: 'Ver quem já cantou ↓',
@@ -1431,14 +1479,14 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, tem prioridade quem espera há mais de 75 minutos; depois, vale a ordem de chegada.',
+                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 min ou mais passam à frente; no empate, vale a ordem de chegada. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
                 proximos_motivo_empate: 'pediu primeiro no empate',
                 proximos_motivo_menos_cantou: 'cantou menos hoje',
                 mesa_inline: 'Mesa',
                 historico_titulo: 'Já Cantadas',
-                historico_subtitulo: 'Quem já se apresentou hoje e as notas que recebeu.',
+                historico_subtitulo: 'Apresentações concluídas nesta noite e as avaliações recebidas. Este painel mostra apenas a noite atual.',
                 historico_vazio: 'Nenhuma música cantada ainda.',
                 historico_cantou_conector: 'cantou',
                 sem_avaliacoes: 'Sem avaliações',
@@ -1502,9 +1550,9 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'The queue first prioritizes whoever has sung fewer times. Among people with the same count, anyone waiting more than 75 minutes gets priority; if still tied, the earlier request goes first.',
-                espera_estimativa_aviso: 'This is an estimate and may change with the pace of the night and song lengths.',
-                chamada_ausencia_aviso: 'Stay nearby: our team will call you in the venue. If you are away for more than 60 minutes, the DJ may remove your request from the queue.',
+                peca_sua_musica_subtitulo: 'Order: fewer songs sung first; among people with the same count, requests waiting 75 minutes or more get priority; if still tied, the earlier request goes first.',
+                espera_estimativa_aviso: 'This is an estimate. It may change with song lengths, requests from the same table, and the pace of the night.',
+                chamada_ausencia_aviso: 'At 75 minutes or more, your request gets priority among people with the same count. The 60-minute rule is separate: it starts only after the DJ calls you and marks you absent; after that period, your request may be removed.',
                 live_now_label: 'Singing now',
                 live_next_label: 'Next in queue',
                 live_queue_label: 'People in queue',
@@ -1529,6 +1577,24 @@
                 artista_opcional_tag: '(optional — already filled from YouTube)',
                 btn_enviar_pedido: 'SEND REQUEST',
                 pedido_enviado_sucesso: 'Request sent to the queue!',
+                pedido_confirmado_titulo: 'Request confirmed!',
+                pedido_confirmado_nota: 'Your song is in the queue. Your position may change as the night’s priorities change.',
+                pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · position {posicao} · sung {vezes}',
+                pedido_status_fila: 'In queue',
+                pedido_status_prioridade: 'Priority (75 minutes or more)',
+                pedido_status_chamado: 'Called now',
+                pedido_status_sync: 'Syncing status',
+                pedido_duplicado_confirmar: 'There is already a {musica} request at Table {mesa}. Send another one anyway?',
+                chamada_telao_aviso: 'Watch the screen and listen for the team. When automatic calling is enabled, the next singer is called 5 seconds after a performance ends; voice announcements depend on the DJ settings and device volume.',
+                fila_como_funciona_titulo: 'How the queue works',
+                fila_regra_menos: 'People who have sung fewer times tonight have priority.',
+                fila_regra_atraso: 'Among people with the same count, requests waiting 75 minutes or more move ahead.',
+                fila_regra_chegada: 'If still tied, the earlier request goes first.',
+                fila_regra_chamada: 'The 60-minute absence timer starts only after the DJ calls you and marks your request as absent.',
+                fila_regra_repeticao: 'When priority is equivalent, we avoid back-to-back performances by the same person if another option is available.',
+                auto_proximo_label: 'Automatically call the next singer',
+                auto_proximo_aviso: 'After a performance ends, the panel waits 5 seconds and automatically calls the next person. Voice announcements are separate and must be enabled under “Announce by voice”.',
+                reset_noite_aviso: 'Clears the queue, counts, and reports for the current night. The 90-day Permanent History is preserved.',
                 link_catalogo: "Don't know what to sing? See the catalog ↓",
                 link_proximos: 'See the order and next singers ↓',
                 link_ja_cantou: 'See who has already sung ↓',
@@ -1547,14 +1613,14 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, anyone waiting more than 75 minutes gets priority; after that, the earlier request goes first.',
+                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, requests waiting 75 minutes or more move ahead; then the earlier request goes first. We also avoid back-to-back performances by the same person when an equivalent alternative is available.',
                 proximos_motivo_espera: 'waiting {minutos} min',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
                 proximos_motivo_empate: 'requested first in the tie',
                 proximos_motivo_menos_cantou: 'has sung less today',
                 mesa_inline: 'Table',
                 historico_titulo: 'Already Sung',
-                historico_subtitulo: 'Who has performed today and the ratings they received.',
+                historico_subtitulo: 'Completed performances and ratings from tonight only. This panel shows the current night.',
                 historico_vazio: 'No songs sung yet.',
                 historico_cantou_conector: 'sang',
                 sem_avaliacoes: 'No ratings',
@@ -1620,7 +1686,7 @@
             let texto = (TRADUCOES[IDIOMA_ATUAL] && TRADUCOES[IDIOMA_ATUAL][chave]) || TRADUCOES.pt[chave] || chave;
             if (params) {
                 Object.keys(params).forEach(chaveParam => {
-                    texto = texto.replace(new RegExp(`\\{${chaveParam}\\}`, 'g'), params[chaveParam]);
+                    texto = texto.split('{' + chaveParam + '}').join(String(params[chaveParam]));
                 });
             }
             return texto;
@@ -2116,14 +2182,14 @@
             // de "Dispositivos Bloqueados" no painel Admin.
             const botaoBloqueio = dispositivoBloqueado(pedido.deviceId)
                 ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold" title="Este dispositivo está bloqueado">BLOQUEADO</span>
-                   <button type="button" onclick="acaoDesbloquearDispositivo('${deviceIdJs}')" class="ml-1 text-gray-400 hover:text-green-600" title="Desbloquear este dispositivo">
+                   <button type="button" onclick="acaoDesbloquearDispositivo('${deviceIdJs}')" class="ml-1 min-h-12 min-w-12 inline-flex items-center justify-center rounded-lg border border-transparent text-gray-400 hover:text-green-600" title="Desbloquear este dispositivo" aria-label="Desbloquear este dispositivo">
                        <i class="fas fa-unlock" aria-hidden="true"></i>
                    </button>`
-                : `<button type="button" onclick="acaoBloquearDispositivo('${deviceIdJs}')" class="ml-1 text-gray-400 hover:text-red-600" title="Bloquear este dispositivo pelo resto da noite">
+                : `<button type="button" onclick="acaoBloquearDispositivo('${deviceIdJs}')" class="ml-1 min-h-12 min-w-12 inline-flex items-center justify-center rounded-lg border border-transparent text-gray-400 hover:text-red-600" title="Bloquear este dispositivo pelo resto da noite" aria-label="Bloquear este dispositivo pelo resto da noite">
                        <i class="fas fa-ban" aria-hidden="true"></i>
                    </button>`;
-            return `<span class="queue-device-chip" title="Mesmo aparelho: ${escaparHtml(pedido.deviceId)}">Dispositivo</span>`
-                 + `<span class="queue-device-chip" title="Pedidos ativos deste dispositivo">${creditos} de ${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE} pedidos</span>`
+            return `<span class="queue-device-chip" title="Pedidos enviados pelo mesmo aparelho">Mesmo aparelho</span>`
+                 + `<span class="queue-device-chip" title="Créditos usados neste aparelho: ${creditos} de ${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE} pedidos">Créditos ${creditos}/${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE}</span>`
                  + botaoBloqueio;
         }
 
@@ -2135,7 +2201,7 @@
         // deviceId não têm esse campo e não mostram badge nenhum.
         function badgeDispositivoHistorico(item) {
             if (!item.deviceId) return '';
-            return `<span class="queue-device-chip" title="Mesmo aparelho: ${escaparHtml(item.deviceId)}">Mesmo dispositivo</span>`;
+            return `<span class="queue-device-chip" title="Mesmo aparelho: ${escaparHtml(item.deviceId)}">Mesmo aparelho</span>`;
         }
 
         // --- VALIDAÇÃO DO FORMULÁRIO ---
@@ -2203,9 +2269,76 @@
             const segundo = aplicarResultadoValidacao('input-nome-dupla', 'erro-nome-dupla', VALIDADORES.nome(document.getElementById('input-nome-dupla').value));
             return primeiro && segundo;
         }
+        function normalizarEspacosPedido(valor) {
+            return String(valor || '').trim().replace(/\s+/g, ' ');
+        }
+
+        function capitalizarNomePedido(valor) {
+            const particulas = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
+            return normalizarEspacosPedido(valor).toLocaleLowerCase('pt-BR').split(' ').map((parte, indice) =>
+                indice > 0 && particulas.has(parte)
+                    ? parte
+                    : parte.charAt(0).toLocaleUpperCase('pt-BR') + parte.slice(1)
+            ).join(' ');
+        }
+
+        function normalizarMesaPedido(valor) {
+            return normalizarEspacosPedido(valor).replace(/^mesa\s*/i, '');
+        }
+
+        function formatarNomeMesaPedido(pedido) {
+            const nome = capitalizarNomePedido(pedido && pedido.nome);
+            const mesa = normalizarMesaPedido(pedido && pedido.mesa);
+            return [nome, mesa ? 'Mesa ' + mesa : ''].filter(Boolean).join(' · ');
+        }
+
+        // Canonicaliza chaves antigas que guardavam o prefixo "Mesa".
+        // Se havia mais de uma grafia para a mesma mesa, soma as contagens.
+        function normalizarContagemCantores(contagem) {
+            const resultado = {};
+            Object.entries(contagem || {}).forEach(([chave, valor]) => {
+                let chaveNormalizada = chave;
+                if (chave.startsWith('nome:')) {
+                    const indiceMesa = chave.lastIndexOf('@mesa');
+                    if (indiceMesa >= 0) {
+                        const mesa = normalizarMesaPedido(chave.slice(indiceMesa + 5)).toLocaleLowerCase('pt-BR');
+                        if (mesa) chaveNormalizada = chave.slice(0, indiceMesa + 5) + mesa;
+                    }
+                }
+                resultado[chaveNormalizada] = (Number(resultado[chaveNormalizada]) || 0) + (Number(valor) || 0);
+            });
+            return resultado;
+        }
+
+        function confirmarPossivelDuplicidade(mesa, musica, artista) {
+            if (!mesa) return true;
+            const normalizar = valor => normalizarTexto(normalizarEspacosPedido(valor));
+            const mesaKey = normalizar(normalizarMesaPedido(mesa));
+            const musicaKey = normalizar(musica);
+            const artistaKey = normalizar(artista);
+            const pedidosEmAndamento = [...fila, ...(apresentacaoAtual ? [apresentacaoAtual] : [])];
+            const repetidoNaFila = pedidosEmAndamento.some(pedido =>
+                !pedido.ausenteDesde &&
+                normalizar(normalizarMesaPedido(pedido.mesa)) === mesaKey &&
+                normalizar(pedido.musica) === musicaKey &&
+                normalizar(pedido.artista) === artistaKey
+            );
+            const ultimaDaMesa = historico.find(pedido =>
+                normalizar(normalizarMesaPedido(pedido.mesa)) === mesaKey
+            );
+            const repetidoNaSequencia = repetidoNaFila || !!(ultimaDaMesa &&
+                normalizar(ultimaDaMesa.musica) === musicaKey &&
+                normalizar(ultimaDaMesa.artista) === artistaKey);
+            if (!repetidoNaSequencia) return true;
+            return window.confirm(t('pedido_duplicado_confirmar', {
+                musica: [musica, artista].filter(Boolean).join(' — '),
+                mesa: normalizarMesaPedido(mesa)
+            }));
+        }
+
         function obterNomePedidoFormulario() {
-            const nomes = [document.getElementById('input-nome').value.trim()];
-            if (document.querySelector('input[name="tipo-participacao"]:checked')?.value === 'dupla') nomes.push(document.getElementById('input-nome-dupla').value.trim());
+            const nomes = [capitalizarNomePedido(document.getElementById('input-nome').value)];
+            if (document.querySelector('input[name="tipo-participacao"]:checked')?.value === 'dupla') nomes.push(capitalizarNomePedido(document.getElementById('input-nome-dupla').value));
             return nomes.sort((a,b) => a.localeCompare(b, 'pt-BR')).join(' e ');
         }
         function configurarParticipacao() {
@@ -2224,7 +2357,7 @@
         function sanitizarNome(input) {
             const antes = input.value;
             const posicao = input.selectionStart ?? antes.length;
-            const depois = antes.replace(/[^\p{L} ]/gu, '').replace(/\s{2,}/g, ' ');
+            const depois = normalizarEspacosPedido(antes.replace(/[^\p{L} ]/gu, ' '));
             if (antes !== depois) {
                 input.value = depois;
                 const novaPosicao = Math.min(posicao, depois.length);
@@ -2288,7 +2421,7 @@
                     .normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
                 .filter(Boolean).sort();
             const primeiroNome = partes.join('+');
-            const mesaNormalizada = (mesa || '').toString().trim().toLowerCase();
+            const mesaNormalizada = normalizarMesaPedido(mesa).toLocaleLowerCase('pt-BR');
             return mesaNormalizada ? `${primeiroNome}@mesa${mesaNormalizada}` : primeiroNome;
         }
 
@@ -2702,15 +2835,15 @@
             const nomeOriginalPorChave = {};
             historico.forEach(h => {
                 const chave = obterChaveIdentidade(h);
-                nomeOriginalPorChave[chave] = h.nome;
+                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = formatarNomeMesaPedido(h);
             });
             fila.forEach(p => {
                 const chave = obterChaveIdentidade(p);
-                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = p.nome;
+                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = formatarNomeMesaPedido(p);
             });
             if (apresentacaoAtual) {
                 const chave = obterChaveIdentidade(apresentacaoAtual);
-                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = apresentacaoAtual.nome;
+                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = formatarNomeMesaPedido(apresentacaoAtual);
             }
             const topCantores = Object.entries(contagemCantores || {})
                 .filter(([, qtd]) => qtd > 0)
@@ -2978,7 +3111,7 @@
 
             db.ref(caminhoBar('contagem')).on('value', (snapshot) => {
                 if (syncInProgress) return;
-                contagemCantores = snapshot.val() || {};
+                contagemCantores = normalizarContagemCantores(snapshot.val() || {});
             }, (error) => tratarErroDeSincronizacao(error));
 
             db.ref(caminhoBar('dispositivosBloqueados')).on('value', (snapshot) => {
@@ -3212,7 +3345,7 @@
                 historico = [];
             }
             try {
-                contagemCantores = JSON.parse(localStorage.getItem(chaveLocal('contagem'))) || {};
+                contagemCantores = normalizarContagemCantores(JSON.parse(localStorage.getItem(chaveLocal('contagem'))) || {});
             } catch (error) {
                 console.warn('⚠️ Dado salvo da contagem estava corrompido, recomeçando vazio:', error);
                 contagemCantores = {};
@@ -3657,7 +3790,7 @@
 
             _enviandoPedido = true;
             const nome = obterNomePedidoFormulario();
-            const mesa = document.getElementById('input-mesa').value.trim();
+            const mesa = normalizarMesaPedido(document.getElementById('input-mesa').value);
             herdarIdentidadeSeHouver(nome, mesa)
                 .catch(err => console.warn('⚠️ Falha ao checar identidade anterior:', err))
                 .then(() => adicionarPedidoInterno(e))
@@ -3696,10 +3829,13 @@
             }
 
             const nome = obterNomePedidoFormulario();
-            const mesa = document.getElementById('input-mesa').value.trim();
-            const musica = document.getElementById('input-musica').value.trim();
-            const artista = document.getElementById('input-artista').value.trim();
+            const mesa = normalizarMesaPedido(document.getElementById('input-mesa').value);
+            const musica = normalizarEspacosPedido(document.getElementById('input-musica').value);
+            const artista = normalizarEspacosPedido(document.getElementById('input-artista').value);
             const youtubeUrlDoPedido = youtubeUrlSelecionada || null;
+
+            // Aviso suave: a pessoa pode confirmar um pedido repetido de propósito.
+            if (!confirmarPossivelDuplicidade(mesa, musica, artista)) return;
 
             const btnEnviar = document.getElementById('btn-enviar');
             if (btnEnviar) {
@@ -3836,7 +3972,7 @@
                                 registrarMeuPedido(novoPedido.id);
 
                                 atualizarUI();
-                                finalizarEnvioPedido(nome, mesa, btnEnviar);
+                                finalizarEnvioPedido(nome, mesa, btnEnviar, novoPedido);
                             }
                             proximaTentativa(error);
                         });
@@ -3863,12 +3999,12 @@
 
                 salvarNoLocalStorage();
                 atualizarUI();
-                finalizarEnvioPedido(nome, mesa, btnEnviar);
+                finalizarEnvioPedido(nome, mesa, btnEnviar, novoPedido);
             }
         }
 
         // Parte final do envio do pedido — comum aos dois caminhos (com ou sem Firebase)
-        function finalizarEnvioPedido(nome, mesa, btnEnviar) {
+        function finalizarEnvioPedido(nome, mesa, btnEnviar, pedido) {
             if (btnEnviar) {
                 btnEnviar.disabled = false;
                 btnEnviar.textContent = btnEnviar.dataset.labelOriginal || 'ENVIAR PEDIDO';
@@ -3898,6 +4034,29 @@
             aplicarResultadoValidacao('input-musica', 'erro-musica', { valido: true });
             aplicarResultadoValidacao('input-artista', 'erro-artista', { valido: true });
             const feedback = document.getElementById('feedback-sucesso');
+            const resumo = document.getElementById('feedback-resumo');
+            if (resumo && pedido) {
+                const posicao = fila.findIndex(item => String(item.id) === String(pedido.id));
+                const chamado = apresentacaoAtual && String(apresentacaoAtual.id) === String(pedido.id);
+                const prioridade = !chamado && posicao >= 0 && estourouEsperaMaxima(pedido, Date.now());
+                const status = chamado
+                    ? t('pedido_status_chamado')
+                    : posicao < 0
+                        ? t('pedido_status_sync')
+                        : prioridade
+                            ? t('pedido_status_prioridade')
+                            : t('pedido_status_fila');
+                const horario = new Date(pedido.timestamp || Date.now()).toLocaleTimeString(IDIOMA_ATUAL === 'en' ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const musica = [pedido.musica, pedido.artista].filter(Boolean).join(' — ');
+                resumo.textContent = t('pedido_confirmado_resumo', {
+                    nome: [nome, mesa ? `Mesa ${normalizarMesaPedido(mesa)}` : ''].filter(Boolean).join(' · '),
+                    musica,
+                    horario,
+                    status,
+                    posicao: chamado ? '—' : posicao >= 0 ? String(posicao + 1) : '—',
+                    vezes: `${Number(pedido.vezesCantadas) || 0}x`
+                });
+            }
             feedback.classList.remove('hidden');
             const campoMusica = document.getElementById('input-musica');
             if (campoMusica && !feedback.dataset.listenerInput) {
@@ -4289,7 +4448,7 @@
                         atualizarUI();
                         return;
                     }
-                    contagemCantores = snapshotContagem.val() || {};
+                    contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
                     const novoValor = contagemCantores[key];
 
                     db.ref(caminhoBar('fila')).transaction((filaAtualDoServidor) => {
@@ -4313,7 +4472,7 @@
                                 novo[key] = Math.max(0, (novo[key] || 0) - 1);
                                 return novo;
                             }, (erroRollback, okRollback, snapRollback) => {
-                                if (!erroRollback && okRollback) contagemCantores = snapRollback.val() || {};
+                                if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                                 db.ref(caminhoBar('apresentacaoAtual')).set(null, (erroLimpar) => {
                                     if (erroLimpar) console.error('❌ Não foi possível liberar a apresentação após falha:', erroLimpar);
                                 });
@@ -4387,7 +4546,7 @@
                     avisarFalhaAoSalvar(errorContagem);
                     return;
                 }
-                contagemCantores = snapshotContagem.val() || {};
+                contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
                 const novoValor = contagemCantores[key];
 
                 const { avaliacoes, iniciadoEm, ...pedido } = pedidoQueChamou;
@@ -4409,7 +4568,7 @@
                             novo[key] = (novo[key] || 0) + 1;
                             return novo;
                         }, (erroRollback, okRollback, snapRollback) => {
-                            if (!erroRollback && okRollback) contagemCantores = snapRollback.val() || {};
+                            if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                             avisarFalhaAoSalvar(errorFila);
                             atualizarUI();
                         });
@@ -4618,7 +4777,7 @@
                 const chave = normalizarTexto((r.nome || '').trim().split(/\s+/)[0]);
                 if (!chave) return;
                 contagemCantoresPermanente[chave] = (contagemCantoresPermanente[chave] || 0) + 1;
-                nomeOriginalCantor[chave] = (r.nome || '').trim().split(/\s+/)[0];
+                nomeOriginalCantor[chave] = capitalizarNomePedido((r.nome || '').trim().split(/\s+/)[0]);
             });
             const topCantores = Object.entries(contagemCantoresPermanente).sort((a, b) => b[1] - a[1]).slice(0, 10);
             document.getElementById('perm-ranking-cantores').innerHTML = topCantores.length === 0
@@ -4697,6 +4856,25 @@
         // uma transação no pai pode ser negada por pedidos criados por clientes.
         // A remoção direta em fila/{id} é autorizada para o admin e não interfere
         // nos pedidos que outros clientes estejam gravando simultaneamente.
+        // A primeira pressão abre uma confirmação inline; só o segundo toque remove.
+        // acaoRemover permanece separada para preservar chamadas internas/testes.
+        function pedirConfirmacaoRemover(id) {
+            const container = document.getElementById(`acoes-pedido-${id}`);
+            if (!container) return;
+            container.classList.add('confirming');
+            container.innerHTML = `
+                <div class="queue-remove-confirm" role="group" aria-label="Confirmar remoção do pedido">
+                    <span class="text-xs font-semibold text-red-700" role="status">Remover este pedido da fila?</span>
+                    <button type="button" onclick="acaoRemover(${id})" class="queue-remove-confirm__yes" aria-label="Confirmar remoção">Confirmar</button>
+                    <button type="button" onclick="cancelarConfirmacaoRemover()" class="queue-remove-confirm__no" aria-label="Cancelar remoção">Cancelar</button>
+                </div>
+            `;
+        }
+
+        function cancelarConfirmacaoRemover() {
+            _ultimaFilaHash = null;
+            atualizarUI();
+        }
         function acaoRemover(id) {
             if (useFirebase && db) {
                 db.ref(caminhoBar('fila/' + id)).remove((error) => {
@@ -4792,8 +4970,8 @@
                 return `<li class="px-6 py-3 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <div class="font-semibold text-gray-800 truncate">
-                            ${escaparHtml(pedido.nome)}
-                            ${pedido.mesa ? `<span class="text-xs text-gray-400 ml-1">(Mesa: ${escaparHtml(pedido.mesa)})</span>` : ''}
+                            ${escaparHtml(capitalizarNomePedido(pedido.nome))}
+                            ${pedido.mesa ? `<span class="text-xs text-gray-400 ml-1">(Mesa: ${escaparHtml(normalizarMesaPedido(pedido.mesa))})</span>` : ''}
                         </div>
                         <div class="text-xs text-gray-400 truncate">${escaparHtml(pedido.musica)} — ausente há ${minutosAusente} min</div>
                     </div>
@@ -5244,9 +5422,16 @@
             // UI Cliente
             // Estimativa PERSONALIZADA: quantos pedidos ativos passariam na frente de um
             // pedido novo deste aparelho agora (mesma regra de ordenarFila).
-            const _agora = Date.now();
-            const _minhaContagem = contagemCantores[obterChaveIdentidadeAtual()] || 0;
-            const _aFrente = filaAtiva().filter(p => estourouEsperaMaxima(p, _agora) || p.vezesCantadas <= _minhaContagem).length;
+            const _nomeParaEstimativa = obterNomePedidoFormulario();
+            const _mesaParaEstimativa = normalizarMesaPedido(document.getElementById('input-mesa').value);
+            const _chaveParaEstimativa = _nomeParaEstimativa
+                ? obterChaveContagemCantor({ nome: _nomeParaEstimativa, mesa: _mesaParaEstimativa })
+                : obterChaveIdentidadeAtual();
+            const _minhaContagem = contagemCantores[_chaveParaEstimativa] || 0;
+            // Um pedido novo chega agora: todos os pedidos com contagem menor ou
+            // igual estão à frente. Esperar 75 min nunca coloca alguém com mais
+            // vezes cantadas à frente de quem cantou menos.
+            const _aFrente = filaAtiva().filter(p => (Number(p.vezesCantadas) || 0) <= _minhaContagem).length;
             document.getElementById('cliente-tempo-espera').innerText = `${_aFrente * TEMPO_MEDIO_MUSICA} min`;
             const form = document.getElementById('form-pedido');
             const msgEncerrado = document.getElementById('msg-encerrado');
@@ -5271,12 +5456,12 @@
             const liveQueueCount = document.getElementById('live-queue-count');
             const liveRanking = document.getElementById('live-song-ranking');
             if (liveNowName) {
-                liveNowName.textContent = apresentacaoAtual ? apresentacaoAtual.nome : t('live_now_empty_name');
+                liveNowName.textContent = apresentacaoAtual ? capitalizarNomePedido(apresentacaoAtual.nome) : t('live_now_empty_name');
                 liveNowSong.textContent = apresentacaoAtual ? formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista) : t('live_now_empty_song');
-                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? t('mesa_inline') + ' ' + String(apresentacaoAtual.mesa) : '';
-                liveNextName.textContent = filaAoVivo[0] ? filaAoVivo[0].nome : t('live_next_empty_name');
+                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? t('mesa_inline') + ' ' + normalizarMesaPedido(apresentacaoAtual.mesa) : '';
+                liveNextName.textContent = filaAoVivo[0] ? capitalizarNomePedido(filaAoVivo[0].nome) : t('live_next_empty_name');
                 liveNextSong.textContent = filaAoVivo[0] ? formatarMusicaArtista(filaAoVivo[0].musica, filaAoVivo[0].artista) : t('live_next_empty_song');
-                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? t('mesa_inline') + ' ' + String(filaAoVivo[0].mesa) : '';
+                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? t('mesa_inline') + ' ' + normalizarMesaPedido(filaAoVivo[0].mesa) : '';
                 liveQueueCount.textContent = filaAoVivo.length;
                 const ranking = Object.entries(historico.reduce((contagem, item) => {
                     const chave = `${item.musica || ''}${item.artista ? ` — ${item.artista}` : ''}`.trim();
@@ -5310,7 +5495,7 @@
             const cardAp = document.getElementById('admin-apresentacao-atual');
             if (apresentacaoAtual) {
                 cardAp.classList.remove('hidden');
-                document.getElementById('admin-ap-nome').innerText = apresentacaoAtual.nome + (apresentacaoAtual.mesa ? ` (Mesa ${apresentacaoAtual.mesa})` : '');
+                document.getElementById('admin-ap-nome').textContent = capitalizarNomePedido(apresentacaoAtual.nome) + (apresentacaoAtual.mesa ? ` (Mesa ${normalizarMesaPedido(apresentacaoAtual.mesa)})` : '');
                 document.getElementById('admin-ap-musica').innerText = formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista);
                 const { media, votos } = mediaEVotos(apresentacaoAtual.avaliacoes);
                 document.getElementById('admin-ap-estrelas').innerHTML = renderMiniEstrelas(media);
@@ -5355,15 +5540,15 @@
                             <td class="px-6 py-4 font-bold text-gray-400">${index + 1}</td>
                             <td class="px-6 py-4 font-semibold text-gray-800">
                                 <div class="queue-meta">
-                                    <span class="queue-chip queue-chip--name"><span>Nome</span><strong>${escaparHtml(pedido.nome)}</strong></span>
-                                    ${pedido.mesa ? `<span class="queue-chip"><span>Mesa</span><strong>${escaparHtml(pedido.mesa)}</strong></span>` : ''}
+                                    <span class="queue-chip queue-chip--name"><span>Nome</span><strong>${escaparHtml(capitalizarNomePedido(pedido.nome))}</strong></span>
+                                    ${pedido.mesa ? `<span class="queue-chip"><span>Mesa</span><strong>${escaparHtml(normalizarMesaPedido(pedido.mesa))}</strong></span>` : ''}
                                     <span class="queue-chip"><i class="fas fa-clock" aria-hidden="true"></i><span>Horário</span><strong>${formatarHoraPedido(pedido.timestamp)}</strong></span>
                                     ${badgeDispositivo(pedido, fila)}
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-600"><div>${escaparHtml(pedido.musica)} ${pedido.artista ? `<br> <span class="text-xs text-gray-400">${escaparHtml(pedido.artista)}</span>` : ''} ${linkYoutubeSeguro(pedido.youtubeUrl)}</div><button type="button" onclick="copiarMusicaPedido(${pedido.id})" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800" title="Copiar música e artista"><i class="fas fa-copy" aria-hidden="true"></i> Copiar música</button></td>
-                            <td class="px-6 py-4"><span class="queue-chip queue-chip--rounds" title="Vezes que cantou nesta noite" aria-label="${Number(pedido.vezesCantadas) || 0} rodadas nesta noite"><span>Rodadas</span><strong>${Number(pedido.vezesCantadas) || 0}</strong></span></td>
-                            <td class="px-6 py-4 text-right admin-queue-actions">
+                            <td class="px-6 py-4"><span class="queue-chip queue-chip--rounds" title="Vezes que cantou nesta noite; 0x significa que ainda não cantou" aria-label="${Number(pedido.vezesCantadas) || 0} vezes cantadas nesta noite"><span>Cantou</span><strong>${Number(pedido.vezesCantadas) || 0}x</strong></span></td>
+                            <td id="acoes-pedido-${pedido.id}" class="px-6 py-4 text-right admin-queue-actions">
                                 <div class="queue-action-groups">
                                     <div class="queue-action-group" aria-label="Ações de reprodução e ordem">
                                         <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo"><i class="fas fa-play" aria-hidden="true"></i></button>
@@ -5372,7 +5557,7 @@
                                         <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição" aria-label="Descer uma posição"><i class="fas fa-forward" aria-hidden="true"></i></button>
                                     </div>
                                     <div class="queue-action-group queue-action-group--danger" aria-label="Ações destrutivas">
-                                        <button type="button" onclick="acaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="pedirConfirmacaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido"><i class="fas fa-trash" aria-hidden="true"></i></button>
                                     </div>
                                 </div>
                             </td>
@@ -5429,8 +5614,8 @@
                             }
                             li.innerHTML = `
                                 <div>
-                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(p.nome)}</div>
-                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(p.mesa)}</span>` : ''}</div>
+                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(capitalizarNomePedido(p.nome))}</div>
+                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(p.mesa))}</span>` : ''}</div>
                                     ${motivoHtml}
                                 </div>
                                 <div class="text-xs text-gray-400 font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(p.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(p.vezesCantadas) || 0}x</div>
@@ -5464,8 +5649,8 @@
                         return `
                             <li class="p-4 flex justify-between items-center">
                                 <div>
-                                    <span class="font-bold text-gray-700">${escaparHtml(item.nome)}</span>
-                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(item.mesa)}</span>` : ''}
+                                    <span class="font-bold text-gray-700">${escaparHtml(capitalizarNomePedido(item.nome))}</span>
+                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(item.mesa))}</span>` : ''}
                                     <span class="text-gray-500 mx-2">${t('historico_cantou_conector')}</span>
                                     <span class="text-indigo-600 font-medium">${escaparHtml(item.musica)}</span>
                                     ${badgeHtml}
@@ -5500,7 +5685,7 @@
                     semApresentacao.classList.add('hidden');
                     avaliarConteudo.classList.remove('hidden');
 
-                    document.getElementById('avaliar-nome').innerText = apresentacaoAtual.nome;
+                    document.getElementById('avaliar-nome').textContent = formatarNomeMesaPedido(apresentacaoAtual);
                     document.getElementById('avaliar-musica').innerText = formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista);
 
                     const { media, votos } = mediaEVotos(apresentacaoAtual.avaliacoes);
