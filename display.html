@@ -20,7 +20,38 @@
     @media(max-width:850px){body{overflow:auto}.screen{height:auto;min-height:100dvh;grid-template-rows:auto auto auto;overflow:visible}.content{grid-template-columns:1fr}.hero{min-height:48vh}.queue{min-height:280px}.queue-list{overflow:visible}.footer{display:flex;align-items:stretch;flex-direction:column}.wifi-prompt{grid-column:auto;grid-row:auto;flex-wrap:wrap;flex-direction:row;justify-content:flex-start}.qr-prompt{text-align:left}.qr-prompt img{order:-1}.stats{width:100%;flex-wrap:wrap}.stat{flex:1;min-width:0}.stat-label{white-space:normal;line-height:1.3}.status span.status-text{display:none}.singer{font-size:clamp(36px,10vw,72px);line-height:1.02}.queue-name,.queue-song{white-space:normal;overflow:visible;text-overflow:clip}.queue-item{align-items:start;grid-template-columns:32px minmax(0,1fr)}.queue{padding:12px}.qr-prompt{min-width:0}.wifi-prompt{min-width:0}}
     @media(max-height:800px) and (min-width:851px){.screen{padding:clamp(8px,1.1vw,14px);gap:clamp(7px,1vw,12px)}.topbar .brand-mark{width:36px;height:36px;border-radius:10px}.brand-title{font-size:clamp(15px,1.6vw,22px)}.content{gap:10px}.hero{padding:clamp(12px,1.5vw,20px)}.eyebrow{margin-bottom:10px;font-size:clamp(10px,1vw,14px)}.singer{font-size:clamp(34px,5.4vw,76px)}.song-wrap{margin-top:12px;padding-top:10px}.song{font-size:clamp(24px,3.4vw,46px)}.artist{font-size:clamp(14px,1.6vw,22px);margin-top:6px}.live-tag{margin-top:10px;padding:6px 12px}.queue{padding:10px}.queue-head{padding-bottom:8px}.queue-list{gap:5px;padding-top:8px}.queue-item{padding:6px 8px;grid-template-columns:28px minmax(0,1fr);gap:8px}.queue-number{width:28px;height:28px;font-size:14px}.queue-name{font-size:clamp(12px,1.15vw,16px)}.queue-song{font-size:clamp(10px,.85vw,12px);margin-top:2px}.footer .stat{padding:7px 9px}.stat-label{font-size:8px;margin-top:4px}.stat-value{font-size:clamp(15px,1.6vw,22px)}.wifi-prompt{padding:7px 10px;min-width:150px}.qr-prompt img{width:96px;height:96px}.qr-title{font-size:12px}.qr-sub{font-size:10px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-  </style>
+      /* Legibilidade à distância e fallback responsivo para tablets/celulares. */
+    .screen,.content,.hero,.queue,.footer { min-width: 0; }
+    .singer { font-size: clamp(3rem, 7.8vw, 9rem); overflow-wrap: anywhere; }
+    .singer-table { font-size: clamp(1.2rem, 2.4vw, 2rem); overflow-wrap: anywhere; }
+    .song { font-size: clamp(2rem, 4.4vw, 4.75rem); overflow-wrap: anywhere; }
+    .artist { font-size: clamp(1rem, 2vw, 1.9rem); overflow-wrap: anywhere; }
+    .queue-name,.queue-song { min-width: 0; overflow-wrap: anywhere; }
+    @media (max-width: 760px) {
+      html,body { width: 100%; max-width: 100%; overflow-x: hidden; }
+      body { overflow-y: auto; }
+      .screen { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; }
+      .content { grid-template-columns: minmax(0,1fr); min-height: auto; }
+      .hero { min-height: 320px; padding: 24px 16px; }
+      .queue { min-height: 240px; }
+      .queue-list { overflow: visible; }
+      .footer { grid-template-columns: minmax(0,1fr); align-items: stretch; }
+      .stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .stat { min-width: 0; }
+      .stat-label { white-space: normal; line-height: 1.25; }
+      .qr-prompt { justify-content: center; text-align: center; }
+      .wifi-prompt { min-width: 0; align-items: center; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .screen { padding: 12px; gap: 12px; }
+      .topbar { align-items: flex-start; }
+      .status { white-space: normal; text-align: right; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .stat:last-child { grid-column: 1 / -1; }
+      .singer { font-size: clamp(2.5rem, 12vw, 3.8rem); }
+      .song { font-size: clamp(1.8rem, 8vw, 2.8rem); }
+    }
+</style>
 </head>
 <body>
   <button class="fullscreen" onclick="toggleFullscreen()" aria-label="Ativar tela cheia" title="Tela cheia">⛶</button>
@@ -81,49 +112,59 @@
     }
     function setText(id,value){ document.getElementById(id).textContent = value == null ? '' : String(value); }
 
-    // Mantém no telão a mesma ordenação usada pelo painel do DJ.
+    // Replica a chave do DJ: primeiro nome normalizado + mesa.
+    // Assim "Maria", "maria" e "Maria Silva" na Mesa 5 contam como a mesma pessoa,
+    // mas o mesmo nome em mesas diferentes continua separado.
     function chaveCantor(pedido){
-      const partes=String(pedido?.nome||'').split('/').map(parte=>
-        parte.trim().split(/\\s+/)[0].toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
+      const partes=String(pedido?.nome||'').split(/\s+(?:e|&)+\s+|\s*\/\s*/i).map(parte=>
+        parte.trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
       ).filter(Boolean).sort();
       const nome=partes.join('+');
       const mesa=String(pedido?.mesa||'').trim().toLowerCase();
-      return nome ? `nome:${mesa ? nome+'@mesa'+mesa : nome}` : `id:${pedido?.id}`;
+      return nome ? 'nome:' + (mesa ? nome+'@mesa'+mesa : nome) : 'id:' + pedido?.id;
     }
-    function ordenarFilaDoTelão(fila, apresentacaoAtual){
+    function formatarNomeExibicao(valor){
+      const particulas=new Set(['da','das','de','do','dos','e']);
+      return String(valor||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR').split(' ').map((parte,indice)=>
+        indice>0 && particulas.has(parte) ? parte : parte.charAt(0).toLocaleUpperCase('pt-BR')+parte.slice(1)
+      ).join(' ');
+    }
+    function ordenarFilaDoTelão(fila, ultimoCantor){
       const agora=Date.now();
-      const teto=75*60000;
+      const atrasado=p=>(agora-(p.timestampFila||p.timestamp||agora))>=75*60000;
       const ativos=fila.filter(p=>!p.ausenteDesde);
-      const ausentes=fila.filter(p=>!!p.ausenteDesde);
-      const atrasado=p=>(agora-(p.timestampFila||p.timestamp||agora))>=teto;
+      // Mesma hierarquia do DJ: menos vezes cantadas, depois teto de 75 min,
+      // e por fim horário de chegada. O teto nunca ultrapassa a prioridade principal.
       const ordenados=[...ativos].sort((a,b)=>{
-        const aa=atrasado(a), ab=atrasado(b);
+        const diff=(Number(a.vezesCantadas)||0)-(Number(b.vezesCantadas)||0);
+        if(diff)return diff;
+        const aa=atrasado(a),ab=atrasado(b);
         if(aa!==ab)return aa?-1:1;
-        const diff=(a.vezesCantadas||0)-(b.vezesCantadas||0);
-        return diff || ((a.timestampFila||a.timestamp||0)-(b.timestampFila||b.timestamp||0));
+        return (a.timestampFila||a.timestamp||0)-(b.timestampFila||b.timestamp||0);
       });
-      const restantes=[...ordenados], resultado=[];
-      let vistos=new Set();
+      const restantes=[...ordenados],resultado=[],vistos=new Set();
       while(restantes.length){
         let idx=restantes.findIndex(p=>!vistos.has(chaveCantor(p)));
-        // Quando todos os cantores restantes já tiveram uma vez na rodada,
-        // libera uma nova rodada, mantendo a prioridade relativa.
         if(idx<0){vistos.clear();idx=restantes.findIndex(p=>!vistos.has(chaveCantor(p)));}
         if(idx<0)break;
-        const [p]=restantes.splice(idx,1);
-        resultado.push(p);vistos.add(chaveCantor(p));
+        const [pedido]=restantes.splice(idx,1);
+        resultado.push(pedido);
+        vistos.add(chaveCantor(pedido));
       }
-      // O mesmo cantor que está no palco não deve aparecer imediatamente no topo,
-      // se houver outra pessoa elegível dentro da mesma faixa de espera.
-      if(apresentacaoAtual && resultado.length>1){
-        const ultima=chaveCantor(apresentacaoAtual);
-        if(chaveCantor(resultado[0])===ultima){
-          const faixa=atrasado(resultado[0]);
-          const alternativa=resultado.findIndex((p,i)=>i>0&&chaveCantor(p)!==ultima&&atrasado(p)===faixa);
-          if(alternativa>0)resultado.unshift(...resultado.splice(alternativa,1));
-        }
+      // Evita repetir quem acabou de cantar, sem promover alguém de outra faixa
+      // de vezes cantadas nem de outro grupo de espera (>75 min / até 75 min).
+      if(ultimoCantor && resultado.length>1 && chaveCantor(resultado[0])===chaveCantor(ultimoCantor)){
+        const primeiro=resultado[0];
+        const alternativa=resultado.findIndex((pedido,indice)=>
+          indice>0 &&
+          chaveCantor(pedido)!==chaveCantor(ultimoCantor) &&
+          (Number(pedido.vezesCantadas)||0)===(Number(primeiro.vezesCantadas)||0) &&
+          atrasado(pedido)===atrasado(primeiro)
+        );
+        if(alternativa>0)resultado.unshift(...resultado.splice(alternativa,1));
       }
-      return [...resultado,...ausentes];
+      // Ausentes não aparecem como próximos no Telão; continuam apenas na visão DJ.
+      return resultado;
     }
     function setConnection(connected){
       const el=document.getElementById('connection-status');
@@ -142,7 +183,7 @@
         const row=document.createElement('div');row.className='queue-item';
         const number=document.createElement('div');number.className='queue-number';number.textContent=String(index+1);
         const info=document.createElement('div');info.style.minWidth='0';
-        const name=document.createElement('div');name.className='queue-name';name.textContent=item.nome||'Participante';
+        const name=document.createElement('div');name.className='queue-name';name.textContent=formatarNomeExibicao(item.nome)||'Participante';
         const table=document.createElement('div');table.className='queue-table';table.textContent=item.mesa ? 'Mesa ' + String(item.mesa) : '';
         const song=document.createElement('div');song.className='queue-song';song.textContent=[item.musica,item.artista].filter(Boolean).join(' — ')||'Música não informada';
         info.append(name,table,song);row.append(number,info);list.append(row);
@@ -151,11 +192,12 @@
     function renderData(data){
       data=data||{};
       const atual=data.apresentacaoAtual||null;
-      const fila=ordenarFilaDoTelão(filaParaArray(data.fila),atual);
-      setText('stat-played',(data.historico||[]).length);
+      const historico=filaParaArray(data.historico);
+      const fila=ordenarFilaDoTelão(filaParaArray(data.fila),historico[0]||null);
+      setText('stat-played',historico.length);
       if(atual){
         setText('presentation-label','Cantando agora');
-        setText('singer-name',atual.nome||'No palco');
+        setText('singer-name',formatarNomeExibicao(atual.nome)||'No palco');
         setText('singer-table',atual.mesa ? 'Mesa ' + String(atual.mesa) : '');
         setText('song-name',atual.musica||'Música não informada');
         setText('artist-name',atual.artista||'');
@@ -164,7 +206,7 @@
       }else if(fila.length){
         const next=fila[0];
         setText('presentation-label','Próximo a cantar');
-        setText('singer-name',next.nome||'Próximo participante');
+        setText('singer-name',formatarNomeExibicao(next.nome)||'Próximo participante');
         setText('singer-table',next.mesa ? 'Mesa ' + String(next.mesa) : '');
         setText('song-name',next.musica||'Música não informada');
         setText('artist-name',next.artista||'');
