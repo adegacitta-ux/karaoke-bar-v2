@@ -3820,14 +3820,20 @@
         function evitarRepeticaoDoUltimoCantor(pedidos, agora) {
             if (!ultimoCantorKey || pedidos.length < 2) return pedidos;
 
-            const primeiroEhAtrasado = estourouEsperaMaxima(pedidos[0], agora);
-            if (obterChaveAntiSequencia(pedidos[0]) !== ultimoCantorKey) {
+            const primeiro = pedidos[0];
+            const primeiroEhAtrasado = estourouEsperaMaxima(primeiro, agora);
+            const primeiraFaixaDeCantadas = primeiro.vezesCantadas || 0;
+            if (obterChaveAntiSequencia(primeiro) !== ultimoCantorKey) {
                 return pedidos;
             }
 
+            // A troca para evitar repetição só pode acontecer dentro da mesma
+            // faixa de vezes cantadas. Assim, esta proteção nunca promove alguém
+            // que já cantou acima de quem ainda não cantou.
             const alternativa = pedidos.findIndex((pedido, indice) =>
                 indice > 0 &&
                 obterChaveAntiSequencia(pedido) !== ultimoCantorKey &&
+                (pedido.vezesCantadas || 0) === primeiraFaixaDeCantadas &&
                 estourouEsperaMaxima(pedido, agora) === primeiroEhAtrasado
             );
 
@@ -3846,28 +3852,22 @@
             const ativos = fila.filter(p => !p.ausenteDesde);
             const ausentes = fila.filter(p => !!p.ausenteDesde);
 
-            function compararPrioridade(a, b) {
-                const diferenca = (a.vezesCantadas || 0) - (b.vezesCantadas || 0);
-                if (diferenca !== 0) return diferenca;
-
-                return (a.timestampFila || a.timestamp || 0) -
-                       (b.timestampFila || b.timestamp || 0);
-            }
-
-            // Quem atingiu 75 minutos recebe prioridade sobre quem ainda não
-            // atingiu o teto. Dentro dessa prioridade, considera-se quem menos
-            // cantou e, no empate, quem chegou primeiro.
-            //
-            // IMPORTANTE: a intercalação acontece sobre a fila inteira, não em
-            // blocos separados de "atrasados" e "normais". Assim, se uma pessoa
-            // tiver vários pedidos (ou pedidos de um mesmo grupo/conta), os
-            // outros cantores ganham uma oportunidade antes que ela repita —
-            // mesmo quando há pedidos acima dos 75 minutos.
+            // A quantidade de vezes que a pessoa já cantou é o critério principal:
+            // quem ainda não cantou fica à frente de quem já cantou uma ou mais vezes.
+            // O teto de 75 minutos funciona como desempate DENTRO da mesma faixa,
+            // nunca permitindo que alguém que já cantou ultrapasse quem ainda não cantou.
+            // A intercalação abaixo continua dando uma oportunidade a pessoas diferentes
+            // antes de repetir pedidos da mesma pessoa.
             const ordenadosPorPrioridade = [...ativos].sort((a, b) => {
+                const diferencaVezes = (a.vezesCantadas || 0) - (b.vezesCantadas || 0);
+                if (diferencaVezes !== 0) return diferencaVezes;
+
                 const aEstourou = estourouEsperaMaxima(a, agora);
                 const bEstourou = estourouEsperaMaxima(b, agora);
                 if (aEstourou !== bEstourou) return aEstourou ? -1 : 1;
-                return compararPrioridade(a, b);
+
+                return (a.timestampFila || a.timestamp || 0) -
+                       (b.timestampFila || b.timestamp || 0);
             });
 
             const novaFila = intercalarPedidosPorPessoa(ordenadosPorPrioridade);
