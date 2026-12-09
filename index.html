@@ -5134,9 +5134,12 @@
                                 const minutosEspera = Math.floor(Math.max(0, agoraMotivosFila - (p.timestampFila || p.timestamp || agoraMotivosFila)) / 60000);
                                 const cantadas = p.vezesCantadas || 0;
                                 const estaAtrasado = estourouEsperaMaxima(p, agoraMotivosFila);
-                                const existeEmpate = filaAtivos.slice(i + 1).some(outro =>
+                                const horarioPedido = p.timestampFila || p.timestamp || 0;
+                                const existeEmpate = filaAtivos.some(outro =>
+                                    outro.id !== p.id &&
                                     (outro.vezesCantadas || 0) === cantadas &&
-                                    estourouEsperaMaxima(outro, agoraMotivosFila) === estaAtrasado
+                                    estourouEsperaMaxima(outro, agoraMotivosFila) === estaAtrasado &&
+                                    horarioPedido < (outro.timestampFila || outro.timestamp || 0)
                                 );
                                 const motivo = estaAtrasado
                                     ? t('proximos_motivo_espera', { minutos: minutosEspera })
