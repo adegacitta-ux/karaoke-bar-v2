@@ -5415,9 +5415,16 @@
             // UI Cliente
             // Estimativa PERSONALIZADA: quantos pedidos ativos passariam na frente de um
             // pedido novo deste aparelho agora (mesma regra de ordenarFila).
-            const _agora = Date.now();
-            const _minhaContagem = contagemCantores[obterChaveIdentidadeAtual()] || 0;
-            const _aFrente = filaAtiva().filter(p => estourouEsperaMaxima(p, _agora) || p.vezesCantadas <= _minhaContagem).length;
+            const _nomeParaEstimativa = obterNomePedidoFormulario();
+            const _mesaParaEstimativa = normalizarMesaPedido(document.getElementById('input-mesa').value);
+            const _chaveParaEstimativa = _nomeParaEstimativa
+                ? obterChaveContagemCantor({ nome: _nomeParaEstimativa, mesa: _mesaParaEstimativa })
+                : obterChaveIdentidadeAtual();
+            const _minhaContagem = contagemCantores[_chaveParaEstimativa] || 0;
+            // Um pedido novo chega agora: todos os pedidos com contagem menor ou
+            // igual estão à frente. Esperar 75 min nunca coloca alguém com mais
+            // vezes cantadas à frente de quem cantou menos.
+            const _aFrente = filaAtiva().filter(p => (Number(p.vezesCantadas) || 0) <= _minhaContagem).length;
             document.getElementById('cliente-tempo-espera').innerText = `${_aFrente * TEMPO_MEDIO_MUSICA} min`;
             const form = document.getElementById('form-pedido');
             const msgEncerrado = document.getElementById('msg-encerrado');
