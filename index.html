@@ -2271,7 +2271,13 @@
                 normalizar(pedido.musica) === musicaKey &&
                 normalizar(pedido.artista) === artistaKey
             );
-            if (!repetidoNaMesa) return true;
+            const ultimaDaMesa = historico.find(pedido =>
+                normalizar(normalizarMesaPedido(pedido.mesa)) === mesaKey
+            );
+            const repetidoAgoraMesmo = repetidoNaMesa || !!(ultimaDaMesa &&
+                normalizar(ultimaDaMesa.musica) === musicaKey &&
+                normalizar(ultimaDaMesa.artista) === artistaKey);
+            if (!repetidoAgoraMesmo) return true;
             return window.confirm(t('pedido_duplicado_confirmar', {
                 musica: [musica, artista].filter(Boolean).join(' — '),
                 mesa
