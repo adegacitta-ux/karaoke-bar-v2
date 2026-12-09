@@ -684,7 +684,7 @@
                 <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
                         <h2 class="text-2xl font-bold" data-i18n="peca_sua_musica_titulo">Peça sua Música</h2>
-                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro — esperando há mais de 75 minutos, você tem prioridade.</p>
+                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro. Com a mesma contagem, pedidos com 75 min ou mais têm prioridade.</p>
                     </div>
 
                     <div class="p-6">
@@ -708,7 +708,7 @@
                                 <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
                                 <li data-i18n="fila_regra_chamada">Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.</li>
                             </ul>
-                        </details>                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A espera acima de 75 min dá prioridade na fila. Os 60 min são outra regra: começam só depois que o DJ chama e marca você como ausente; após 60 min nessa condição, o pedido pode ser removido.</p>
+                        </details>                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; após esse prazo, o pedido pode ser removido.</p>
                         <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. O aviso por voz depende das opções do DJ e do som do aparelho.</p>
 
                         <!-- Toggle de Notificação -->
@@ -938,8 +938,8 @@
 
                     <div class="bg-gray-800 p-6 rounded-2xl shadow-md text-white">
                         <h3 class="text-lg font-bold mb-4 border-b border-gray-700 pb-2">Configurações</h3>
-                        <p class="text-xs text-gray-400 mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
-                        <p class="text-xs text-amber-200 mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
+                        <p class="text-xs text-gray-400 mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos com 75 minutos ou mais têm prioridade; depois vale a ordem de chegada.</p>
+                        <p class="text-xs text-amber-200 mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Pedidos marcados como ausentes por 60 min ou mais só são removidos por ela.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
                             <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i><span data-i18n="auto_proximo_label">Chamar próximo automaticamente</span></span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
@@ -1436,7 +1436,7 @@
                 pedido_confirmado_nota: 'Sua música entrou na fila. A posição pode mudar conforme a prioridade da noite.',
                 pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · posição {posicao} · já cantou {vezes}',
                 pedido_status_fila: 'Na fila',
-                pedido_status_prioridade: 'Em prioridade (>75 min)',
+                pedido_status_prioridade: 'Em prioridade (75 min ou mais)',
                 pedido_status_chamado: 'Chamado agora',
                 pedido_status_sync: 'Aguardando sincronização',
                 pedido_duplicado_confirmar: 'Já existe um pedido de {musica} na Mesa {mesa}. Quer enviar outro mesmo assim?',
@@ -1569,7 +1569,7 @@
                 pedido_confirmado_nota: 'Your song is in the queue. Your position may change as the night’s priorities change.',
                 pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · position {posicao} · sung {vezes}',
                 pedido_status_fila: 'In queue',
-                pedido_status_prioridade: 'Priority (>75 min)',
+                pedido_status_prioridade: 'Priority (75 min or more)',
                 pedido_status_chamado: 'Called now',
                 pedido_status_sync: 'Syncing status',
                 pedido_duplicado_confirmar: 'There is already a {musica} request at Table {mesa}. Send another one anyway?',
