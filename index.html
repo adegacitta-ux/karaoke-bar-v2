@@ -801,10 +801,10 @@
                 </div>
                 </div>
                 <aside class="live-aside" aria-label="Painéis ao vivo da fila">
-                    <section class="live-card live-card--now" aria-live="polite"><div class="live-label"><i class="fas fa-microphone" aria-hidden="true"></i> Cantando agora</div><div id="live-now-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-now-table" class="live-table"></div><div id="live-now-song" class="live-song">Atualizando apresentação…</div></section>
-                    <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-music" aria-hidden="true"></i> Próximo da fila</div><div id="live-next-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-next-table" class="live-table"></div><div id="live-next-song" class="live-song">Consultando a fila…</div></section>
-                    <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-users" aria-hidden="true"></i> Pessoas na fila</div><div id="live-queue-count" class="queue-count">—</div><div class="queue-caption">na ordem para cantar</div></section>
-                    <section class="live-card live-card--ranking" aria-live="polite"><div class="live-label"><i class="fas fa-trophy" aria-hidden="true"></i> Mais cantadas da noite</div><ol id="live-song-ranking" class="song-ranking"><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li></ol></section>
+                    <section class="live-card live-card--now" aria-live="polite"><div class="live-label"><i class="fas fa-microphone" aria-hidden="true"></i> <span data-i18n="live_now_label">Cantando agora</span></div><div id="live-now-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-now-table" class="live-table"></div><div id="live-now-song" class="live-song">Atualizando apresentação…</div></section>
+                    <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-music" aria-hidden="true"></i> <span data-i18n="live_next_label">Próximo da fila</span></div><div id="live-next-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-next-table" class="live-table"></div><div id="live-next-song" class="live-song">Consultando a fila…</div></section>
+                    <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-users" aria-hidden="true"></i> <span data-i18n="live_queue_label">Pessoas na fila</span></div><div id="live-queue-count" class="queue-count">—</div><div class="queue-caption" data-i18n="live_queue_caption">na ordem para cantar</div></section>
+                    <section class="live-card live-card--ranking" aria-live="polite"><div class="live-label"><i class="fas fa-trophy" aria-hidden="true"></i> <span data-i18n="live_ranking_label">Mais cantadas da noite</span></div><ol id="live-song-ranking" class="song-ranking"><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li></ol></section>
                 </aside>
             </div>
         </section>
@@ -1317,6 +1317,15 @@
                 peca_sua_musica_subtitulo: 'A fila considera primeiro quem cantou menos vezes. Entre pessoas com a mesma contagem, quem espera há mais de 75 minutos ganha prioridade; persistindo o empate, vale a ordem de chegada.',
                 espera_estimativa_aviso: 'O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.',
                 chamada_ausencia_aviso: 'Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.',
+                live_now_label: 'Cantando agora',
+                live_next_label: 'Próximo da fila',
+                live_queue_label: 'Pessoas na fila',
+                live_ranking_label: 'Mais cantadas da noite',
+                live_queue_caption: 'na ordem para cantar',
+                live_now_empty_name: 'Palco livre por enquanto',
+                live_now_empty_song: 'A próxima voz pode ser a sua.',
+                live_next_empty_name: 'Aguardando o próximo pedido',
+                live_next_empty_song: 'Escolha uma música e inaugure a fila.',
                 fila_encerrada_msg: 'Fila encerrada para esta noite. Já atingimos o limite de músicas que conseguimos tocar até as 23h! Obrigado.',
                 espera_estimada_label: 'Se pedir agora, você canta em cerca de:',
                 avisar_minha_vez: 'Avisar quando for minha vez',
@@ -1424,6 +1433,15 @@
                 peca_sua_musica_subtitulo: 'The queue first prioritizes whoever has sung fewer times. Among people with the same count, anyone waiting more than 75 minutes gets priority; if still tied, the earlier request goes first.',
                 espera_estimativa_aviso: 'This is an estimate and may change with the pace of the night and song lengths.',
                 chamada_ausencia_aviso: 'Stay nearby: our team will call you in the venue. If you are away for more than 60 minutes, the DJ may remove your request from the queue.',
+                live_now_label: 'Singing now',
+                live_next_label: 'Next in queue',
+                live_queue_label: 'People in queue',
+                live_ranking_label: 'Most performed tonight',
+                live_queue_caption: 'in singing order',
+                live_now_empty_name: 'The stage is open',
+                live_now_empty_song: 'You could be the next voice.',
+                live_next_empty_name: 'Waiting for the next request',
+                live_next_empty_song: 'Choose a song and start the queue.',
                 fila_encerrada_msg: "The queue is closed for tonight. We've reached the limit of songs we can play before 11 PM! Thank you.",
                 espera_estimada_label: 'If you request now, you sing in about:',
                 avisar_minha_vez: "Notify me when it's my turn",
@@ -5172,12 +5190,12 @@
             const liveQueueCount = document.getElementById('live-queue-count');
             const liveRanking = document.getElementById('live-song-ranking');
             if (liveNowName) {
-                liveNowName.textContent = apresentacaoAtual ? apresentacaoAtual.nome : 'Palco livre por enquanto';
-                liveNowSong.textContent = apresentacaoAtual ? formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista) : 'A próxima voz pode ser a sua.';
-                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? 'Mesa ' + String(apresentacaoAtual.mesa) : '';
-                liveNextName.textContent = filaAoVivo[0] ? filaAoVivo[0].nome : 'Aguardando o próximo pedido';
-                liveNextSong.textContent = filaAoVivo[0] ? formatarMusicaArtista(filaAoVivo[0].musica, filaAoVivo[0].artista) : 'Escolha uma música e inaugure a fila.';
-                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? 'Mesa ' + String(filaAoVivo[0].mesa) : '';
+                liveNowName.textContent = apresentacaoAtual ? apresentacaoAtual.nome : t('live_now_empty_name');
+                liveNowSong.textContent = apresentacaoAtual ? formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista) : t('live_now_empty_song');
+                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? t('mesa_inline') + ' ' + String(apresentacaoAtual.mesa) : '';
+                liveNextName.textContent = filaAoVivo[0] ? filaAoVivo[0].nome : t('live_next_empty_name');
+                liveNextSong.textContent = filaAoVivo[0] ? formatarMusicaArtista(filaAoVivo[0].musica, filaAoVivo[0].artista) : t('live_next_empty_song');
+                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? t('mesa_inline') + ' ' + String(filaAoVivo[0].mesa) : '';
                 liveQueueCount.textContent = filaAoVivo.length;
                 const ranking = Object.entries(historico.reduce((contagem, item) => {
                     const chave = `${item.musica || ''}${item.artista ? ` — ${item.artista}` : ''}`.trim();
