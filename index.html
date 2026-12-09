@@ -2182,8 +2182,8 @@
                 : `<button type="button" onclick="acaoBloquearDispositivo('${deviceIdJs}')" class="ml-1 text-gray-400 hover:text-red-600" title="Bloquear este dispositivo pelo resto da noite">
                        <i class="fas fa-ban" aria-hidden="true"></i>
                    </button>`;
-            return `<span class="queue-device-chip" title="Mesmo aparelho: ${escaparHtml(pedido.deviceId)}">Dispositivo</span>`
-                 + `<span class="queue-device-chip" title="Pedidos ativos deste dispositivo">${creditos} de ${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE} pedidos</span>`
+            return `<span class="queue-device-chip" title="Pedidos enviados pelo mesmo aparelho">Mesmo aparelho</span>`
+                 + `<span class="queue-device-chip" title="Créditos usados neste aparelho: ${creditos} de ${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE} pedidos">Créditos ${creditos}/${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE}</span>`
                  + botaoBloqueio;
         }
 
