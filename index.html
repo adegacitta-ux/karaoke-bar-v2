@@ -2242,7 +2242,8 @@
             const mesaKey = normalizar(mesa);
             const musicaKey = normalizar(musica);
             const artistaKey = normalizar(artista);
-            const repetidoNaMesa = fila.some(pedido =>
+            const pedidosEmAndamento = [...fila, ...(apresentacaoAtual ? [apresentacaoAtual] : [])];
+            const repetidoNaMesa = pedidosEmAndamento.some(pedido =>
                 !pedido.ausenteDesde &&
                 normalizar(pedido.mesa) === mesaKey &&
                 normalizar(pedido.musica) === musicaKey &&
