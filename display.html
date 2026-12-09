@@ -118,8 +118,10 @@
     function caminhoBar(){ return `bares/${BAR_ID}/karaoke`; }
     function filaParaArray(fila){
       if(!fila) return [];
-      if(Array.isArray(fila)) return fila;
-      return Object.keys(fila).sort((a,b)=>Number(a)-Number(b)).map(id=>({...fila[id],id:Number(id)}));
+      if(Array.isArray(fila)) return fila.filter(Boolean);
+      return Object.keys(fila).sort((a,b)=>Number(a)-Number(b))
+        .filter(id=>fila[id] && typeof fila[id]==='object')
+        .map(id=>({...fila[id],id:Number(id)}));
     }
     function setText(id,value){ document.getElementById(id).textContent = value == null ? '' : String(value); }
 
@@ -211,7 +213,7 @@
     function renderRecentHistory(items){
       const list=document.getElementById('recent-history-list');
       if(!list)return;
-      const recentes=filaParaArray(items).slice(0,3);
+      const recentes=filaParaArray(items).filter(item=>item && (item.nome || item.musica)).slice(0,3);
       list.replaceChildren();
       if(!recentes.length){
         const li=document.createElement('li');
@@ -232,7 +234,7 @@
     function renderData(data){
       data=data||{};
       const atual=data.apresentacaoAtual||null;
-      const historico=filaParaArray(data.historico);
+      const historico=filaParaArray(data.historico).filter(item=>item && (item.nome || item.musica));
       const fila=ordenarFilaDoTelão(filaParaArray(data.fila),historico[0]||null);
       setText('stat-played',historico.length);
       renderRecentHistory(historico);
