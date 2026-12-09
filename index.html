@@ -718,6 +718,7 @@
                                 <li data-i18n="fila_regra_atraso">Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.</li>
                                 <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
                                 <li data-i18n="fila_regra_chamada">Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.</li>
+                                <li data-i18n="fila_regra_repeticao">Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.</li>
                             </ul>
                         </details>
                         <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; após esse prazo, o pedido pode ser removido.</p>
@@ -876,7 +877,7 @@
                             A lista atualiza sozinha.
                         </div>
                         <p class="mt-3 text-center text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2" data-i18n="proximos_regra_fila">
-                            Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 minutos ou mais têm prioridade; depois, vale a ordem de chegada.
+                            Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 minutos ou mais têm prioridade; depois, vale a ordem de chegada. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.
                         </p>
                     </div>
                 </div>
@@ -1452,6 +1453,7 @@
                 fila_regra_atraso: 'Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.',
                 fila_regra_chegada: 'Se continuar empatado, vale a ordem de chegada.',
                 fila_regra_chamada: 'Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.',
+                fila_regra_repeticao: 'Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.',
                 auto_proximo_label: 'Chamar próximo automaticamente',
                 auto_proximo_aviso: 'Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.',
                 reset_noite_aviso: 'Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.',
@@ -1473,7 +1475,7 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, tem prioridade quem espera 75 minutos ou mais; depois, vale a ordem de chegada.',
+                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 min ou mais passam à frente; no empate, vale a ordem de chegada. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
                 proximos_motivo_empate: 'pediu primeiro no empate',
@@ -1585,6 +1587,7 @@
                 fila_regra_atraso: 'Among people with the same count, requests waiting 75 minutes or more move ahead.',
                 fila_regra_chegada: 'If still tied, the earlier request goes first.',
                 fila_regra_chamada: 'The 60-minute absence timer starts only after the DJ calls you and marks your request as absent.',
+                fila_regra_repeticao: 'When priority is equivalent, we avoid back-to-back performances by the same person if another option is available.',
                 auto_proximo_label: 'Automatically call the next singer',
                 auto_proximo_aviso: 'After a performance ends, the panel waits 5 seconds and automatically calls the next person. Voice announcements are separate and must be enabled under “Announce by voice”.',
                 reset_noite_aviso: 'Clears the queue, counts, and reports for the current night. The 90-day Permanent History is preserved.',
@@ -1606,7 +1609,7 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, anyone waiting 75 minutes or more gets priority; after that, the earlier request goes first.',
+                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, requests waiting 75 minutes or more move ahead; then the earlier request goes first. We also avoid back-to-back performances by the same person when an equivalent alternative is available.',
                 proximos_motivo_espera: 'waiting {minutos} min',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
                 proximos_motivo_empate: 'requested first in the tie',
