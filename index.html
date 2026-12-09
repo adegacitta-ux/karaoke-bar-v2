@@ -549,6 +549,64 @@
             html { scroll-behavior: auto; }
             *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
+        /* Ajustes finais de leitura, rolagem e alvos de toque. */
+        html, body { max-width: 100%; overflow-x: hidden; }
+        .citta-shell { padding-bottom: max(3rem, calc(2rem + env(safe-area-inset-bottom))) !important; }
+        #firebase-status {
+            position: relative !important;
+            inset: auto !important;
+            width: fit-content;
+            max-width: calc(100vw - 2rem);
+            margin: .65rem 1rem .75rem auto;
+            line-height: 1.35;
+        }
+        .dj-queue-actions {
+            display: flex !important;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: .5rem;
+        }
+        .dj-queue-actions button {
+            display: inline-flex;
+            flex: 0 0 44px;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            margin: 0 !important;
+        }
+        .dj-queue-actions button:last-child {
+            border: 1px solid rgba(220, 38, 38, .35);
+            background: rgba(220, 38, 38, .08);
+        }
+        #tabela-fila td:nth-child(3) button {
+            min-height: 44px;
+            padding: .45rem .6rem;
+            border: 1px solid rgba(91, 32, 40, .18);
+            border-radius: .65rem;
+        }
+        @media (max-width: 560px) {
+            .dj-queue-actions { justify-content: space-between; gap: .5rem; }
+            .dj-queue-actions button {
+                flex-basis: 48px;
+                width: 48px;
+                min-width: 48px;
+                height: 48px;
+                min-height: 48px;
+            }
+            #tabela-fila td:nth-child(3) button { min-height: 44px; }
+            .citta-shell { padding-left: 1rem; padding-right: 1rem; }
+            .client-form-header { padding: 1rem !important; }
+            .client-form-header h2 { font-size: clamp(1.2rem, 5vw, 1.45rem) !important; line-height: 1.2; }
+            .live-card { padding: 1rem; }
+            .live-name { font-size: clamp(1.1rem, 4.5vw, 1.35rem); overflow-wrap: anywhere; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -626,8 +684,9 @@
                             <span><i class="fas fa-hourglass-half mr-2" aria-hidden="true"></i><span data-i18n="espera_estimada_label">Espera estimada:</span></span>
                             <span id="cliente-tempo-espera">0 min</span>
                         </div>
-                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
-                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
+                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.</p>
+                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A espera acima de 75 min dá prioridade na fila. Os 60 min são outra regra: começam só depois que o DJ chama e marca você como ausente; após 60 min nessa condição, o pedido pode ser removido.</p>
+                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. O aviso por voz depende das opções do DJ e do som do aparelho.</p>
 
                         <!-- Toggle de Notificação -->
                         <label class="mb-3 flex items-center justify-between bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg text-xs cursor-pointer select-none client-notification-toggle">
@@ -859,10 +918,12 @@
                         <p class="text-xs text-gray-400 mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
                         <p class="text-xs text-amber-200 mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
-                            <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i>Chamar próximo automaticamente</span>
+                            <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i><span data-i18n="auto_proximo_label">Chamar próximo automaticamente</span></span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
                         </label>
-                        <button type="button" onclick="resetarNoite()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm font-medium transition-colors">
+                        <p class="text-xs text-gray-400 mb-4" data-i18n="auto_proximo_aviso">Quando ativo, o painel inicia o próximo pedido após 5 segundos. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.</p>
+                        <p class="text-xs text-red-200 mb-2" data-i18n="reset_noite_aviso">Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.</p>
+                        <button type="button" onclick="resetarNoite()" class="w-full min-h-12 bg-red-700 hover:bg-red-800 text-white py-3 rounded-lg text-sm font-bold transition-colors border border-red-400">
                             LIMPAR TODOS OS DADOS DA NOITE
                         </button>
                     </div>
@@ -1315,9 +1376,10 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'A fila considera primeiro quem cantou menos vezes. Entre pessoas com a mesma contagem, quem espera há mais de 75 minutos ganha prioridade; persistindo o empate, vale a ordem de chegada.',
-                espera_estimativa_aviso: 'O tempo é uma estimativa: pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.',
-                chamada_ausencia_aviso: 'Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.',
+                peca_sua_musica_subtitulo: 'A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, quem espera há mais de 75 minutos tem prioridade; no empate, vale a ordem de chegada.',
+                espera_estimativa_aviso: 'O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.',
+                chamada_ausencia_aviso: 'A espera acima de 75 min dá prioridade na fila. Os 60 min são outra regra: começam só depois que o DJ chama e marca você como ausente; após 60 min nessa condição, o pedido pode ser removido.',
+                chamada_telao_aviso: 'Acompanhe o Telão e fique atento à chamada da equipe. O aviso por voz depende das opções do DJ e do som do aparelho.',
                 live_now_label: 'Cantando agora',
                 live_next_label: 'Próximo da fila',
                 live_queue_label: 'Pessoas na fila',
@@ -1344,7 +1406,15 @@
                 pedido_enviado_sucesso: 'Pedido enviado para a fila!',
                 pedido_confirmado_titulo: 'Pedido confirmado!',
                 pedido_confirmado_nota: 'Sua música entrou na fila. A posição pode mudar conforme a prioridade da noite.',
-                pedido_confirmado_resumo: '{nome} · {musica} · pedido às {horario} · rodada {rodada} · posição atual {posicao}',
+                pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · posição {posicao} · já cantou {vezes}',
+                pedido_status_fila: 'Na fila',
+                pedido_status_prioridade: 'Em prioridade (>75 min)',
+                pedido_status_chamado: 'Chamado agora',
+                pedido_status_sync: 'Aguardando sincronização',
+                pedido_duplicado_confirmar: 'Já existe um pedido de {musica} na Mesa {mesa}. Quer enviar outro mesmo assim?',
+                auto_proximo_label: 'Chamar próximo automaticamente',
+                auto_proximo_aviso: 'Quando ativo, o painel inicia o próximo pedido após 5 segundos. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.',
+                reset_noite_aviso: 'Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.',
                 link_catalogo: 'Não sabe o que cantar? Ver catálogo ↓',
                 link_proximos: 'Ver a ordem e próximos cantores ↓',
                 link_ja_cantou: 'Ver quem já cantou ↓',
@@ -1370,7 +1440,7 @@
                 proximos_motivo_menos_cantou: 'cantou menos hoje',
                 mesa_inline: 'Mesa',
                 historico_titulo: 'Já Cantadas',
-                historico_subtitulo: 'Quem já se apresentou hoje e as notas que recebeu.',
+                historico_subtitulo: 'Apresentações concluídas nesta noite e as avaliações recebidas. Este painel mostra apenas a noite atual.',
                 historico_vazio: 'Nenhuma música cantada ainda.',
                 historico_cantou_conector: 'cantou',
                 sem_avaliacoes: 'Sem avaliações',
@@ -1434,9 +1504,10 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'The queue first prioritizes whoever has sung fewer times. Among people with the same count, anyone waiting more than 75 minutes gets priority; if still tied, the earlier request goes first.',
+                peca_sua_musica_subtitulo: 'Order: fewer songs sung first; among people with the same count, anyone waiting more than 75 minutes gets priority; if still tied, the earlier request goes first.',
                 espera_estimativa_aviso: 'This is an estimate and may change with song lengths, multiple requests from the same table, and the pace of the night.',
-                chamada_ausencia_aviso: 'Stay nearby: our team will call you in the venue. If you are away for more than 60 minutes, the DJ may remove your request from the queue.',
+                chamada_ausencia_aviso: 'Waiting more than 75 minutes gives queue priority. The 60-minute rule is different: it starts only after the DJ calls you and marks you absent; after 60 minutes marked absent, your request may be removed.',
+                chamada_telao_aviso: 'Watch the screen and listen for the team calling you. Voice announcements depend on the DJ settings and the device volume.',
                 live_now_label: 'Singing now',
                 live_next_label: 'Next in queue',
                 live_queue_label: 'People in queue',
@@ -1463,7 +1534,15 @@
                 pedido_enviado_sucesso: 'Request sent to the queue!',
                 pedido_confirmado_titulo: 'Request confirmed!',
                 pedido_confirmado_nota: 'Your song is in the queue. Your position may change as the night’s priorities change.',
-                pedido_confirmado_resumo: '{nome} · {musica} · requested at {horario} · round {rodada} · current position {posicao}',
+                pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · position {posicao} · sung {vezes}',
+                pedido_status_fila: 'In queue',
+                pedido_status_prioridade: 'Priority (>75 min)',
+                pedido_status_chamado: 'Called now',
+                pedido_status_sync: 'Syncing status',
+                pedido_duplicado_confirmar: 'There is already a {musica} request at Table {mesa}. Send another one anyway?',
+                auto_proximo_label: 'Automatically call the next singer',
+                auto_proximo_aviso: 'When enabled, the panel starts the next request after 5 seconds. Voice announcements are separate and must be enabled under “Announce by voice”.',
+                reset_noite_aviso: 'Clears the queue, counts, and reports for the current night. The 90-day Permanent History is preserved.',
                 link_catalogo: "Don't know what to sing? See the catalog ↓",
                 link_proximos: 'See the order and next singers ↓',
                 link_ja_cantou: 'See who has already sung ↓',
@@ -1489,7 +1568,7 @@
                 proximos_motivo_menos_cantou: 'has sung less today',
                 mesa_inline: 'Table',
                 historico_titulo: 'Already Sung',
-                historico_subtitulo: 'Who has performed today and the ratings they received.',
+                historico_subtitulo: 'Completed performances and ratings from tonight only. This panel shows the current night.',
                 historico_vazio: 'No songs sung yet.',
                 historico_cantou_conector: 'sang',
                 sem_avaliacoes: 'No ratings',
@@ -1555,7 +1634,7 @@
             let texto = (TRADUCOES[IDIOMA_ATUAL] && TRADUCOES[IDIOMA_ATUAL][chave]) || TRADUCOES.pt[chave] || chave;
             if (params) {
                 Object.keys(params).forEach(chaveParam => {
-                    texto = texto.replace(new RegExp(`\\{${chaveParam}\\}`, 'g'), params[chaveParam]);
+                    texto = texto.split('{' + chaveParam + '}').join(String(params[chaveParam]));
                 });
             }
             return texto;
@@ -2155,6 +2234,25 @@
 
         function normalizarMesaPedido(valor) {
             return normalizarEspacosPedido(valor).replace(/^mesa\s*/i, '');
+        }
+
+        function confirmarPossivelDuplicidade(mesa, musica, artista) {
+            if (!mesa) return true;
+            const normalizar = valor => normalizarTexto(normalizarEspacosPedido(valor));
+            const mesaKey = normalizar(mesa);
+            const musicaKey = normalizar(musica);
+            const artistaKey = normalizar(artista);
+            const repetidoNaMesa = fila.some(pedido =>
+                !pedido.ausenteDesde &&
+                normalizar(pedido.mesa) === mesaKey &&
+                normalizar(pedido.musica) === musicaKey &&
+                normalizar(pedido.artista) === artistaKey
+            );
+            if (!repetidoNaMesa) return true;
+            return window.confirm(t('pedido_duplicado_confirmar', {
+                musica: [musica, artista].filter(Boolean).join(' — '),
+                mesa
+            }));
         }
 
         function obterNomePedidoFormulario() {
@@ -3600,7 +3698,7 @@
 
             _enviandoPedido = true;
             const nome = obterNomePedidoFormulario();
-            const mesa = document.getElementById('input-mesa').value.trim();
+            const mesa = normalizarMesaPedido(document.getElementById('input-mesa').value);
             herdarIdentidadeSeHouver(nome, mesa)
                 .catch(err => console.warn('⚠️ Falha ao checar identidade anterior:', err))
                 .then(() => adicionarPedidoInterno(e))
@@ -3643,6 +3741,9 @@
             const musica = normalizarEspacosPedido(document.getElementById('input-musica').value);
             const artista = normalizarEspacosPedido(document.getElementById('input-artista').value);
             const youtubeUrlDoPedido = youtubeUrlSelecionada || null;
+
+            // Aviso suave: a pessoa pode confirmar um pedido repetido de propósito.
+            if (!confirmarPossivelDuplicidade(mesa, musica, artista)) return;
 
             const btnEnviar = document.getElementById('btn-enviar');
             if (btnEnviar) {
@@ -3844,14 +3945,24 @@
             const resumo = document.getElementById('feedback-resumo');
             if (resumo && pedido) {
                 const posicao = fila.findIndex(item => String(item.id) === String(pedido.id));
+                const chamado = apresentacaoAtual && String(apresentacaoAtual.id) === String(pedido.id);
+                const prioridade = !chamado && posicao >= 0 && estourouEsperaMaxima(pedido, Date.now());
+                const status = chamado
+                    ? t('pedido_status_chamado')
+                    : posicao < 0
+                        ? t('pedido_status_sync')
+                        : prioridade
+                            ? t('pedido_status_prioridade')
+                            : t('pedido_status_fila');
                 const horario = new Date(pedido.timestamp || Date.now()).toLocaleTimeString(IDIOMA_ATUAL === 'en' ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit' });
                 const musica = [pedido.musica, pedido.artista].filter(Boolean).join(' — ');
                 resumo.textContent = t('pedido_confirmado_resumo', {
                     nome: [nome, mesa ? `Mesa ${mesa}` : ''].filter(Boolean).join(' · '),
                     musica,
                     horario,
-                    rodada: `${Number(pedido.vezesCantadas) || 0}x`,
-                    posicao: posicao >= 0 ? String(posicao + 1) : '—'
+                    status,
+                    posicao: chamado ? '—' : posicao >= 0 ? String(posicao + 1) : '—',
+                    vezes: `${Number(pedido.vezesCantadas) || 0}x`
                 });
             }
             feedback.classList.remove('hidden');
