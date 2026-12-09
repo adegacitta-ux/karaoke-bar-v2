@@ -7,7 +7,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8E%A4%3C%2Ftext%3E%3C%2Fsvg%3E">
     <!-- PWA: manifest, cores de instalação e tags específicas de iOS (iOS não lê manifest.json integralmente) -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#150a0f">
+    <meta name="theme-color" content="#FFFFFF">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Cantokê">
@@ -19,12 +19,12 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
+        /* Fonte de sistema, tipo Instagram: sem webfont, pesos 400/600/700. */
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
         .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-        .bg-gradient-custom { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .bg-gradient-custom { background: linear-gradient(115deg, #241116 0%, #5B2028 72%, #34443D 100%); }
 
         /* --- MODO ESCURO ---
            Em vez de reescrever a classe de cada elemento do arquivo, esse bloco
@@ -33,31 +33,31 @@
            (ex: ".modo-escuro .bg-white") tem prioridade maior que uma classe só
            (".bg-white" do Tailwind), então ganha do CSS original sem precisar de
            !important nem duplicar HTML. */
-        body.modo-escuro { background-color: #0f172a; color-scheme: dark; }
-        .modo-escuro .bg-gray-50 { background-color: #0f172a; }
+        body.modo-escuro { background-color: #000000; color-scheme: dark; }
+        .modo-escuro .bg-gray-50 { background-color: #000000; }
 
         .modo-escuro .bg-white,
-        .modo-escuro .bg-gray-100 { background-color: #1e293b; }
-        .modo-escuro .bg-gray-800 { background-color: #0b1220; }
+        .modo-escuro .bg-gray-100 { background-color: #262626; }
+        .modo-escuro .bg-gray-800 { background-color: #1C1C1E; }
 
-        .modo-escuro .bg-indigo-50 { background-color: #1e2a4a; }
-        .modo-escuro .bg-blue-50 { background-color: #17263f; }
+        .modo-escuro .bg-indigo-50 { background-color: #262626; }
+        .modo-escuro .bg-blue-50 { background-color: #262626; }
         .modo-escuro .bg-green-50 { background-color: #16261d; }
         .modo-escuro .bg-red-50 { background-color: #2a1717; }
         .modo-escuro .bg-yellow-50 { background-color: #2a2312; }
         .modo-escuro .bg-orange-50 { background-color: #2a1d12; }
-        .modo-escuro .bg-indigo-100 { background-color: #263a63; }
+        .modo-escuro .bg-indigo-100 { background-color: #262626; }
         .modo-escuro .bg-red-100 { background-color: #3a1f1f; }
 
         .modo-escuro .text-gray-800,
-        .modo-escuro .text-gray-700 { color: #e5e7eb; }
+        .modo-escuro .text-gray-700 { color: #FAFAFA; }
         .modo-escuro .text-gray-600,
-        .modo-escuro .text-gray-500 { color: #9ca3af; }
-        .modo-escuro .text-gray-400 { color: #94a3b8; }
+        .modo-escuro .text-gray-500 { color: #A8A8A8; }
+        .modo-escuro .text-gray-400 { color: #A8A8A8; }
         .modo-escuro .text-indigo-800,
         .modo-escuro .text-indigo-700,
         .modo-escuro .text-indigo-600,
-        .modo-escuro .text-indigo-500 { color: #a5b4fc; }
+        .modo-escuro .text-indigo-500 { color: #D4B875; }
 
         /* Essas cores de texto tinham o FUNDO escurecido (ex: bg-green-50) mas o
            texto continuava com a cor escura original (ex: text-green-700) — as
@@ -82,29 +82,29 @@
         .modo-escuro .border-orange-200 { border-color: #c2410c; }
         .modo-escuro .border-red-200 { border-color: #b91c1c; }
         .modo-escuro .border-red-600 { border-color: #f87171; }
-        .modo-escuro .border-blue-100 { border-color: #1d4ed8; }
+        .modo-escuro .border-blue-100 { border-color: #363636; }
 
         .modo-escuro .border-gray-100,
         .modo-escuro .border-gray-200,
         .modo-escuro .border-gray-300,
-        .modo-escuro .divide-gray-100 { border-color: #334155; }
-        .modo-escuro .border-gray-700 { border-color: #1e293b; }
+        .modo-escuro .divide-gray-100 { border-color: #363636; }
+        .modo-escuro .border-gray-700 { border-color: #262626; }
 
         /* Campos de texto/input — o navegador não segue Tailwind sozinho aqui */
         .modo-escuro input[type="text"],
         .modo-escuro textarea {
-            background-color: #1e293b;
-            color: #e5e7eb;
-            border-color: #334155;
+            background-color: #262626;
+            color: #FAFAFA;
+            border-color: #363636;
         }
-        .modo-escuro input::placeholder { color: #6b7280; }
+        .modo-escuro input::placeholder { color: #A8A8A8; }
 
         /* Botão de alternância modo claro/escuro */
         .toggle-tema-btn {
             background: none; border: none; cursor: pointer; font-size: 18px;
             color: #6b7280; padding: 6px 10px; border-radius: 8px;
         }
-        .modo-escuro .toggle-tema-btn { color: #e5e7eb; }
+        .modo-escuro .toggle-tema-btn { color: #FAFAFA; }
         .toggle-tema-btn:hover { background-color: rgba(107, 114, 128, 0.15); }
         .firebase-status { 
             position: fixed; 
@@ -112,8 +112,8 @@
             right: 20px; 
             padding: 10px 16px; 
             border-radius: 20px; 
-            font-size: 12px; 
-            font-weight: bold; 
+            font-size: 14px; 
+            font-weight: 700; 
             z-index: 40;
             pointer-events: none;
         }
@@ -144,135 +144,137 @@
         }
 
         /* Identidade Città: camada visual independente dos fluxos do karaokê. */
-        :root { --citta-bordo: #7F1D1D; --citta-vinho: #5B0F14; --citta-ouro: #D4AF37; --citta-creme: #F8F4EC; --citta-preto: #111827; }
         html { scroll-behavior: smooth; }
-        body { background: var(--citta-vinho); color: var(--citta-creme); }
-        body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 12% 4%, rgba(212,175,55,.2), transparent 24rem), radial-gradient(circle at 92% 30%, rgba(127,29,29,.62), transparent 31rem), linear-gradient(135deg, #18070b 0%, var(--citta-vinho) 47%, #240b12 100%); }
-        .citta-nav { background: rgba(24, 7, 11, .76); border-bottom: 1px solid rgba(212,175,55,.22); backdrop-filter: blur(18px); }
-        .citta-nav .text-indigo-600 { color: var(--citta-ouro); }.citta-nav .hover\:bg-gray-100:hover, .citta-nav .toggle-tema-btn:hover { background: rgba(248,244,236,.1); color: var(--citta-creme); }
-        .citta-shell { max-width: 1400px; }.citta-hero { position: relative; overflow: hidden; margin: 1.25rem 0 1.75rem; padding: clamp(2rem, 5vw, 4.5rem); border: 1px solid rgba(212,175,55,.35); border-radius: 28px; background: linear-gradient(110deg, rgba(91,15,20,.93), rgba(17,24,39,.77)); box-shadow: 0 24px 60px rgba(0,0,0,.28); }.citta-hero::after { content: ''; position: absolute; width: 19rem; height: 19rem; right: -5rem; top: -11rem; border: 1px solid rgba(212,175,55,.3); border-radius: 999px; box-shadow: 0 0 0 2.5rem rgba(212,175,55,.05), 0 0 0 5rem rgba(212,175,55,.035); }.citta-kicker { color: #f6d879; font-size: .75rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }.citta-hero h2 { max-width: 700px; margin: .65rem 0; color: var(--citta-creme); font-size: clamp(2rem, 5vw, 4.2rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; }.citta-hero p { position: relative; z-index: 1; margin: 0; color: rgba(248,244,236,.8); font-size: clamp(1rem, 2vw, 1.2rem); }
-        .client-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(310px, .85fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }.client-primary { min-width: 0; }#cliente .max-w-md { max-width: none; margin: 0; }.client-primary > .bg-white, .live-card, #secao-meus-pedidos { border: 1px solid rgba(212,175,55,.18); background: rgba(248,244,236,.97); box-shadow: 0 18px 48px rgba(0,0,0,.22); }.client-primary .bg-gradient-custom { background: linear-gradient(120deg, var(--citta-vinho), var(--citta-bordo) 58%, #9d3c22); }.client-primary input[type="text"] { min-height: 3.25rem; border-color: #d8cfc0; border-radius: .85rem; background: #fffdf8; color: var(--citta-preto); transition: border-color .2s, box-shadow .2s, transform .2s; }.client-primary input[type="text"]:focus { border-color: var(--citta-ouro); box-shadow: 0 0 0 4px rgba(212,175,55,.22); outline: none; }.client-primary label { color: #3c2630; font-weight: 700; }#btn-abrir-youtube { width: 100%; justify-content: center; border-color: #d13a36; border-radius: .85rem; padding: .75rem 1rem; }#btn-enviar { min-height: 3.8rem; border-radius: 1rem; background: linear-gradient(110deg, var(--citta-ouro), #a97619); color: #21130b; letter-spacing: .06em; box-shadow: 0 12px 24px rgba(104,64,7,.26); transform: translateY(0); }#btn-enviar:hover { transform: translateY(-2px); filter: brightness(1.06); }#btn-enviar:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--citta-ouro); outline-offset: 3px; }
-        .live-aside { position: sticky; top: 1rem; display: grid; gap: 1rem; }.live-card { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 1.35rem; color: var(--citta-preto); transition: transform .2s ease, box-shadow .2s ease; }.live-card:hover { transform: translateY(-3px); box-shadow: 0 24px 50px rgba(0,0,0,.27); }.live-card--now { background: linear-gradient(140deg, #fffaf0, #f4dfad); border-color: rgba(212,175,55,.6); }.live-label { display: flex; align-items: center; gap: .55rem; color: var(--citta-bordo); font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }.live-name { margin-top: 1rem; color: var(--citta-vinho); font-size: 1.35rem; font-weight: 800; line-height: 1.2; }.live-song { margin-top: .35rem; color: #5f4a43; font-size: .92rem; line-height: 1.45; }.live-empty { margin-top: 1rem; color: #7c6b65; font-size: .92rem; }.queue-count { margin-top: .65rem; color: var(--citta-vinho); font-size: clamp(2.25rem, 5vw, 3.35rem); font-weight: 800; line-height: 1; }.queue-caption { margin-top: .45rem; color: #765e58; font-size: .85rem; }.song-ranking { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 0; list-style: none; }.song-ranking li { display: flex; align-items: baseline; gap: .65rem; padding-bottom: .55rem; border-bottom: 1px solid rgba(91,15,20,.1); color: #4b3131; font-size: .88rem; }.song-ranking li:last-child { border: 0; padding-bottom: 0; }.song-ranking b { color: var(--citta-ouro); font-size: .75rem; }.citta-skeleton { display: inline-block; width: 72%; height: 1em; border-radius: 999px; background: linear-gradient(90deg, #e4dbcf 25%, #f5efe6 37%, #e4dbcf 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }@media (max-width: 900px) { .client-layout { grid-template-columns: 1fr; }.live-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }.live-card--now, .live-card--ranking { grid-column: 1 / -1; } }@media (max-width: 560px) { .citta-shell { padding-left: 1rem; padding-right: 1rem; }.citta-hero { margin-top: .75rem; padding: 2rem 1.35rem; border-radius: 1.35rem; }.live-aside { grid-template-columns: 1fr; }.live-card--now, .live-card--ranking { grid-column: auto; } }
+        body { background: #FFFFFF; color: #262626; }
+        body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: none; }
+        .citta-nav { background: #FFFFFF; border-bottom: 1px solid #DBDBDB; }
+        .citta-nav .text-indigo-600 { color: #5B2028; }.citta-nav .hover\:bg-gray-100:hover, .citta-nav .toggle-tema-btn:hover { background: #EFEFEF; color: #262626; }
+        .citta-shell { max-width: 1400px; }
+        .client-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(310px, .85fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }.client-primary { min-width: 0; }#cliente .max-w-md { max-width: none; margin: 0; }.client-primary > .bg-white, .live-card, #secao-meus-pedidos { border: 1px solid #DBDBDB; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,.08); }.client-primary input[type="text"] { min-height: 3rem; border-color: #DBDBDB; border-radius: .85rem; background: #FAFAFA; color: #262626; transition: border-color .2s, box-shadow .2s, transform .2s; }.client-primary input[type="text"]:focus { border-color: #C5A15A; box-shadow: 0 0 0 4px rgba(197,161,90,.22); outline: none; }.client-primary label { color: #262626; font-size: .875rem; font-weight: 700; }#btn-abrir-youtube { width: 100%; justify-content: center; border-color: #d13a36; border-radius: .85rem; padding: .75rem 1rem; }#btn-enviar { min-height: 3.25rem; border-radius: 1rem; font-size: 1rem; font-weight: 700; letter-spacing: .02em; }#btn-enviar:hover { transform: translateY(-2px); }button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #C5A15A; outline-offset: 3px; }
+        .live-aside { position: sticky; top: 1rem; display: grid; gap: 1rem; }.live-card { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 1.35rem; color: var(--citta-preto); transition: transform .2s ease, box-shadow .2s ease; }.live-card:hover { transform: translateY(-3px); box-shadow: 0 24px 50px rgba(0,0,0,.27); }.live-card--now { background: #FAFAFA; border-color: #DBDBDB; }.live-label { display: flex; align-items: center; gap: .55rem; color: #5B2028; font-size: .875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }.live-name { margin-top: 1rem; color: #241116; font-size: 1.35rem; font-weight: 700; line-height: 1.4; }.live-song { margin-top: .35rem; color: #737373; font-size: .92rem; line-height: 1.4; }.live-empty { margin-top: 1rem; color: #737373; font-size: .92rem; }.queue-count { margin-top: .65rem; color: #241116; font-size: clamp(2.25rem, 5vw, 3.35rem); font-weight: 700; line-height: 1.2; }.queue-caption { margin-top: .45rem; color: #737373; font-size: .875rem; }.song-ranking { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 0; list-style: none; }.song-ranking li { display: flex; align-items: baseline; gap: .65rem; padding-bottom: .55rem; border-bottom: 1px solid rgba(91,15,20,.1); color: #262626; font-size: .875rem; }.song-ranking li:last-child { border: 0; padding-bottom: 0; }.song-ranking b { color: #93691F; font-size: .875rem; }.citta-skeleton { display: inline-block; width: 72%; height: 1em; border-radius: 999px; background: linear-gradient(90deg, #EFEFEF 25%, #FAFAFA 37%, #EFEFEF 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }@media (max-width: 900px) { .client-layout { grid-template-columns: 1fr; }.live-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }.live-card--now, .live-card--ranking { grid-column: 1 / -1; } }@media (max-width: 560px) { .citta-shell { padding-left: 1rem; padding-right: 1rem; }.live-aside { grid-template-columns: 1fr; }.live-card--now, .live-card--ranking { grid-column: auto; } }
         /* A busca do YouTube é sempre clara: evita texto claro sobre fundo claro,
            inclusive quando o usuário ativa o modo escuro da página. */
-        #youtube-modal > div { background: var(--citta-creme); color: var(--citta-preto); }
-        #youtube-modal #youtube-busca-input { background: #fffdf8; color: #111827; border-color: #9f8c78; }
-        #youtube-modal #youtube-busca-input::placeholder { color: #665c55; opacity: 1; }
-        #youtube-modal #youtube-busca-input:focus { border-color: var(--citta-ouro); box-shadow: 0 0 0 4px rgba(212,175,55,.28); }
-        .modo-escuro #youtube-modal input[type="text"] { background: #fffdf8; color: #111827; border-color: #9f8c78; }
-        .modo-escuro #youtube-modal input::placeholder { color: #665c55; }
+        #youtube-modal > div { background: #FFFFFF; color: #262626; }
+        #youtube-modal #youtube-busca-input { background: #FAFAFA; color: #262626; border-color: #DBDBDB; }
+        #youtube-modal #youtube-busca-input::placeholder { color: #737373; opacity: 1; }
+        #youtube-modal #youtube-busca-input:focus { border-color: #C5A15A; box-shadow: 0 0 0 4px rgba(197,161,90,.28); }
+        .modo-escuro #youtube-modal input[type="text"] { background: #262626; color: #FAFAFA; border-color: #363636; }
+        .modo-escuro #youtube-modal input::placeholder { color: #A8A8A8; }
 
         /* Modal "Limpar Todos os Dados da Noite": o fundo (.glass) continua claro no
            modo escuro, então campo e botão precisam de cores escuras explícitas —
            senão herdam texto claro do modo escuro e somem no fundo branco. */
         #reset-noite-modal #reset-noite-input,
-        .modo-escuro #reset-noite-modal #reset-noite-input { background: #fffdf8; color: #111827; border-color: #9f8c78; }
+        .modo-escuro #reset-noite-modal #reset-noite-input { background: #FAFAFA; color: #262626; border-color: #DBDBDB; }
         #reset-noite-modal #reset-noite-input::placeholder,
-        .modo-escuro #reset-noite-modal #reset-noite-input::placeholder { color: #665c55; opacity: 1; }
-        #reset-noite-modal #reset-noite-cancel { color: #4b5563; }
-        #reset-noite-modal #reset-noite-cancel-2 { color: #1f2937; border-color: #9ca3af; background: #ffffff; }
+        .modo-escuro #reset-noite-modal #reset-noite-input::placeholder { color: #737373; opacity: 1; }
+        #reset-noite-modal #reset-noite-cancel { color: #262626; }
+        #reset-noite-modal #reset-noite-cancel-2 { color: #262626; border-color: #DBDBDB; background: #ffffff; }
         #reset-noite-modal #reset-noite-cancel-2:hover { background: #f3f4f6; }
 
         /* Mesmo problema nos botões "Cancelar" do modal de acesso Admin/DJ. */
-        #admin-auth-modal #admin-auth-cancel { color: #4b5563; }
-        #admin-auth-modal #admin-auth-cancel-2 { color: #1f2937; border-color: #9ca3af; background: #ffffff; }
+        #admin-auth-modal #admin-auth-cancel { color: #262626; }
+        #admin-auth-modal #admin-auth-cancel-2 { color: #262626; border-color: #DBDBDB; background: #ffffff; }
         #admin-auth-modal #admin-auth-cancel-2:hover { background: #f3f4f6; }
-        #admin-auth-modal #admin-password-input { background: #fffdf8; color: #111827; border-color: #9f8c78; }
+        #admin-auth-modal #admin-password-input { background: #FAFAFA; color: #262626; border-color: #DBDBDB; }
 
         /* O tema Città precisa prevalecer sobre os cartões claros do redesign.
            Sem essas regras, os seletores novos mantinham os cards claros mesmo
            após o botão adicionar `modo-escuro` ao body. */
-        body.modo-escuro { background: #16090d; color: #f8f4ec; }
-        body.modo-escuro::before { background: radial-gradient(circle at 12% 4%, rgba(212,175,55,.12), transparent 24rem), radial-gradient(circle at 92% 30%, rgba(127,29,29,.42), transparent 31rem), linear-gradient(135deg, #0e0608 0%, #2a0b12 50%, #111827 100%); }
+        body.modo-escuro { background: #000000; color: #FAFAFA; }
+        body.modo-escuro::before { background: none; }
         .modo-escuro .client-primary > .bg-white,
         .modo-escuro #secao-meus-pedidos,
-        .modo-escuro .live-card { background: rgba(28, 18, 24, .94); border-color: rgba(212,175,55,.28); color: #f8f4ec; }
-        .modo-escuro .live-card--now { background: linear-gradient(140deg, rgba(69, 30, 23, .98), rgba(47, 25, 30, .98)); }
-        .modo-escuro .client-primary input[type="text"] { background: #21171c; color: #f8f4ec; border-color: #765b50; }
+        .modo-escuro .live-card { background: #262626; border-color: #363636; color: #FAFAFA; }
+        .modo-escuro .live-card--now { background: #1C1C1E; border-color: #363636; }
+        .modo-escuro .client-primary input[type="text"] { background: #262626; color: #FAFAFA; border-color: #363636; }
         .modo-escuro .client-primary label,
-        .modo-escuro .live-name { color: #f8f4ec; }
+        .modo-escuro .live-name { color: #FAFAFA; }
         .modo-escuro .live-song,
         .modo-escuro .live-empty,
         .modo-escuro .queue-caption,
-        .modo-escuro .song-ranking li { color: #d7c9bf; }
-        .modo-escuro .citta-nav { background: rgba(14, 6, 8, .84); }
+        .modo-escuro .song-ranking li { color: #A8A8A8; }
+        .modo-escuro .citta-nav { background: #000000; border-bottom-color: #363636; }
     
         /* --- CITTÀ ITALIANO CONTEMPORÂNEO: acabamento visual e temas claro/escuro --- */
+        /* UNIFICACAO VISUAL (9 dez 2026): fonte unica de tokens. Claro tipo
+           Instagram por padrao; vinho/bordo/ouro so como acento. O modo escuro
+           redefine as mesmas variaveis uma vez, no padrao escuro do Instagram. */
         :root {
-            --citta-vinho: #241116;
-            --citta-bordo: #5b2028;
-            --citta-ouro: #c5a15a;
-            --citta-creme: #f4efe6;
-            --citta-preto: #292321;
-            --citta-oliva: #34443d;
-            --citta-light-bg: #eee8dd;
-            --citta-light-card: #fffdf8;
-            --citta-dark-bg: #191316;
-            --citta-dark-card: #2a2023;
-            --citta-dark-border: #514047;
+            --fundo: #FFFFFF; --fundo-2: #FAFAFA; --busca: #EFEFEF; --borda: #DBDBDB;
+            --tinta: #262626; --texto-2: #737373; --texto-3: #A8A8A8;
+            --vinho: #241116; --bordo: #5B2028; --ouro: #C5A15A; --ouro-claro: #D4B875;
+            --ouro-escuro: #93691F; --oliva: #34443D;
+            --acao: #168447; --acao-escuro: #11723B; --acao-ativo: #0D6533;
+            --card: #FFFFFF;
+            /* aliases de compatibilidade com o CSS antigo (mesmos valores) */
+            --citta-vinho: #241116; --citta-bordo: #5B2028; --citta-ouro: #C5A15A;
+            --citta-creme: #FFFFFF; --citta-preto: #262626; --citta-oliva: #34443D;
+            --citta-light-bg: #FFFFFF; --citta-light-card: #FFFFFF;
+            --citta-dark-bg: #000000; --citta-dark-card: #262626; --citta-dark-border: #363636;
         }
-        body { background: var(--citta-light-bg); color: var(--citta-preto); transition: background-color .2s ease, color .2s ease; }
-        body::before { background: radial-gradient(circle at 12% 4%, rgba(197,161,90,.13), transparent 24rem), linear-gradient(135deg,#f4efe6 0%,#e8dfd2 100%); }
-        .citta-nav { background: rgba(36,17,22,.97); border-bottom: 2px solid var(--citta-ouro); }
-        .citta-nav .text-indigo-600 { color: #e0c58c; }
-        .citta-nav button[role="tab"] { color: #f4efe6; border-radius: 999px; }
-        .citta-nav button[role="tab"][aria-selected="true"] { background: var(--citta-ouro); color: #241116; }
-        .citta-nav .toggle-tema-btn { color: #f4efe6; }
-        .citta-hero { background: linear-gradient(115deg,#241116 0%,#5b2028 68%,#34443d 130%); border-color: rgba(197,161,90,.55); }
-        .client-primary > .bg-white, .live-card, #secao-meus-pedidos { background: var(--citta-light-card); border-color: #dfd2bf; box-shadow: 0 12px 32px rgba(45,30,25,.10); }
-        .client-primary .bg-gradient-custom { background: linear-gradient(115deg,#241116,#5b2028 72%,#34443d); }
-        #btn-enviar { background: linear-gradient(110deg,#d4b875,#b58b43); color: #241116; }
-        .live-card--now { background: linear-gradient(140deg,#fffaf0,#f0e2c4); }
-        .live-label { color: #6a2932; }
-        .live-name { color: #3b2025; }
-        .citta-kicker { color: #e4c98d; }
-        .toggle-tema-btn { border: 1px solid rgba(197,161,90,.35); border-radius: 999px; }
-        button, input, textarea, select { accent-color: #8a4b3f; }
+        body { background: var(--fundo); color: var(--tinta); transition: background-color .2s ease, color .2s ease; }
+        body::before { background: none; }
+        .citta-nav { background: #FFFFFF; border-bottom: 1px solid #DBDBDB; }
+        .citta-nav .text-indigo-600 { color: #5B2028; }
+        .citta-nav button[role="tab"] { color: #262626; border-radius: 999px; }
+        .citta-nav button[role="tab"][aria-selected="true"] { background: #241116; color: #FFFFFF; }
+        .citta-nav .toggle-tema-btn { color: #262626; }
+
+        .client-primary > .bg-white, .live-card, #secao-meus-pedidos { background: #FFFFFF; border-color: #DBDBDB; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+
+        .live-card--now { background: #FAFAFA; }
+        .live-label { color: #5B2028; }
+        .live-name { color: #241116; }
+
+        .toggle-tema-btn { border: 1px solid #DBDBDB; border-radius: 999px; }
+        button, input, textarea, select { accent-color: #5B2028; }
         .modo-escuro { color-scheme: dark; }
-        body.modo-escuro { background: var(--citta-dark-bg); color: #f4efe6; }
-        .modo-escuro::before { background: radial-gradient(circle at 12% 4%,rgba(197,161,90,.12),transparent 24rem),linear-gradient(135deg,#191316 0%,#281a20 55%,#1b2923 100%); }
-        .modo-escuro .citta-nav { background: rgba(25,19,22,.97); border-bottom-color: #9d7c42; }
-        .modo-escuro .citta-nav button[role="tab"] { color: #f4efe6; }
-        .modo-escuro .citta-nav button[role="tab"][aria-selected="true"] { background: #c5a15a; color: #241116; }
-        .modo-escuro .citta-hero { background: linear-gradient(115deg,#241116 0%,#51232b 68%,#26372f 130%); }
+        body.modo-escuro { background: #000000; color: #FAFAFA; }
+        .modo-escuro::before { background: none; }
+        .modo-escuro .citta-nav { background: #000000; border-bottom-color: #363636; }
+        .modo-escuro .citta-nav button[role="tab"] { color: #FAFAFA; }
+        .modo-escuro .citta-nav button[role="tab"][aria-selected="true"] { background: #FAFAFA; color: #000000; }
+
         .modo-escuro .client-primary > .bg-white,
         .modo-escuro .live-card,
         .modo-escuro #secao-meus-pedidos,
         .modo-escuro .bg-white,
-        .modo-escuro .bg-gray-100 { background: var(--citta-dark-card); color: #f4efe6; border-color: var(--citta-dark-border); }
-        .modo-escuro .client-primary .bg-gradient-custom { background: linear-gradient(115deg,#241116,#51232b 72%,#26372f); }
-        .modo-escuro .live-card--now { background: linear-gradient(140deg,#45352a,#38282d); }
+        .modo-escuro .bg-gray-100 { background: #262626; color: #FAFAFA; border-color: #363636; }
+
+        .modo-escuro .live-card--now { background: #1C1C1E; }
         .modo-escuro .live-name,
         .modo-escuro .client-primary label,
         .modo-escuro .text-gray-800,
-        .modo-escuro .text-gray-700 { color: #f4efe6; }
+        .modo-escuro .text-gray-700 { color: #FAFAFA; }
         .modo-escuro .live-song,
         .modo-escuro .live-empty,
         .modo-escuro .queue-caption,
         .modo-escuro .song-ranking li,
         .modo-escuro .text-gray-600,
-        .modo-escuro .text-gray-500 { color: #d6c9c1; }
+        .modo-escuro .text-gray-500 { color: #A8A8A8; }
         .modo-escuro .client-primary input[type="text"],
         .modo-escuro input[type="text"],
         .modo-escuro textarea,
-        .modo-escuro select { background: #21191d; color: #f4efe6; border-color: #65515a; }
+        .modo-escuro select { background: #262626; color: #FAFAFA; border-color: #363636; }
         .modo-escuro input::placeholder,
-        .modo-escuro textarea::placeholder { color: #b6a6ad; }
-        .modo-escuro .bg-indigo-50 { background: #35252d; }
+        .modo-escuro textarea::placeholder { color: #A8A8A8; }
+        .modo-escuro .bg-indigo-50 { background: #262626; }
         .modo-escuro .bg-green-50 { background: #24352d; }
         .modo-escuro .bg-yellow-50 { background: #3b3221; }
         .modo-escuro .bg-red-50 { background: #3b2528; }
         .modo-escuro .border-gray-100,
         .modo-escuro .border-gray-200,
-        .modo-escuro .border-gray-300 { border-color: #514047; }
-        .modo-escuro .toggle-tema-btn { color: #f4efe6; }
+        .modo-escuro .border-gray-300 { border-color: #363636; }
+        .modo-escuro .toggle-tema-btn { color: #FAFAFA; }
         @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 
     
         /* UX simplificada do formulário de pedidos */
         .client-form-header { padding: 1.15rem 1.25rem !important; }
         .client-form-header h2 { font-size: 1.45rem !important; }
-        .client-form-header p { font-size: .8rem !important; }
+        .client-form-header p { font-size: .875rem !important; }
         #form-pedido { gap: 1rem !important; }
         #form-pedido label { font-size: .9rem; }
         #form-pedido input[type="text"] { min-height: 3.15rem; font-size: 1rem; }
@@ -296,22 +298,22 @@
         .client-primary > .bg-white.rounded-2xl.shadow-xl.overflow-hidden > .p-6 { padding: .85rem !important; }
         #form-pedido { gap: .55rem !important; }
         #form-pedido > div { margin-bottom: 0 !important; }
-        #form-pedido label { font-size: .8rem !important; margin-bottom: .15rem !important; }
-        #form-pedido input[type="text"] { min-height: 2.55rem !important; padding: .45rem .75rem !important; font-size: .95rem !important; }
+        #form-pedido label { font-size: .875rem !important; margin-bottom: .15rem !important; }
+        #form-pedido input[type="text"] { min-height: 3rem !important; padding: .45rem .75rem !important; font-size: 1rem !important; }
         #btn-abrir-youtube { margin-top: .25rem !important; padding: .35rem .65rem !important; }
         #form-pedido > div:nth-of-type(3) p.text-xs.text-gray-400 { display: none !important; }
         #form-pedido button[type="submit"] { padding: .7rem !important; margin-top: .15rem !important; }
-        .client-wait-info { padding: .45rem .65rem !important; margin-bottom: .5rem !important; font-size: .7rem !important; }
-        .client-notification-toggle { padding: .45rem .65rem !important; margin-bottom: .5rem !important; font-size: .7rem !important; }
+        .client-wait-info { padding: .45rem .65rem !important; margin-bottom: .5rem !important; font-size: .875rem !important; }
+        .client-notification-toggle { padding: .45rem .65rem !important; margin-bottom: .5rem !important; font-size: .875rem !important; }
         #aviso-regras-musicas { margin-bottom: .5rem !important; }
         #aviso-regras-musicas summary { padding: .45rem .65rem !important; }
         @media (max-width: 560px) {
           .client-primary { gap: .75rem !important; }
           .client-primary > .bg-white.rounded-2xl.shadow-xl.overflow-hidden > .p-6 { padding: .75rem !important; }
           #form-pedido { gap: .5rem !important; }
-          #form-pedido input[type="text"] { min-height: 2.4rem !important; }
-          #form-pedido label { font-size: .78rem !important; }
-          #form-pedido button[type="submit"] { min-height: 2.8rem !important; }
+          #form-pedido input[type="text"] { min-height: 3rem !important; }
+          #form-pedido label { font-size: .875rem !important; }
+          #form-pedido button[type="submit"] { min-height: 3.25rem !important; }
           .client-wait-info { margin-bottom: .4rem !important; }
           .client-notification-toggle { margin-bottom: .4rem !important; }
         }
@@ -335,8 +337,8 @@
         }
 
         /* Ícones e estado selecionado para Solo/Dupla */
-        .participation-options label { color: #6b625e; border-color: #d8cec2; background: #fffdf8; min-height: 5.2rem; }
-        .participation-options label:has(input:checked) { color: #5b2028; border-color: #c5a15a; background: #f7f0e3; box-shadow: 0 0 0 1px #c5a15a inset; }
+        .participation-options label { color: #737373; border-color: #DBDBDB; background: #FFFFFF; min-height: 5.2rem; }
+        .participation-options label:has(input:checked) { color: #5b2028; border-color: #c5a15a; background: #FAFAFA; box-shadow: 0 0 0 1px #c5a15a inset; }
         .participation-options label:has(input:focus-visible) { outline: 3px solid #c5a15a; outline-offset: 2px; }
 
         /* Modo compacto para celular: formulário inteiro com menos rolagem */
@@ -345,20 +347,21 @@
           .client-form-header h2 { font-size: 1.05rem !important; line-height: 1.2 !important; }
           .client-form-header p { display: none !important; }
           .client-primary > .bg-white.rounded-2xl.shadow-xl.overflow-hidden > .p-6 { padding: .55rem !important; }
-          .client-wait-info, .client-notification-toggle, #aviso-iphone, #notif-status, #aviso-regras-musicas,
+          /* Unificacao: espera, aviso de notificacao e regras continuam visiveis
+             no celular (eram escondidos aqui); so o texto de ajuda do campo some. */
           #form-pedido > div:nth-of-type(3) > p.text-xs.text-gray-400 { display: none !important; }
           #form-pedido { display: flex !important; flex-direction: column !important; gap: .32rem !important; }
           #form-pedido > div { margin: 0 !important; }
-          #form-pedido label { font-size: .72rem !important; line-height: 1.1 !important; margin-bottom: .1rem !important; }
-          #form-pedido input[type="text"] { min-height: 2.05rem !important; height: 2.05rem !important; padding: .25rem .6rem !important; font-size: .88rem !important; border-radius: .65rem !important; }
+          #form-pedido label { font-size: .875rem !important; line-height: 1.4 !important; margin-bottom: .1rem !important; }
+          #form-pedido input[type="text"] { min-height: 3rem !important; height: 3rem !important; padding: .45rem .75rem !important; font-size: 1rem !important; border-radius: .65rem !important; }
           .participation-options { margin: 0 0 .25rem !important; gap: .35rem !important; }
-          .participation-options label { min-height: 2.45rem !important; height: 2.45rem !important; padding: .2rem .5rem !important; flex-direction: row !important; gap: .4rem !important; border-radius: .65rem !important; }
+          .participation-options label { min-height: 3rem !important; height: 3rem !important; padding: .2rem .5rem !important; flex-direction: row !important; gap: .4rem !important; border-radius: .65rem !important; }
           .participation-options label i { font-size: 1rem !important; }
-          .participation-options label span { font-size: .8rem !important; }
+          .participation-options label span { font-size: .875rem !important; }
           #campo-segundo-participante { margin-top: .25rem !important; }
-          #btn-abrir-youtube { margin-top: .2rem !important; padding: .25rem .5rem !important; font-size: .78rem !important; }
-          #form-pedido button[type="submit"] { min-height: 2.5rem !important; height: 2.5rem !important; padding: .35rem !important; margin-top: .15rem !important; font-size: .9rem !important; }
-          #feedback-sucesso { margin-top: .4rem !important; padding: .55rem !important; font-size: .8rem !important; }
+          #btn-abrir-youtube { margin-top: .2rem !important; padding: .5rem .65rem !important; font-size: .875rem !important; }
+          #form-pedido button[type="submit"] { min-height: 3.25rem !important; height: 3.25rem !important; padding: .5rem !important; margin-top: .15rem !important; font-size: 1rem !important; }
+          #feedback-sucesso { margin-top: .4rem !important; padding: .55rem !important; font-size: .875rem !important; }
           #feedback-sucesso p { margin-top: .1rem !important; }
           .client-primary { gap: .35rem !important; }
         }
@@ -367,8 +370,8 @@
         @media (max-width: 560px) {
           .dj-queue-card { border-radius: .85rem !important; }
           .dj-queue-header { padding: .65rem .75rem !important; gap: .5rem !important; align-items: center !important; }
-          .dj-queue-header h3 { font-size: .88rem !important; line-height: 1.2 !important; }
-          .dj-queue-header > span { flex: 0 0 auto; font-size: .58rem !important; padding: .3rem .45rem !important; }
+          .dj-queue-header h3 { font-size: 1rem !important; line-height: 1.4 !important; }
+          .dj-queue-header > span { flex: 0 0 auto; font-size: .75rem !important; padding: .3rem .45rem !important; }
           .dj-queue-scroll { overflow-x: hidden !important; }
           .dj-queue-table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; }
           .dj-queue-table thead { display: none !important; }
@@ -384,16 +387,16 @@
             display: block !important;
             min-width: 0 !important;
             padding: .15rem .1rem !important;
-            font-size: .72rem !important;
-            line-height: 1.25 !important;
+            font-size: .8125rem !important;
+            line-height: 1.4 !important;
             overflow-wrap: anywhere !important;
           }
           .dj-queue-table tbody td:nth-child(1) { display: none !important; }
-          .dj-queue-table tbody td:nth-child(2) { font-size: .76rem !important; }
+          .dj-queue-table tbody td:nth-child(2) { font-size: .875rem !important; }
           .dj-queue-table tbody td:nth-child(2) > div {
             margin-top: .12rem !important;
-            font-size: .61rem !important;
-            line-height: 1.2 !important;
+            font-size: .75rem !important;
+            line-height: 1.4 !important;
           }
           .dj-queue-table tbody td:nth-child(3) { color: #4b5563 !important; }
           .dj-queue-table tbody td:nth-child(3) > div {
@@ -408,14 +411,14 @@
             display: inline-flex !important;
             align-items: center !important;
             gap: .2rem !important;
-            font-size: .61rem !important;
-            line-height: 1.1 !important;
+            font-size: .75rem !important;
+            line-height: 1.4 !important;
           }
           .dj-queue-table tbody td:nth-child(4) { text-align: center !important; }
           .dj-queue-table tbody td:nth-child(4) span {
             display: inline-block !important;
             padding: .22rem .32rem !important;
-            font-size: .68rem !important;
+            font-size: .75rem !important;
           }
           .dj-queue-table tbody td:nth-child(5) {
             display: flex !important;
@@ -427,8 +430,8 @@
           .dj-queue-table tbody td:nth-child(5) button {
             padding: .28rem !important;
             margin: 0 !important;
-            width: 1.65rem !important;
-            height: 1.65rem !important;
+            width: 2rem !important;
+            height: 2rem !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -446,18 +449,48 @@
             padding-inline: .25rem !important;
           }
           .dj-queue-table tbody td:nth-child(5) button {
-            width: 1.48rem !important;
-            height: 1.48rem !important;
+            width: 2rem !important;
+            height: 2rem !important;
             padding: .2rem !important;
           }
         }
 
         /* Botão principal de envio em verde: ação clara e reconhecível */
-        #btn-enviar { background: #168447 !important; color: #fff !important; border: 1px solid #11723b !important; }
+        #btn-enviar { background: #168447 !important; color: #fff !important; border: 1px solid #11723b !important; min-height: 3.25rem; font-size: 1rem; font-weight: 700; border-radius: 1rem; }
         #btn-enviar:hover { background: #11723b !important; }
         #btn-enviar:active { background: #0d6533 !important; transform: translateY(1px); }
         #btn-enviar:focus-visible { outline: 3px solid #9bd8b2; outline-offset: 2px; }
         #btn-enviar:disabled { opacity: .72; cursor: wait; }
+
+        /* --- UNIFICACAO VISUAL (9 dez 2026): classes Tailwind recoloridas aqui,
+           sem tocar no HTML nem nos templates do JS. O prefixo "body" faz estas
+           regras vencerem as utilitarias do Tailwind, qualquer que seja a ordem.
+           text-xs do Tailwind (12px) sobe para 14px, minimo de texto secundario. */
+        body .text-xs { font-size: .875rem !important; line-height: 1.4 !important; }
+        body .text-sm { font-size: .875rem; line-height: 1.4; }
+        body .text-indigo-600, body .text-indigo-500 { color: #5B2028; }
+        body .text-indigo-700, body .text-indigo-800 { color: #241116; }
+        body .text-indigo-400 { color: #93691F; }
+        body .bg-indigo-50, body .bg-indigo-100 { background-color: #FAFAFA; }
+        body .bg-indigo-600 { background-color: #5B2028; }
+        body .bg-indigo-300 { background-color: #C5A15A; }
+        body .border-indigo-500, body .border-indigo-300, body .border-indigo-200, body .border-indigo-100 { border-color: #C5A15A; }
+        body .hover\:bg-indigo-50:hover, body .hover\:bg-indigo-100:hover { background-color: #EFEFEF; }
+        body .hover\:text-indigo-800:hover { color: #241116; }
+        body .text-gray-800, body .text-gray-700 { color: #262626; }
+        body .text-gray-600, body .text-gray-500, body .text-gray-400 { color: #737373; }
+        body .bg-white { background-color: #FFFFFF; }
+        body .bg-gray-50 { background-color: #FAFAFA; }
+        body .bg-gray-100 { background-color: #EFEFEF; }
+        body .border-gray-100, body .border-gray-200, body .border-gray-300 { border-color: #DBDBDB; }
+        body.modo-escuro .text-indigo-600, body.modo-escuro .text-indigo-500, body.modo-escuro .text-indigo-700, body.modo-escuro .text-indigo-800, body.modo-escuro .text-indigo-400 { color: #D4B875; }
+        body.modo-escuro .bg-indigo-50, body.modo-escuro .bg-indigo-100 { background-color: #262626; }
+        body.modo-escuro .bg-indigo-600 { background-color: #D4B875; }
+        body.modo-escuro .text-gray-800, body.modo-escuro .text-gray-700 { color: #FAFAFA; }
+        body.modo-escuro .text-gray-600, body.modo-escuro .text-gray-500, body.modo-escuro .text-gray-400 { color: #A8A8A8; }
+        body.modo-escuro .bg-white, body.modo-escuro .bg-gray-100 { background-color: #262626; }
+        body.modo-escuro .bg-gray-50 { background-color: #000000; }
+        body.modo-escuro .border-gray-100, body.modo-escuro .border-gray-200, body.modo-escuro .border-gray-300 { border-color: #363636; }
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
