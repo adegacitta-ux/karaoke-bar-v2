@@ -2261,13 +2261,13 @@
         function confirmarPossivelDuplicidade(mesa, musica, artista) {
             if (!mesa) return true;
             const normalizar = valor => normalizarTexto(normalizarEspacosPedido(valor));
-            const mesaKey = normalizar(mesa);
+            const mesaKey = normalizar(normalizarMesaPedido(mesa));
             const musicaKey = normalizar(musica);
             const artistaKey = normalizar(artista);
             const pedidosEmAndamento = [...fila, ...(apresentacaoAtual ? [apresentacaoAtual] : [])];
             const repetidoNaMesa = pedidosEmAndamento.some(pedido =>
                 !pedido.ausenteDesde &&
-                normalizar(pedido.mesa) === mesaKey &&
+                normalizar(normalizarMesaPedido(pedido.mesa)) === mesaKey &&
                 normalizar(pedido.musica) === musicaKey &&
                 normalizar(pedido.artista) === artistaKey
             );
