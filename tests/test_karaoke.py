@@ -196,8 +196,9 @@ def preencher_pedido(page, nome, musica, artista="ArtistaX", mesa=None):
     if page.is_visible("#btn-nao-e-voce"):
         page.click("#btn-nao-e-voce")
     page.fill("#input-nome", nome)
-    if mesa is not None:
-        page.fill("#input-mesa", str(mesa))
+    # O formulário atual exige número de mesa. Os testes que não precisam
+    # distinguir mesas usam a mesa sintética 1; casos específicos passam mesa.
+    page.fill("#input-mesa", str(mesa if mesa is not None else "1"))
     page.fill("#input-musica", musica)
     page.fill("#input-artista", artista)
     page.click("#btn-enviar")
