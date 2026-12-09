@@ -795,7 +795,8 @@
 
                     <div class="bg-gray-800 p-6 rounded-2xl shadow-md text-white">
                         <h3 class="text-lg font-bold mb-4 border-b border-gray-700 pb-2">Configurações</h3>
-                        <p class="text-xs text-gray-400 mb-4">A fila prioriza automaticamente quem cantou menos vezes. Em caso de empate, vale a ordem de chegada.</p>
+                        <p class="text-xs text-gray-400 mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
+                        <p class="text-xs text-amber-200 mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
                             <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i>Chamar próximo automaticamente</span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
@@ -1287,10 +1288,10 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Ordem justa: quem cantou menos hoje vai primeiro; em empate, quem pediu primeiro. Esperando há mais de 75 minutos, você tem prioridade. Também evitamos a mesma pessoa em apresentações seguidas.',
+                proximos_regra_fila: 'Quem cantou menos vai primeiro; na mesma faixa, quem esperou mais de 75 minutos tem prioridade; depois, quem pediu primeiro.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
-                proximos_motivo_empate: 'ordem da rodada',
+                proximos_motivo_empate: 'pediu primeiro no empate',
                 proximos_motivo_menos_cantou: 'cantou menos hoje',
                 mesa_inline: 'Mesa',
                 historico_titulo: 'Já Cantadas',
@@ -1392,10 +1393,10 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'Fair order: people who have sung less today go first; ties follow request order. If you have been waiting more than 75 minutes, you get priority. We also avoid the same person singing twice in a row.',
+                proximos_regra_fila: 'Whoever has sung less goes first; within the same group, anyone waiting more than 75 minutes gets priority; after that, the earlier request goes first.',
                 proximos_motivo_espera: 'waiting {minutos} min',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
-                proximos_motivo_empate: 'round-robin order',
+                proximos_motivo_empate: 'requested first in the tie',
                 proximos_motivo_menos_cantou: 'has sung less today',
                 mesa_inline: 'Table',
                 historico_titulo: 'Already Sung',
@@ -4858,10 +4859,15 @@
         // isso no Firebase, senão qualquer celular de cliente aberto tentaria
         // escrever em campos que as regras de segurança não liberam pra ele.
         function verificarTimeoutAusentes() {
-            if (!isAdminAuthenticated()) return;
-
             const agora = Date.now();
-            const aindaValido = p => !(p.ausenteDesde && (agora - p.ausenteDesde) > MINUTOS_MAX_AUSENTE * 60000);
+            const expirado = p => !!(p.ausenteDesde && (agora - p.ausenteDesde) > MINUTOS_MAX_AUSENTE * 60000);
+            window.__ausentesExpiradosPendentes = fila.filter(expirado).length;
+
+            // No Firebase, somente uma aba autenticada como DJ pode remover pedidos.
+            // No modo local, não existe gravação remota nem regra de admin a respeitar.
+            if (useFirebase && db && !isAdminAuthenticated()) return;
+
+            const aindaValido = p => !expirado(p);
             // Checagem local só decide SE vale a pena tentar gravar (chamada a
             // cada atualizarUI() — não convém abrir uma transação sempre que
             // não há nada expirado). A transação abaixo refaz o mesmo filtro
@@ -5227,26 +5233,35 @@
                             const p = filaAtivos[i];
                             const li = document.createElement('li');
                             li.className = 'p-4 flex justify-between items-center';
-                            const motivoHtml = i < 3 ? (() => {
-                                const minutosEspera = Math.floor(Math.max(0, agoraMotivosFila - (p.timestampFila || p.timestamp || agoraMotivosFila)) / 60000);
+                            const proximo = filaAtivos[i + 1];
+                            let motivoHtml = '';
+                            if (i < 3 && proximo) {
                                 const cantadas = p.vezesCantadas || 0;
-                                const estaAtrasado = estourouEsperaMaxima(p, agoraMotivosFila);
-                                const horarioPedido = p.timestampFila || p.timestamp || 0;
-                                const existeEmpate = filaAtivos.some(outro =>
-                                    outro.id !== p.id &&
-                                    (outro.vezesCantadas || 0) === cantadas &&
-                                    estourouEsperaMaxima(outro, agoraMotivosFila) === estaAtrasado &&
-                                    horarioPedido < (outro.timestampFila || outro.timestamp || 0)
-                                );
-                                const motivo = estaAtrasado
-                                    ? t('proximos_motivo_espera', { minutos: minutosEspera })
-                                    : cantadas === 0
-                                        ? t('proximos_motivo_nunca_cantou')
-                                        : existeEmpate
-                                            ? t('proximos_motivo_empate')
-                                            : t('proximos_motivo_menos_cantou');
-                                return `<span class="inline-flex mt-1 px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">${escaparHtml(motivo)}</span>`;
-                            })() : '';
+                                const proxCantadas = proximo.vezesCantadas || 0;
+                                const atrasado = estourouEsperaMaxima(p, agoraMotivosFila);
+                                const proxAtrasado = estourouEsperaMaxima(proximo, agoraMotivosFila);
+                                const chegada = p.timestampFila || p.timestamp || 0;
+                                const proxChegada = proximo.timestampFila || proximo.timestamp || 0;
+                                let chaveMotivo = null;
+
+                                if (cantadas < proxCantadas) {
+                                    chaveMotivo = cantadas === 0
+                                        ? 'proximos_motivo_nunca_cantou'
+                                        : 'proximos_motivo_menos_cantou';
+                                } else if (cantadas === proxCantadas && atrasado && !proxAtrasado) {
+                                    chaveMotivo = 'proximos_motivo_espera';
+                                } else if (cantadas === proxCantadas && atrasado === proxAtrasado && chegada < proxChegada) {
+                                    chaveMotivo = 'proximos_motivo_empate';
+                                }
+
+                                if (chaveMotivo) {
+                                    const minutosEspera = Math.floor(Math.max(0, agoraMotivosFila - chegada) / 60000);
+                                    const motivo = chaveMotivo === 'proximos_motivo_espera'
+                                        ? t(chaveMotivo, { minutos: minutosEspera })
+                                        : t(chaveMotivo);
+                                    motivoHtml = `<span class="inline-flex mt-1 px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">${escaparHtml(motivo)}</span>`;
+                                }
+                            }
                             li.innerHTML = `
                                 <div>
                                     <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(p.nome)}</div>
