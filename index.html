@@ -554,7 +554,7 @@
                 <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
                         <h2 class="text-2xl font-bold" data-i18n="peca_sua_musica_titulo">Peça sua Música</h2>
-                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro — e ninguém espera mais de 90 minutos!</p>
+                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro — esperando há mais de 75 minutos, você tem prioridade.</p>
                     </div>
 
                     <div class="p-6">
@@ -1253,7 +1253,7 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'Quem cantou menos vai primeiro — e ninguém espera mais de 90 minutos!',
+                peca_sua_musica_subtitulo: 'Quem cantou menos vai primeiro — esperando há mais de 75 minutos, você tem prioridade.',
                 fila_encerrada_msg: 'Fila encerrada para esta noite. Já atingimos o limite de músicas que conseguimos tocar até as 23h! Obrigado.',
                 espera_estimada_label: 'Se pedir agora, você canta em cerca de:',
                 avisar_minha_vez: 'Avisar quando for minha vez',
@@ -1287,7 +1287,11 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Ordem justa: quem cantou menos hoje vai primeiro; em empate, quem pediu primeiro. Passou de 90 minutos esperando, sua música sobe pra frente. Também evitamos a mesma pessoa em apresentações seguidas.',
+                proximos_regra_fila: 'Ordem justa: quem cantou menos hoje vai primeiro; em empate, quem pediu primeiro. Esperando há mais de 75 minutos, você tem prioridade. Também evitamos a mesma pessoa em apresentações seguidas.',
+                proximos_motivo_espera: 'esperando há {minutos} min',
+                proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
+                proximos_motivo_empate: 'ordem da rodada',
+                proximos_motivo_menos_cantou: 'cantou menos hoje',
                 mesa_inline: 'Mesa',
                 historico_titulo: 'Já Cantadas',
                 historico_subtitulo: 'Quem já se apresentou hoje e as notas que recebeu.',
@@ -1354,7 +1358,7 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'Whoever has sung less goes first — and nobody waits more than 90 minutes!',
+                peca_sua_musica_subtitulo: 'Whoever has sung less goes first — if you have been waiting more than 75 minutes, you get priority.',
                 fila_encerrada_msg: "The queue is closed for tonight. We've reached the limit of songs we can play before 11 PM! Thank you.",
                 espera_estimada_label: 'If you request now, you sing in about:',
                 avisar_minha_vez: "Notify me when it's my turn",
@@ -1388,7 +1392,11 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'Fair order: people who have sung less today go first; ties follow request order. After waiting 90 minutes, your song moves to the front. We also avoid the same person singing twice in a row.',
+                proximos_regra_fila: 'Fair order: people who have sung less today go first; ties follow request order. If you have been waiting more than 75 minutes, you get priority. We also avoid the same person singing twice in a row.',
+                proximos_motivo_espera: 'waiting {minutos} min',
+                proximos_motivo_nunca_cantou: "hasn't sung today",
+                proximos_motivo_empate: 'round-robin order',
+                proximos_motivo_menos_cantou: 'has sung less today',
                 mesa_inline: 'Table',
                 historico_titulo: 'Already Sung',
                 historico_subtitulo: 'Who has performed today and the ratings they received.',
@@ -4632,6 +4640,97 @@
             }).join('');
         }
 
+        // Ajustes do DJ são temporários: o horário original é restaurado antes
+        // da próxima atualização automática da fila (10s). Assim, o DJ consegue
+        // intercalar uma rodada sem transformar a escolha manual em prioridade permanente.
+        const ajustesTemporariosFila = new Map();
+
+        function agendarRestauracaoAjusteFila(id, timestampOriginal, timestampAjustado) {
+            const chave = String(id);
+            const ajusteAnterior = ajustesTemporariosFila.get(chave);
+            if (ajusteAnterior) clearTimeout(ajusteAnterior.timeout);
+
+            const timeout = setTimeout(() => {
+                ajustesTemporariosFila.delete(chave);
+                const pedidoAtual = fila.find(p => String(p.id) === chave);
+                if (!pedidoAtual || Number(pedidoAtual.timestampFila || pedidoAtual.timestamp) !== Number(timestampAjustado)) return;
+
+                const restaurarLocal = () => {
+                    const pedido = fila.find(p => String(p.id) === chave);
+                    if (!pedido) return;
+                    pedido.timestampFila = timestampOriginal;
+                    ordenarFila();
+                    atualizarUI();
+                };
+
+                if (useFirebase && db) {
+                    db.ref(caminhoBar('fila/' + id)).update({ timestampFila: timestampOriginal }, (error) => {
+                        if (error) {
+                            console.error('❌ Não foi possível restaurar a ordem automática da fila:', error);
+                            avisarFalhaAoSalvar(error);
+                            return;
+                        }
+                        restaurarLocal();
+                    });
+                } else {
+                    restaurarLocal();
+                    salvarNoLocalStorage();
+                }
+            }, 9000);
+
+            ajustesTemporariosFila.set(chave, { timestampOriginal, timestampAjustado, timeout });
+        }
+
+        function acaoSubir(id) {
+            // Move o pedido uma posição para cima, sem ultrapassar outra faixa
+            // de prioridade (cantadas ou espera normal/estourada).
+            const ativos = filaAtiva();
+            const index = ativos.findIndex(p => String(p.id) === String(id));
+            if (index <= 0) return;
+
+            const pedido = ativos[index];
+            const anterior = ativos[index - 1];
+            const agora = Date.now();
+            const mesmaPrioridade = (pedido.vezesCantadas || 0) === (anterior.vezesCantadas || 0)
+                && estourouEsperaMaxima(pedido, agora) === estourouEsperaMaxima(anterior, agora);
+
+            if (!mesmaPrioridade) {
+                alert('Este pedido não pode ultrapassar a rodada de prioridade anterior. Só é possível subir dentro do mesmo nível de prioridade.');
+                return;
+            }
+
+            const timestampOriginal = ajustesTemporariosFila.get(String(id))?.timestampOriginal
+                ?? pedido.timestampFila
+                ?? pedido.timestamp
+                ?? agora;
+            const timestampAnterior = anterior.timestampFila || anterior.timestamp || agora;
+            const novoTimestampFila = timestampAnterior - 1;
+
+            const aplicarAjusteLocal = () => {
+                const local = fila.find(p => String(p.id) === String(id));
+                if (!local) return;
+                local.timestampFila = novoTimestampFila;
+                ordenarFila();
+                atualizarUI();
+                agendarRestauracaoAjusteFila(id, timestampOriginal, novoTimestampFila);
+            };
+
+            if (useFirebase && db) {
+                db.ref(caminhoBar('fila/' + id)).update({ timestampFila: novoTimestampFila }, (error) => {
+                    if (error) {
+                        console.error('❌ Erro ao subir uma posição:', error);
+                        avisarFalhaAoSalvar(error);
+                        return;
+                    }
+                    aplicarAjusteLocal();
+                });
+                return;
+            }
+
+            aplicarAjusteLocal();
+            salvarNoLocalStorage();
+        }
+
         function acaoPular(id) {
             // Move o pedido apenas uma posição para baixo, sem mandá-lo ao fim
             // da fila. A troca respeita a rodada de prioridade: só atravessa
@@ -4652,10 +4751,21 @@
                 return;
             }
 
-            // Coloca o pedido logo depois do próximo na ordem de chegada,
-            // preservando o timestamp original do pedido para relatórios.
+            const timestampOriginal = ajustesTemporariosFila.get(String(id))?.timestampOriginal
+                ?? pedido.timestampFila
+                ?? pedido.timestamp
+                ?? agora;
             const timestampProximo = proximo.timestampFila || proximo.timestamp || agora;
             const novoTimestampFila = timestampProximo + 1;
+
+            const aplicarAjusteLocal = () => {
+                const local = fila.find(p => String(p.id) === String(id));
+                if (!local) return;
+                local.timestampFila = novoTimestampFila;
+                ordenarFila();
+                atualizarUI();
+                agendarRestauracaoAjusteFila(id, timestampOriginal, novoTimestampFila);
+            };
 
             if (useFirebase && db) {
                 db.ref(caminhoBar('fila/' + id)).update({ timestampFila: novoTimestampFila }, (error) => {
@@ -4664,21 +4774,13 @@
                         avisarFalhaAoSalvar(error);
                         return;
                     }
-                    const local = fila.find(p => String(p.id) === String(id));
-                    if (local) local.timestampFila = novoTimestampFila;
-                    ordenarFila();
-                    atualizarUI();
+                    aplicarAjusteLocal();
                 });
                 return;
             }
 
-            const local = fila.find(p => String(p.id) === String(id));
-            if (local) {
-                local.timestampFila = novoTimestampFila;
-                ordenarFila();
-                salvarNoLocalStorage();
-                atualizarUI();
-            }
+            aplicarAjusteLocal();
+            salvarNoLocalStorage();
         }
 
         // Tempo máximo (minutos) que um pedido pode ficar ausente antes de ser
@@ -5090,10 +5192,13 @@
                                 <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo">
                                     <i class="fas fa-play" aria-hidden="true"></i>
                                 </button>
+                                <button type="button" onclick="acaoSubir(${pedido.id})" class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-full" title="Subir uma posição">
+                                    <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                                </button>
                                 <button type="button" onclick="acaoMarcarAusente(${pedido.id})" class="text-yellow-600 hover:bg-yellow-50 p-2 rounded-full" title="Marcar Ausente">
                                     <i class="fas fa-user-clock" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Pular Vez">
+                                <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição">
                                     <i class="fas fa-forward" aria-hidden="true"></i>
                                 </button>
                                 <button type="button" onclick="acaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover">
@@ -5117,14 +5222,36 @@
                     } else {
                         proximosVazio.classList.add('hidden');
                         const limit = Math.min(10, filaAtivos.length);
+                        const agoraMotivosFila = Date.now();
                         for (let i = 0; i < limit; i++) {
                             const p = filaAtivos[i];
                             const li = document.createElement('li');
                             li.className = 'p-4 flex justify-between items-center';
+                            const motivoHtml = i < 3 ? (() => {
+                                const minutosEspera = Math.floor(Math.max(0, agoraMotivosFila - (p.timestampFila || p.timestamp || agoraMotivosFila)) / 60000);
+                                const cantadas = p.vezesCantadas || 0;
+                                const estaAtrasado = estourouEsperaMaxima(p, agoraMotivosFila);
+                                const horarioPedido = p.timestampFila || p.timestamp || 0;
+                                const existeEmpate = filaAtivos.some(outro =>
+                                    outro.id !== p.id &&
+                                    (outro.vezesCantadas || 0) === cantadas &&
+                                    estourouEsperaMaxima(outro, agoraMotivosFila) === estaAtrasado &&
+                                    horarioPedido < (outro.timestampFila || outro.timestamp || 0)
+                                );
+                                const motivo = estaAtrasado
+                                    ? t('proximos_motivo_espera', { minutos: minutosEspera })
+                                    : cantadas === 0
+                                        ? t('proximos_motivo_nunca_cantou')
+                                        : existeEmpate
+                                            ? t('proximos_motivo_empate')
+                                            : t('proximos_motivo_menos_cantou');
+                                return `<span class="inline-flex mt-1 px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">${escaparHtml(motivo)}</span>`;
+                            })() : '';
                             li.innerHTML = `
                                 <div>
                                     <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(p.nome)}</div>
                                     <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(p.mesa)}</span>` : ''}</div>
+                                    ${motivoHtml}
                                 </div>
                                 <div class="text-xs text-gray-400 font-bold">${p.vezesCantadas}x</div>
                             `;
