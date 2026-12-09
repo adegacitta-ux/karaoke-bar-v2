@@ -587,6 +587,11 @@
         .queue-action-group { display:flex; align-items:center; gap:.2rem; padding:.15rem; border-radius:.85rem; background:var(--admin-surface-soft); }
         .queue-action-group--danger { padding-left:.45rem; border-left:1px solid var(--admin-border); background:transparent; }
         .queue-action-groups button { min-width:42px; min-height:42px; margin:0!important; }
+        .admin-queue-actions.confirming { min-width:0; white-space:normal; }
+        .queue-remove-confirm { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; }
+        .queue-remove-confirm__yes, .queue-remove-confirm__no { min-height:48px; padding:.55rem .85rem; border-radius:.65rem; font-size:.8rem; font-weight:800; touch-action:manipulation; }
+        .queue-remove-confirm__yes { background:#B91C1C; color:#fff; border:1px solid #991B1B; }
+        .queue-remove-confirm__no { background:var(--admin-surface); color:var(--admin-text); border:1px solid var(--admin-border); }
         .admin-queue-actions { min-width:210px; white-space:normal; }
         #admin .dj-queue-table td { vertical-align:middle; }
         #admin .dj-queue-table td:nth-child(2) { min-width:175px; }
@@ -622,6 +627,13 @@
             #admin .dj-queue-table { min-width:690px; }
         }
 
+        .modo-escuro #aviso-regras-fila { color:#F5F2F2; border-color:#3A3435; }
+        .modo-escuro #aviso-regras-fila summary, .modo-escuro #aviso-regras-fila li { color:#F5F2F2; }
+        @media (max-width:640px) {
+            #admin .dj-queue-table { min-width:0 !important; }
+            .dj-queue-table tbody td:nth-child(5).confirming { flex-wrap:wrap !important; white-space:normal !important; justify-content:flex-end !important; }
+            .admin-queue-actions.confirming .queue-remove-confirm { width:100%; }
+        }
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -4868,6 +4880,25 @@
         // uma transação no pai pode ser negada por pedidos criados por clientes.
         // A remoção direta em fila/{id} é autorizada para o admin e não interfere
         // nos pedidos que outros clientes estejam gravando simultaneamente.
+        // A primeira pressão abre uma confirmação inline; só o segundo toque remove.
+        // acaoRemover permanece separada para preservar chamadas internas/testes.
+        function pedirConfirmacaoRemover(id) {
+            const container = document.getElementById(`acoes-pedido-${id}`);
+            if (!container) return;
+            container.classList.add('confirming');
+            container.innerHTML = `
+                <div class="queue-remove-confirm" role="group" aria-label="Confirmar remoção do pedido">
+                    <span class="text-xs font-semibold text-red-700" role="status">Remover este pedido da fila?</span>
+                    <button type="button" onclick="acaoRemover(${id})" class="queue-remove-confirm__yes" aria-label="Confirmar remoção">Confirmar</button>
+                    <button type="button" onclick="cancelarConfirmacaoRemover()" class="queue-remove-confirm__no" aria-label="Cancelar remoção">Cancelar</button>
+                </div>
+            `;
+        }
+
+        function cancelarConfirmacaoRemover() {
+            _ultimaFilaHash = null;
+            atualizarUI();
+        }
         function acaoRemover(id) {
             if (useFirebase && db) {
                 db.ref(caminhoBar('fila/' + id)).remove((error) => {
