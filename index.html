@@ -993,7 +993,7 @@
 
                     <div class="dj-queue-card bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                         <div class="dj-queue-header bg-gray-50 px-6 py-4 border-b flex justify-between items-center">
-                            <div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-gray-800">Fila de Reprodução (Ordenada por Rodadas)</h3><span id="badge-novos-pedidos" class="hidden text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-bold" aria-live="polite"></span><button type="button" id="btn-marcar-pedidos-vistos" onclick="marcarPedidosComoVistos()" class="hidden text-xs font-semibold text-indigo-700 underline">Marcar como vistos</button></div>
+                            <div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-gray-800">Fila de Reprodução · ordem de prioridade</h3><span id="badge-novos-pedidos" class="hidden text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-bold" aria-live="polite"></span><button type="button" id="btn-marcar-pedidos-vistos" onclick="marcarPedidosComoVistos()" class="hidden text-xs font-semibold text-indigo-700 underline">Marcar como vistos</button></div>
                             <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full font-bold">PRIORIDADE ATIVA</span>
                         </div>
                         <div class="dj-queue-scroll overflow-x-auto">
@@ -4963,8 +4963,8 @@
                 return `<li class="px-6 py-3 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <div class="font-semibold text-gray-800 truncate">
-                            ${escaparHtml(pedido.nome)}
-                            ${pedido.mesa ? `<span class="text-xs text-gray-400 ml-1">(Mesa: ${escaparHtml(pedido.mesa)})</span>` : ''}
+                            ${escaparHtml(capitalizarNomePedido(pedido.nome))}
+                            ${pedido.mesa ? `<span class="text-xs text-gray-400 ml-1">(Mesa: ${escaparHtml(normalizarMesaPedido(pedido.mesa))})</span>` : ''}
                         </div>
                         <div class="text-xs text-gray-400 truncate">${escaparHtml(pedido.musica)} — ausente há ${minutosAusente} min</div>
                     </div>
@@ -5442,12 +5442,12 @@
             const liveQueueCount = document.getElementById('live-queue-count');
             const liveRanking = document.getElementById('live-song-ranking');
             if (liveNowName) {
-                liveNowName.textContent = apresentacaoAtual ? apresentacaoAtual.nome : t('live_now_empty_name');
+                liveNowName.textContent = apresentacaoAtual ? capitalizarNomePedido(apresentacaoAtual.nome) : t('live_now_empty_name');
                 liveNowSong.textContent = apresentacaoAtual ? formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista) : t('live_now_empty_song');
-                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? t('mesa_inline') + ' ' + String(apresentacaoAtual.mesa) : '';
-                liveNextName.textContent = filaAoVivo[0] ? filaAoVivo[0].nome : t('live_next_empty_name');
+                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? t('mesa_inline') + ' ' + normalizarMesaPedido(apresentacaoAtual.mesa) : '';
+                liveNextName.textContent = filaAoVivo[0] ? capitalizarNomePedido(filaAoVivo[0].nome) : t('live_next_empty_name');
                 liveNextSong.textContent = filaAoVivo[0] ? formatarMusicaArtista(filaAoVivo[0].musica, filaAoVivo[0].artista) : t('live_next_empty_song');
-                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? t('mesa_inline') + ' ' + String(filaAoVivo[0].mesa) : '';
+                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? t('mesa_inline') + ' ' + normalizarMesaPedido(filaAoVivo[0].mesa) : '';
                 liveQueueCount.textContent = filaAoVivo.length;
                 const ranking = Object.entries(historico.reduce((contagem, item) => {
                     const chave = `${item.musica || ''}${item.artista ? ` — ${item.artista}` : ''}`.trim();
@@ -5481,7 +5481,7 @@
             const cardAp = document.getElementById('admin-apresentacao-atual');
             if (apresentacaoAtual) {
                 cardAp.classList.remove('hidden');
-                document.getElementById('admin-ap-nome').innerText = apresentacaoAtual.nome + (apresentacaoAtual.mesa ? ` (Mesa ${apresentacaoAtual.mesa})` : '');
+                document.getElementById('admin-ap-nome').textContent = capitalizarNomePedido(apresentacaoAtual.nome) + (apresentacaoAtual.mesa ? ` (Mesa ${normalizarMesaPedido(apresentacaoAtual.mesa)})` : '');
                 document.getElementById('admin-ap-musica').innerText = formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista);
                 const { media, votos } = mediaEVotos(apresentacaoAtual.avaliacoes);
                 document.getElementById('admin-ap-estrelas').innerHTML = renderMiniEstrelas(media);
@@ -5526,15 +5526,15 @@
                             <td class="px-6 py-4 font-bold text-gray-400">${index + 1}</td>
                             <td class="px-6 py-4 font-semibold text-gray-800">
                                 <div class="queue-meta">
-                                    <span class="queue-chip queue-chip--name"><span>Nome</span><strong>${escaparHtml(pedido.nome)}</strong></span>
-                                    ${pedido.mesa ? `<span class="queue-chip"><span>Mesa</span><strong>${escaparHtml(pedido.mesa)}</strong></span>` : ''}
+                                    <span class="queue-chip queue-chip--name"><span>Nome</span><strong>${escaparHtml(capitalizarNomePedido(pedido.nome))}</strong></span>
+                                    ${pedido.mesa ? `<span class="queue-chip"><span>Mesa</span><strong>${escaparHtml(normalizarMesaPedido(pedido.mesa))}</strong></span>` : ''}
                                     <span class="queue-chip"><i class="fas fa-clock" aria-hidden="true"></i><span>Horário</span><strong>${formatarHoraPedido(pedido.timestamp)}</strong></span>
                                     ${badgeDispositivo(pedido, fila)}
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-600"><div>${escaparHtml(pedido.musica)} ${pedido.artista ? `<br> <span class="text-xs text-gray-400">${escaparHtml(pedido.artista)}</span>` : ''} ${linkYoutubeSeguro(pedido.youtubeUrl)}</div><button type="button" onclick="copiarMusicaPedido(${pedido.id})" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800" title="Copiar música e artista"><i class="fas fa-copy" aria-hidden="true"></i> Copiar música</button></td>
-                            <td class="px-6 py-4"><span class="queue-chip queue-chip--rounds" title="Vezes que cantou nesta noite" aria-label="${Number(pedido.vezesCantadas) || 0} rodadas nesta noite"><span>Rodadas</span><strong>${Number(pedido.vezesCantadas) || 0}</strong></span></td>
-                            <td class="px-6 py-4 text-right admin-queue-actions">
+                            <td class="px-6 py-4"><span class="queue-chip queue-chip--rounds" title="Vezes que cantou nesta noite; 0x significa que ainda não cantou" aria-label="${Number(pedido.vezesCantadas) || 0} vezes cantadas nesta noite"><span>Cantou</span><strong>${Number(pedido.vezesCantadas) || 0}x</strong></span></td>
+                            <td id="acoes-pedido-${pedido.id}" class="px-6 py-4 text-right admin-queue-actions">
                                 <div class="queue-action-groups">
                                     <div class="queue-action-group" aria-label="Ações de reprodução e ordem">
                                         <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo"><i class="fas fa-play" aria-hidden="true"></i></button>
@@ -5543,7 +5543,7 @@
                                         <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição" aria-label="Descer uma posição"><i class="fas fa-forward" aria-hidden="true"></i></button>
                                     </div>
                                     <div class="queue-action-group queue-action-group--danger" aria-label="Ações destrutivas">
-                                        <button type="button" onclick="acaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="pedirConfirmacaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido"><i class="fas fa-trash" aria-hidden="true"></i></button>
                                     </div>
                                 </div>
                             </td>
@@ -5600,8 +5600,8 @@
                             }
                             li.innerHTML = `
                                 <div>
-                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(p.nome)}</div>
-                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(p.mesa)}</span>` : ''}</div>
+                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(capitalizarNomePedido(p.nome))}</div>
+                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(p.mesa))}</span>` : ''}</div>
                                     ${motivoHtml}
                                 </div>
                                 <div class="text-xs text-gray-400 font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(p.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(p.vezesCantadas) || 0}x</div>
@@ -5635,8 +5635,8 @@
                         return `
                             <li class="p-4 flex justify-between items-center">
                                 <div>
-                                    <span class="font-bold text-gray-700">${escaparHtml(item.nome)}</span>
-                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(item.mesa)}</span>` : ''}
+                                    <span class="font-bold text-gray-700">${escaparHtml(capitalizarNomePedido(item.nome))}</span>
+                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(item.mesa))}</span>` : ''}
                                     <span class="text-gray-500 mx-2">${t('historico_cantou_conector')}</span>
                                     <span class="text-indigo-600 font-medium">${escaparHtml(item.musica)}</span>
                                     ${badgeHtml}
