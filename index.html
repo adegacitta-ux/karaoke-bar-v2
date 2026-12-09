@@ -3981,7 +3981,7 @@
                                 registrarMeuPedido(novoPedido.id);
 
                                 atualizarUI();
-                                finalizarEnvioPedido(nome, mesa, btnEnviar);
+                                finalizarEnvioPedido(nome, mesa, btnEnviar, novoPedido);
                             }
                             proximaTentativa(error);
                         });
@@ -4008,12 +4008,12 @@
 
                 salvarNoLocalStorage();
                 atualizarUI();
-                finalizarEnvioPedido(nome, mesa, btnEnviar);
+                finalizarEnvioPedido(nome, mesa, btnEnviar, novoPedido);
             }
         }
 
         // Parte final do envio do pedido — comum aos dois caminhos (com ou sem Firebase)
-        function finalizarEnvioPedido(nome, mesa, btnEnviar) {
+        function finalizarEnvioPedido(nome, mesa, btnEnviar, pedido) {
             if (btnEnviar) {
                 btnEnviar.disabled = false;
                 btnEnviar.textContent = btnEnviar.dataset.labelOriginal || 'ENVIAR PEDIDO';
@@ -4043,6 +4043,29 @@
             aplicarResultadoValidacao('input-musica', 'erro-musica', { valido: true });
             aplicarResultadoValidacao('input-artista', 'erro-artista', { valido: true });
             const feedback = document.getElementById('feedback-sucesso');
+            const resumo = document.getElementById('feedback-resumo');
+            if (resumo && pedido) {
+                const posicao = fila.findIndex(item => String(item.id) === String(pedido.id));
+                const chamado = apresentacaoAtual && String(apresentacaoAtual.id) === String(pedido.id);
+                const prioridade = !chamado && posicao >= 0 && estourouEsperaMaxima(pedido, Date.now());
+                const status = chamado
+                    ? t('pedido_status_chamado')
+                    : posicao < 0
+                        ? t('pedido_status_sync')
+                        : prioridade
+                            ? t('pedido_status_prioridade')
+                            : t('pedido_status_fila');
+                const horario = new Date(pedido.timestamp || Date.now()).toLocaleTimeString(IDIOMA_ATUAL === 'en' ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const musica = [pedido.musica, pedido.artista].filter(Boolean).join(' — ');
+                resumo.textContent = t('pedido_confirmado_resumo', {
+                    nome: [nome, mesa ? `Mesa ${normalizarMesaPedido(mesa)}` : ''].filter(Boolean).join(' · '),
+                    musica,
+                    horario,
+                    status,
+                    posicao: chamado ? '—' : posicao >= 0 ? String(posicao + 1) : '—',
+                    vezes: `${Number(pedido.vezesCantadas) || 0}x`
+                });
+            }
             feedback.classList.remove('hidden');
             const campoMusica = document.getElementById('input-musica');
             if (campoMusica && !feedback.dataset.listenerInput) {
