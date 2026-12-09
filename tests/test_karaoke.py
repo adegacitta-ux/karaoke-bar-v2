@@ -739,11 +739,10 @@ def test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, ba
 
 
 def test_timeout_ausente_remove_automaticamente(browser, base_url):
-    """Segurança contra ausentes esquecidos pra sempre: passado
-    MINUTOS_MAX_AUSENTE, o pedido é tratado como abandono e removido da fila
-    sozinho (ver verificarTimeoutAusentes) — só quando o DJ está autenticado,
-    já que é quem tem permissão de gravar essa remoção no Firebase."""
+    """No modo local, um pedido ausente há mais de MINUTOS_MAX_AUSENTE é
+    removido sem login. O gate de admin só se aplica ao modo Firebase."""
     context, page, erros = nova_pagina(browser, base_url)
+    page.evaluate("useFirebase = false; db = null;")
 
     preencher_pedido(page, "PessoaA", "MusicaA")
     id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
@@ -755,24 +754,75 @@ def test_timeout_ausente_remove_automaticamente(browser, base_url):
         fila.find(p => p.id === {id_a}).ausenteDesde = Date.now() - {minutos_alem_do_limite} * 60 * 1000;
     """)
 
-    # Sem estar autenticado como DJ, o timeout não deve gravar a remoção
-    # (ver verificarTimeoutAusentes/isAdminAuthenticated).
+    # Em modo local, a expiração remove o pedido sem exigir login de DJ.
     page.evaluate("atualizarUI()")
-    ainda_la_sem_login = page.evaluate(f"fila.some(p => p.id === {id_a})")
+    removido_sem_login = page.evaluate(f"!fila.some(p => p.id === {id_a})")
+    pendentes_apos_remocao = page.evaluate("window.__ausentesExpiradosPendentes")
 
-    # Autentica como DJ — mesma checagem que o app usa de verdade
-    # (ver isAdminAuthenticated).
+    ok = removido_sem_login and pendentes_apos_remocao == 0 and not erros
+    registrar("Timeout de ausente no modo local remove sem login", ok,
+               f"removido_sem_login={removido_sem_login}, pendentes={pendentes_apos_remocao}, erros={erros}")
+    context.close()
+
+
+def test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url):
+    """No Firebase, pedidos expirados só são removidos após autenticação do DJ;
+    sem login, permanecem pendentes e nenhuma transação é iniciada."""
+    context, page, erros = nova_pagina(browser, base_url)
+    page.evaluate("useFirebase = false; db = null;")
+
+    preencher_pedido(page, "PessoaFirebase", "MusicaFirebase")
+    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaFirebase').id")
+    page.evaluate(f"acaoMarcarAusente({id_a})")
+
+    limite_minutos = page.evaluate("MINUTOS_MAX_AUSENTE")
+    minutos_alem_do_limite = limite_minutos + 5
+    page.evaluate(f"""
+        fila.find(p => p.id === {id_a}).ausenteDesde = Date.now() - {minutos_alem_do_limite} * 60 * 1000;
+        window.__servidorFila = arrayFilaParaMapa(fila);
+        window.__transacoesTimeout = 0;
+        useFirebase = true;
+        db = {{
+            ref: function() {{
+                return {{
+                    transaction: function(fn, cb) {{
+                        window.__transacoesTimeout++;
+                        const proximo = fn(window.__servidorFila);
+                        if (typeof proximo !== 'undefined') window.__servidorFila = proximo;
+                        setTimeout(() => cb(null, true, {{ val: () => window.__servidorFila }}), 0);
+                    }}
+                }};
+            }}
+        }};
+    """)
+
+    // Sem login, o gate do Firebase deve impedir qualquer transação.
+    page.evaluate("atualizarUI()")
+    page.wait_for_timeout(50)
+    ainda_na_fila_sem_login = page.evaluate(f"fila.some(p => p.id === {id_a})")
+    pendentes_sem_login = page.evaluate("window.__ausentesExpiradosPendentes")
+    transacoes_sem_login = page.evaluate("window.__transacoesTimeout")
+
+    // Com login de DJ, a transação do Firebase remove o pedido expirado.
     page.evaluate("""
         ADMIN_EMAIL = 'dj-teste@example.com';
         usuarioAtual = { isAnonymous: false, email: ADMIN_EMAIL };
+        atualizarUI();
     """)
-    page.evaluate("atualizarUI()")
     page.wait_for_timeout(100)
-    removido_apos_login = page.evaluate(f"!fila.some(p => p.id === {id_a})")
+    removido_com_login = page.evaluate(f"!fila.some(p => p.id === {id_a})")
+    transacoes_com_login = page.evaluate("window.__transacoesTimeout")
 
-    ok = ainda_la_sem_login and removido_apos_login and not erros
-    registrar("Ausente por mais de MINUTOS_MAX_AUSENTE é removido automaticamente da fila", ok,
-               f"ainda_la_sem_login={ainda_la_sem_login}, removido_apos_login={removido_apos_login}")
+    ok = (ainda_na_fila_sem_login
+          and pendentes_sem_login == 1
+          and transacoes_sem_login == 0
+          and removido_com_login
+          and transacoes_com_login == 1
+          and not erros)
+    registrar("Timeout de ausente no Firebase exige DJ autenticado", ok,
+               f"fila_sem_login={ainda_na_fila_sem_login}, pendentes={pendentes_sem_login}, "
+               f"transacoes_sem_login={transacoes_sem_login}, removido_com_login={removido_com_login}, "
+               f"transacoes_com_login={transacoes_com_login}, erros={erros}")
     context.close()
 
 
@@ -2640,6 +2690,7 @@ def main():
             test_marcar_ausente_remove_da_ordenacao_normal(browser, base_url)
             test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, base_url)
             test_timeout_ausente_remove_automaticamente(browser, base_url)
+            test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url)
             test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url)
             test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(browser, base_url)
             test_deviceid_impede_burlar_cooldown_trocando_nome(browser, base_url)
