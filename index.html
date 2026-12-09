@@ -1620,7 +1620,7 @@
             let texto = (TRADUCOES[IDIOMA_ATUAL] && TRADUCOES[IDIOMA_ATUAL][chave]) || TRADUCOES.pt[chave] || chave;
             if (params) {
                 Object.keys(params).forEach(chaveParam => {
-                    texto = texto.replace(new RegExp(`\\{${chaveParam}\\}`, 'g'), params[chaveParam]);
+                    texto = texto.split('{' + chaveParam + '}').join(String(params[chaveParam]));
                 });
             }
             return texto;
@@ -2204,9 +2204,70 @@
             const segundo = aplicarResultadoValidacao('input-nome-dupla', 'erro-nome-dupla', VALIDADORES.nome(document.getElementById('input-nome-dupla').value));
             return primeiro && segundo;
         }
+        function normalizarEspacosPedido(valor) {
+            return String(valor || '').trim().replace(/\s+/g, ' ');
+        }
+
+        function capitalizarNomePedido(valor) {
+            const particulas = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
+            return normalizarEspacosPedido(valor).toLocaleLowerCase('pt-BR').split(' ').map((parte, indice) =>
+                indice > 0 && particulas.has(parte)
+                    ? parte
+                    : parte.charAt(0).toLocaleUpperCase('pt-BR') + parte.slice(1)
+            ).join(' ');
+        }
+
+        function normalizarMesaPedido(valor) {
+            return normalizarEspacosPedido(valor).replace(/^mesa\s*/i, '');
+        }
+
+        // Canonicaliza chaves antigas que guardavam o prefixo "Mesa".
+        // Se havia mais de uma grafia para a mesma mesa, soma as contagens.
+        function normalizarContagemCantores(contagem) {
+            const resultado = {};
+            Object.entries(contagem || {}).forEach(([chave, valor]) => {
+                let chaveNormalizada = chave;
+                if (chave.startsWith('nome:')) {
+                    const indiceMesa = chave.lastIndexOf('@mesa');
+                    if (indiceMesa >= 0) {
+                        const mesa = normalizarMesaPedido(chave.slice(indiceMesa + 5)).toLocaleLowerCase('pt-BR');
+                        if (mesa) chaveNormalizada = chave.slice(0, indiceMesa + 5) + mesa;
+                    }
+                }
+                resultado[chaveNormalizada] = (Number(resultado[chaveNormalizada]) || 0) + (Number(valor) || 0);
+            });
+            return resultado;
+        }
+
+        function confirmarPossivelDuplicidade(mesa, musica, artista) {
+            if (!mesa) return true;
+            const normalizar = valor => normalizarTexto(normalizarEspacosPedido(valor));
+            const mesaKey = normalizar(normalizarMesaPedido(mesa));
+            const musicaKey = normalizar(musica);
+            const artistaKey = normalizar(artista);
+            const pedidosEmAndamento = [...fila, ...(apresentacaoAtual ? [apresentacaoAtual] : [])];
+            const repetidoNaFila = pedidosEmAndamento.some(pedido =>
+                !pedido.ausenteDesde &&
+                normalizar(normalizarMesaPedido(pedido.mesa)) === mesaKey &&
+                normalizar(pedido.musica) === musicaKey &&
+                normalizar(pedido.artista) === artistaKey
+            );
+            const ultimaDaMesa = historico.find(pedido =>
+                normalizar(normalizarMesaPedido(pedido.mesa)) === mesaKey
+            );
+            const repetidoNaSequencia = repetidoNaFila || !!(ultimaDaMesa &&
+                normalizar(ultimaDaMesa.musica) === musicaKey &&
+                normalizar(ultimaDaMesa.artista) === artistaKey);
+            if (!repetidoNaSequencia) return true;
+            return window.confirm(t('pedido_duplicado_confirmar', {
+                musica: [musica, artista].filter(Boolean).join(' — '),
+                mesa: normalizarMesaPedido(mesa)
+            }));
+        }
+
         function obterNomePedidoFormulario() {
-            const nomes = [document.getElementById('input-nome').value.trim()];
-            if (document.querySelector('input[name="tipo-participacao"]:checked')?.value === 'dupla') nomes.push(document.getElementById('input-nome-dupla').value.trim());
+            const nomes = [capitalizarNomePedido(document.getElementById('input-nome').value)];
+            if (document.querySelector('input[name="tipo-participacao"]:checked')?.value === 'dupla') nomes.push(capitalizarNomePedido(document.getElementById('input-nome-dupla').value));
             return nomes.sort((a,b) => a.localeCompare(b, 'pt-BR')).join(' e ');
         }
         function configurarParticipacao() {
@@ -2225,7 +2286,7 @@
         function sanitizarNome(input) {
             const antes = input.value;
             const posicao = input.selectionStart ?? antes.length;
-            const depois = antes.replace(/[^\p{L} ]/gu, '').replace(/\s{2,}/g, ' ');
+            const depois = normalizarEspacosPedido(antes.replace(/[^\p{L} ]/gu, ' '));
             if (antes !== depois) {
                 input.value = depois;
                 const novaPosicao = Math.min(posicao, depois.length);
@@ -2289,7 +2350,7 @@
                     .normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
                 .filter(Boolean).sort();
             const primeiroNome = partes.join('+');
-            const mesaNormalizada = (mesa || '').toString().trim().toLowerCase();
+            const mesaNormalizada = normalizarMesaPedido(mesa).toLocaleLowerCase('pt-BR');
             return mesaNormalizada ? `${primeiroNome}@mesa${mesaNormalizada}` : primeiroNome;
         }
 
@@ -3002,7 +3063,7 @@
 
             db.ref(caminhoBar('contagem')).on('value', (snapshot) => {
                 if (syncInProgress) return;
-                contagemCantores = snapshot.val() || {};
+                contagemCantores = normalizarContagemCantores(snapshot.val() || {});
             }, (error) => tratarErroDeSincronizacao(error));
 
             // O cliente consulta apenas sua própria chave.
@@ -3246,7 +3307,7 @@
                 historico = [];
             }
             try {
-                contagemCantores = JSON.parse(localStorage.getItem(chaveLocal('contagem'))) || {};
+                contagemCantores = normalizarContagemCantores(JSON.parse(localStorage.getItem(chaveLocal('contagem'))) || {});
             } catch (error) {
                 console.warn('⚠️ Dado salvo da contagem estava corrompido, recomeçando vazio:', error);
                 contagemCantores = {};
@@ -3691,7 +3752,7 @@
 
             _enviandoPedido = true;
             const nome = obterNomePedidoFormulario();
-            const mesa = document.getElementById('input-mesa').value.trim();
+            const mesa = normalizarMesaPedido(document.getElementById('input-mesa').value);
             herdarIdentidadeSeHouver(nome, mesa)
                 .catch(err => console.warn('⚠️ Falha ao checar identidade anterior:', err))
                 .then(() => adicionarPedidoInterno(e))
@@ -3730,10 +3791,13 @@
             }
 
             const nome = obterNomePedidoFormulario();
-            const mesa = document.getElementById('input-mesa').value.trim();
-            const musica = document.getElementById('input-musica').value.trim();
-            const artista = document.getElementById('input-artista').value.trim();
+            const mesa = normalizarMesaPedido(document.getElementById('input-mesa').value);
+            const musica = normalizarEspacosPedido(document.getElementById('input-musica').value);
+            const artista = normalizarEspacosPedido(document.getElementById('input-artista').value);
             const youtubeUrlDoPedido = youtubeUrlSelecionada || null;
+
+            // Aviso suave: a pessoa pode confirmar um pedido repetido de propósito.
+            if (!confirmarPossivelDuplicidade(mesa, musica, artista)) return;
 
             const btnEnviar = document.getElementById('btn-enviar');
             if (btnEnviar) {
@@ -4323,7 +4387,7 @@
                         atualizarUI();
                         return;
                     }
-                    contagemCantores = snapshotContagem.val() || {};
+                    contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
                     const novoValor = contagemCantores[key];
 
                     db.ref(caminhoBar('fila')).transaction((filaAtualDoServidor) => {
@@ -4347,7 +4411,7 @@
                                 novo[key] = Math.max(0, (novo[key] || 0) - 1);
                                 return novo;
                             }, (erroRollback, okRollback, snapRollback) => {
-                                if (!erroRollback && okRollback) contagemCantores = snapRollback.val() || {};
+                                if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                                 db.ref(caminhoBar('apresentacaoAtual')).set(null, (erroLimpar) => {
                                     if (erroLimpar) console.error('❌ Não foi possível liberar a apresentação após falha:', erroLimpar);
                                 });
@@ -4421,7 +4485,7 @@
                     avisarFalhaAoSalvar(errorContagem);
                     return;
                 }
-                contagemCantores = snapshotContagem.val() || {};
+                contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
                 const novoValor = contagemCantores[key];
 
                 const { avaliacoes, iniciadoEm, ...pedido } = pedidoQueChamou;
@@ -4443,7 +4507,7 @@
                             novo[key] = (novo[key] || 0) + 1;
                             return novo;
                         }, (erroRollback, okRollback, snapRollback) => {
-                            if (!erroRollback && okRollback) contagemCantores = snapRollback.val() || {};
+                            if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                             avisarFalhaAoSalvar(errorFila);
                             atualizarUI();
                         });
