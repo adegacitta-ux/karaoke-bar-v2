@@ -5303,8 +5303,8 @@
                             })() : '';
                             li.innerHTML = `
                                 <div>
-                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(p.nome)}</div>
-                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(p.mesa)}</span>` : ''}</div>
+                                    <div class="font-bold text-gray-800 flex flex-wrap items-baseline gap-x-2">${i + 1}. ${escaparHtml(p.nome)}${p.mesa ? `<span class="text-sm font-semibold text-gray-500">${t('mesa_inline')} ${escaparHtml(p.mesa)}</span>` : ''}</div>
+                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}</div>
                                     ${motivoHtml}
                                 </div>
                                 <div class="text-xs text-gray-400 font-bold">${p.vezesCantadas}x</div>
@@ -5339,7 +5339,7 @@
                             <li class="p-4 flex justify-between items-center">
                                 <div>
                                     <span class="font-bold text-gray-700">${escaparHtml(item.nome)}</span>
-                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(item.mesa)}</span>` : ''}
+                                    ${item.mesa ? `<span class="text-gray-500 mx-2">· ${t('mesa_inline')} ${escaparHtml(item.mesa)}</span>` : ''}
                                     <span class="text-gray-500 mx-2">${t('historico_cantou_conector')}</span>
                                     <span class="text-indigo-600 font-medium">${escaparHtml(item.musica)}</span>
                                     ${badgeHtml}
