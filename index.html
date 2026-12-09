@@ -2096,7 +2096,6 @@
         function badgeDispositivo(pedido, filaAtual) {
             if (!pedido.deviceId) return '';
             const creditos = pedidosAtivosDoDevice(filaAtual, pedido.deviceId).length;
-            const noLimite = creditos >= LIMITE_PEDIDOS_ATIVOS_POR_DEVICE;
             const deviceIdJs = escaparParaStringJs(pedido.deviceId);
             // Se já está bloqueado, mostra um selo (em vez do botão de bloquear) —
             // dá pra desbloquear direto por aqui também, sem precisar ir na lista
@@ -2114,9 +2113,8 @@
                  + botaoBloqueio;
         }
 
-        // Versão do badge acima pra lista "Já Cantadas" do DJ (#lista-historico):
-        // mesmo emoji e mesma cor por hash (hashParaHue/emojiDispositivo), pra bater
-        // com o badge usado na tabela da fila — mas sem créditos nem botão de
+        // Versão do selo acima pra lista "Já Cantadas" do DJ (#lista-historico):
+        // identifica visualmente pedidos do mesmo aparelho, sem créditos nem botão de
         // bloqueio, que não fazem sentido pra uma apresentação que já terminou. NUNCA
         // usar isso na versão pro cliente (_historicoItensHtml) — é informação de
         // moderação do DJ. Itens do histórico permanente de antes do sistema de
