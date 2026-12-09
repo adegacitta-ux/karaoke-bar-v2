@@ -5570,8 +5570,8 @@
                         return `
                             <li class="p-4 flex justify-between items-center">
                                 <div>
-                                    <span class="font-bold text-gray-700">${escaparHtml(item.nome)}</span>
-                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(item.mesa)}</span>` : ''}
+                                    <span class="font-bold text-gray-700">${escaparHtml(capitalizarNomePedido(item.nome))}</span>
+                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(item.mesa))}</span>` : ''}
                                     <span class="text-gray-500 mx-2">${t('historico_cantou_conector')}</span>
                                     <span class="text-indigo-600 font-medium">${escaparHtml(item.musica)}</span>
                                     ${badgeHtml}
