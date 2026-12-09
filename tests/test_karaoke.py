@@ -2028,6 +2028,7 @@ def test_link_colado_no_campo_musica_e_bloqueado(browser, base_url):
         page.evaluate("document.getElementById('btn-enviar').click()")
 
     page.fill("#input-nome", "Pessoa")
+    page.fill("#input-mesa", "12")
     page.fill("#input-artista", "X")
 
     # Link colado (sem espaço) -> bloqueado no front-end, mensagem certa, nada na fila
