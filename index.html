@@ -573,6 +573,15 @@
         #admin .admin-settings-card p { max-width:58ch; line-height:1.65; }
         #admin .admin-settings-card label { background:var(--admin-surface-soft); border-color:var(--admin-border); border-radius:.8rem; }
         #admin .admin-reading-copy { max-width:62ch; color:var(--admin-muted); font-size:.8125rem; line-height:1.7; }
+        #admin .admin-settings-details { border:1px solid var(--admin-border); border-radius:.8rem; background:var(--admin-surface-soft); color:var(--admin-text); overflow:hidden; }
+        #admin .admin-settings-details > summary { display:flex; align-items:center; min-height:46px; padding:.65rem .85rem; cursor:pointer; font-size:.875rem; line-height:1.35; font-weight:700; list-style:none; }
+        #admin .admin-settings-details > summary::-webkit-details-marker { display:none; }
+        #admin .admin-settings-details > summary::after { content:"＋"; margin-left:auto; padding-left:.75rem; color:var(--admin-muted); font-size:1.1rem; }
+        #admin .admin-settings-details[open] > summary { border-bottom:1px solid var(--admin-border); }
+        #admin .admin-settings-details[open] > summary::after { content:"−"; }
+        #admin .admin-settings-details-content { padding:.8rem .85rem .2rem; }
+        #admin .admin-settings-details-content .admin-reading-copy { margin-bottom:.85rem; }
+        #admin .admin-settings-details-content p:last-child { margin-bottom:.65rem; }
         #admin .history-permanent-copy { padding:.85rem 1rem; border-left:3px solid var(--admin-gold); border-radius:.25rem .75rem .75rem .25rem; background:var(--admin-surface-soft); }
         .dj-queue-card { border-color:#D9C6C7; box-shadow:0 5px 20px rgba(91,32,40,.07); }
         .dj-queue-header { background:var(--admin-wine-soft)!important; border-bottom-color:#E7D8D9!important; gap:.75rem; flex-wrap:wrap; }
@@ -595,6 +604,10 @@
         .modo-escuro #admin .admin-panel-card, .modo-escuro #admin .admin-settings-card, .modo-escuro #admin .dj-queue-card, .modo-escuro #admin #card-ausentes { background:var(--admin-surface); color:var(--admin-text); border-color:var(--admin-border); }
         .modo-escuro #admin .admin-settings-card h3, .modo-escuro #admin .admin-settings-card label, .modo-escuro #admin .admin-settings-card span { color:var(--admin-text); }
         .modo-escuro #admin .admin-settings-card label { background:var(--admin-surface-soft); border-color:var(--admin-border); }
+        .modo-escuro #admin .admin-settings-details { background:var(--admin-surface-soft); border-color:var(--admin-border); color:var(--admin-text); }
+        .modo-escuro #admin .admin-settings-details > summary { color:var(--admin-text); }
+        .modo-escuro #admin .admin-settings-details-content p { color:var(--admin-muted); }
+        .modo-escuro #admin .admin-settings-details-content [data-i18n="reset_noite_aviso"] { color:#FCA5A5 !important; }
         .modo-escuro #admin .dj-queue-header { background:#302326!important; border-color:var(--admin-border)!important; }
         .modo-escuro #admin .dj-queue-header h3 { color:#F5F2F2; }
         .modo-escuro .queue-chip { background:#292526; border-color:#494041; color:#D0C5C6; }
@@ -1039,14 +1052,21 @@
 
                     <div class="admin-settings-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
                         <h3 class="text-lg font-bold mb-4 border-b border-gray-200 pb-2">Configurações</h3>
-                        <p class="admin-reading-copy text-xs mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
-                        <p class="admin-reading-copy text-xs mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
+                        <details id="config-sobre-detalhes" class="admin-settings-details mb-4">
+                            <summary>
+                                <span data-i18n="config_sobre_resumo">Sobre as configurações • ler mais</span>
+                            </summary>
+                            <div class="admin-settings-details-content">
+                                <p class="admin-reading-copy text-xs mb-4" data-i18n="config_regra_fila">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
+                                <p class="admin-reading-copy text-xs mb-4" data-i18n="config_aba_dj">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
+                                <p class="text-xs text-gray-300 mb-4 leading-relaxed" data-i18n="auto_proximo_aviso">Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.</p>
+                                <p class="text-xs text-red-300 mb-2 leading-relaxed font-semibold" data-i18n="reset_noite_aviso">Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.</p>
+                            </div>
+                        </details>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
                             <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i><span data-i18n="auto_proximo_label">Chamar próximo automaticamente</span></span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
                         </label>
-                        <p class="text-xs text-gray-300 mb-4 leading-relaxed" data-i18n="auto_proximo_aviso">Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.</p>
-                        <p class="text-xs text-red-300 mb-2 leading-relaxed font-semibold" data-i18n="reset_noite_aviso">Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.</p>
                         <button type="button" onclick="resetarNoite()" class="w-full min-h-12 bg-red-700 hover:bg-red-800 text-white py-3 rounded-lg text-sm font-bold transition-colors border border-red-400">
                             LIMPAR TODOS OS DADOS DA NOITE
                         </button>
@@ -1541,6 +1561,9 @@
                 fila_regra_chegada: 'Se continuar empatado, vale a ordem de chegada.',
                 fila_regra_repeticao: 'Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.',
                 conteudo_respeito: 'Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.',
+                config_sobre_resumo: 'Sobre as configurações • ler mais',
+                config_regra_fila: 'A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.',
+                config_aba_dj: 'Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.',
                 auto_proximo_label: 'Chamar próximo automaticamente',
                 auto_proximo_aviso: 'Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.',
                 reset_noite_aviso: 'Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.',
@@ -1674,6 +1697,9 @@
                 fila_regra_chegada: 'If still tied, the earlier request goes first.',
                 fila_regra_repeticao: 'When priority is equivalent, we avoid back-to-back performances by the same person if another option is available.',
                 conteudo_respeito: 'Choose songs respectfully. Political, team-support, religious, or profane content is not allowed.',
+                config_sobre_resumo: 'About these settings • read more',
+                config_regra_fila: 'The queue prioritizes whoever has sung fewer times first. Within the same count, requests waiting more than 75 minutes have priority; then the order of arrival applies.',
+                config_aba_dj: 'Keep an authenticated DJ tab open all night. Absent singers with more than 60 min are only removed from the queue by it.',
                 auto_proximo_label: 'Automatically call the next singer',
                 auto_proximo_aviso: 'After a performance ends, the panel waits 5 seconds and automatically calls the next person. Voice announcements are separate and must be enabled under “Announce by voice”.',
                 reset_noite_aviso: 'Clears the queue, counts, and reports for the current night. The 90-day Permanent History is preserved.',
