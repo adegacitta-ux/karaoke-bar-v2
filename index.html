@@ -106,15 +106,19 @@
         }
         .modo-escuro .toggle-tema-btn { color: #FAFAFA; }
         .toggle-tema-btn:hover { background-color: rgba(107, 114, 128, 0.15); }
-        .firebase-status { 
-            position: fixed; 
-            bottom: 20px; 
-            right: 20px; 
-            padding: 10px 16px; 
-            border-radius: 20px; 
-            font-size: 14px; 
-            font-weight: 700; 
-            z-index: 40;
+        .firebase-status {
+            /* O status acompanha o fluxo da página: nunca fica sobre cards ou textos. */
+            position: relative;
+            display: flex;
+            width: fit-content;
+            max-width: calc(100% - 2rem);
+            margin: .75rem 1rem .25rem auto;
+            padding: .55rem .85rem;
+            border-radius: 999px;
+            font-size: clamp(.72rem, 2.5vw, .875rem);
+            line-height: 1.35;
+            font-weight: 700;
+            z-index: 1;
             pointer-events: none;
         }
         .firebase-connected { background: #10b981; color: white; }
@@ -151,7 +155,8 @@
         .citta-nav .text-indigo-600 { color: #5B2028; }.citta-nav .hover\:bg-gray-100:hover, .citta-nav .toggle-tema-btn:hover { background: #EFEFEF; color: #262626; }
         .citta-shell { max-width: 1400px; }
         .client-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(310px, .85fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }.client-primary { min-width: 0; }#cliente .max-w-md { max-width: none; margin: 0; }.client-primary > .bg-white, .live-card, #secao-meus-pedidos { border: 1px solid #DBDBDB; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,.08); }.client-primary input[type="text"] { min-height: 3rem; border-color: #DBDBDB; border-radius: .85rem; background: #FAFAFA; color: #262626; transition: border-color .2s, box-shadow .2s, transform .2s; }.client-primary input[type="text"]:focus { border-color: #C5A15A; box-shadow: 0 0 0 4px rgba(197,161,90,.22); outline: none; }.client-primary label { color: #262626; font-size: .875rem; font-weight: 700; }#btn-abrir-youtube { width: 100%; justify-content: center; border-color: #d13a36; border-radius: .85rem; padding: .75rem 1rem; }#btn-enviar { min-height: 3.25rem; border-radius: 1rem; font-size: 1rem; font-weight: 700; letter-spacing: .02em; }#btn-enviar:hover { transform: translateY(-2px); }button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #C5A15A; outline-offset: 3px; }
-        .live-aside { position: sticky; top: 1rem; display: grid; gap: 1rem; }.live-card { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 1.35rem; color: var(--citta-preto); transition: transform .2s ease, box-shadow .2s ease; }.live-card:hover { transform: translateY(-3px); box-shadow: 0 24px 50px rgba(0,0,0,.27); }.live-card--now { background: #FAFAFA; border-color: #DBDBDB; }.live-label { display: flex; align-items: center; gap: .55rem; color: #5B2028; font-size: .875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }.live-name { margin-top: 1rem; color: #241116; font-size: 1.35rem; font-weight: 700; line-height: 1.4; }.live-song { margin-top: .35rem; color: #737373; font-size: .92rem; line-height: 1.4; }.live-empty { margin-top: 1rem; color: #737373; font-size: .92rem; }.queue-count { margin-top: .65rem; color: #241116; font-size: clamp(2.25rem, 5vw, 3.35rem); font-weight: 700; line-height: 1.2; }.queue-caption { margin-top: .45rem; color: #737373; font-size: .875rem; }.song-ranking { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 0; list-style: none; }.song-ranking li { display: flex; align-items: baseline; gap: .65rem; padding-bottom: .55rem; border-bottom: 1px solid rgba(91,15,20,.1); color: #262626; font-size: .875rem; }.song-ranking li:last-child { border: 0; padding-bottom: 0; }.song-ranking b { color: #93691F; font-size: .875rem; }.citta-skeleton { display: inline-block; width: 72%; height: 1em; border-radius: 999px; background: linear-gradient(90deg, #EFEFEF 25%, #FAFAFA 37%, #EFEFEF 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }@media (max-width: 900px) { .client-layout { grid-template-columns: 1fr; }.live-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }.live-card--now, .live-card--ranking { grid-column: 1 / -1; } }@media (max-width: 560px) { .citta-shell { padding-left: 1rem; padding-right: 1rem; }.live-aside { grid-template-columns: 1fr; }.live-card--now, .live-card--ranking { grid-column: auto; } }
+        .live-aside { position: sticky; top: 1rem; display: grid; gap: 1rem; }.live-card { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 1.35rem; color: var(--citta-preto); transition: transform .2s ease, box-shadow .2s ease; }.live-card:hover { transform: translateY(-3px); box-shadow: 0 24px 50px rgba(0,0,0,.27); }.live-card--now { background: #FAFAFA; border-color: #DBDBDB; }.live-label { display: flex; align-items: center; gap: .55rem; color: #5B2028; font-size: .875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }.live-name { margin-top: 1rem; color: #241116; font-size: 1.35rem; font-weight: 700; line-height: 1.4; }.live-song { margin-top: .35rem; color: #737373; font-size: .92rem; line-height: 1.4; }
+        .live-table { margin-top: .3rem; color: #5B2028; font-size: .82rem; font-weight: 800; letter-spacing: .02em; }.live-empty { margin-top: 1rem; color: #737373; font-size: .92rem; }.queue-count { margin-top: .65rem; color: #241116; font-size: clamp(2.25rem, 5vw, 3.35rem); font-weight: 700; line-height: 1.2; }.queue-caption { margin-top: .45rem; color: #737373; font-size: .875rem; }.song-ranking { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 0; list-style: none; }.song-ranking li { display: flex; align-items: baseline; gap: .65rem; padding-bottom: .55rem; border-bottom: 1px solid rgba(91,15,20,.1); color: #262626; font-size: .875rem; }.song-ranking li:last-child { border: 0; padding-bottom: 0; }.song-ranking b { color: #93691F; font-size: .875rem; }.citta-skeleton { display: inline-block; width: 72%; height: 1em; border-radius: 999px; background: linear-gradient(90deg, #EFEFEF 25%, #FAFAFA 37%, #EFEFEF 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }@media (max-width: 900px) { .client-layout { grid-template-columns: 1fr; }.live-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }.live-card--now, .live-card--ranking { grid-column: 1 / -1; } }@media (max-width: 560px) { .citta-shell { padding-left: 1rem; padding-right: 1rem; }.live-aside { grid-template-columns: 1fr; }.live-card--now, .live-card--ranking { grid-column: auto; } }
         /* A busca do YouTube é sempre clara: evita texto claro sobre fundo claro,
            inclusive quando o usuário ativa o modo escuro da página. */
         #youtube-modal > div { background: #FFFFFF; color: #262626; }
@@ -501,6 +506,48 @@
         body.modo-escuro .bg-white, body.modo-escuro .bg-gray-100 { background-color: #262626; }
         body.modo-escuro .bg-gray-50 { background-color: #000000; }
         body.modo-escuro .border-gray-100, body.modo-escuro .border-gray-200, body.modo-escuro .border-gray-300 { border-color: #363636; }
+
+        /* Ajustes responsivos de leitura, toque e rolagem — sem alterar estado ou fila. */
+        html, body { max-width: 100%; overflow-x: hidden; }
+        body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+        #firebase-status:not(.hidden) { display: flex; }
+        .citta-shell { width: 100%; min-width: 0; padding-bottom: clamp(2rem, 5vw, 3.5rem); }
+        .client-layout, .client-primary, .live-aside, #admin { min-width: 0; }
+        .live-name, .live-song, .song-ranking li { overflow-wrap: anywhere; }
+        .live-name { font-size: clamp(1.2rem, 2.2vw, 1.65rem); line-height: 1.25; }
+        .client-wait-info { gap: .75rem; flex-wrap: wrap; line-height: 1.45; }
+        .client-wait-info > span:last-child { font-size: 1rem; font-weight: 800; }
+        .admin-queue-actions { min-width: 250px; white-space: nowrap; }
+        .admin-queue-actions button { min-width: 44px; min-height: 44px; padding: .65rem; margin: 2px; touch-action: manipulation; }
+        .admin-queue-actions button[title="Remover"] { border: 1px solid rgba(220,38,38,.22); background: rgba(220,38,38,.06); }
+        #admin .overflow-x-auto { max-width: 100%; -webkit-overflow-scrolling: touch; }
+        #admin table { min-width: 760px; }
+        #admin button, #cliente button, #cliente a { touch-action: manipulation; }
+        @media (max-width: 640px) {
+            body { font-size: 15px; }
+            .citta-shell { padding-left: 12px; padding-right: 12px; }
+            .client-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+            .client-primary > .bg-white, .live-card, #secao-meus-pedidos { border-radius: 1rem; }
+            .client-primary > .bg-white > .p-6, .client-primary .p-6 { padding: 1rem; }
+            .client-form-header { padding: 1.1rem .9rem; }
+            .client-form-header h2 { font-size: clamp(1.25rem, 5vw, 1.55rem); line-height: 1.2; }
+            .client-form-header p { font-size: .82rem; line-height: 1.45; }
+            .live-aside { position: static; gap: .75rem; }
+            .live-card { padding: 1rem; }
+            .live-name { margin-top: .65rem; font-size: clamp(1.15rem, 5vw, 1.45rem); }
+            .live-song { font-size: .9rem; }
+            .firebase-status { margin-right: .75rem; }
+            #admin .p-6 { padding: 1rem; }
+            #admin .overflow-x-auto { overflow-x: auto; }
+        }
+        @media (min-width: 641px) and (max-width: 1023px) {
+            .client-layout { grid-template-columns: minmax(0, 1fr); }
+            .live-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -578,6 +625,8 @@
                             <span><i class="fas fa-hourglass-half mr-2" aria-hidden="true"></i><span data-i18n="espera_estimada_label">Espera estimada:</span></span>
                             <span id="cliente-tempo-espera">0 min</span>
                         </div>
+                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
+                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
 
                         <!-- Toggle de Notificação -->
                         <label class="mb-3 flex items-center justify-between bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg text-xs cursor-pointer select-none client-notification-toggle">
@@ -751,8 +800,8 @@
                 </div>
                 </div>
                 <aside class="live-aside" aria-label="Painéis ao vivo da fila">
-                    <section class="live-card live-card--now" aria-live="polite"><div class="live-label"><i class="fas fa-microphone" aria-hidden="true"></i> Cantando agora</div><div id="live-now-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-now-song" class="live-song">Atualizando apresentação…</div></section>
-                    <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-music" aria-hidden="true"></i> Próximo da fila</div><div id="live-next-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-next-song" class="live-song">Consultando a fila…</div></section>
+                    <section class="live-card live-card--now" aria-live="polite"><div class="live-label"><i class="fas fa-microphone" aria-hidden="true"></i> Cantando agora</div><div id="live-now-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-now-table" class="live-table"></div><div id="live-now-song" class="live-song">Atualizando apresentação…</div></section>
+                    <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-music" aria-hidden="true"></i> Próximo da fila</div><div id="live-next-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-next-table" class="live-table"></div><div id="live-next-song" class="live-song">Consultando a fila…</div></section>
                     <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-users" aria-hidden="true"></i> Pessoas na fila</div><div id="live-queue-count" class="queue-count">—</div><div class="queue-caption">na ordem para cantar</div></section>
                     <section class="live-card live-card--ranking" aria-live="polite"><div class="live-label"><i class="fas fa-trophy" aria-hidden="true"></i> Mais cantadas da noite</div><ol id="live-song-ranking" class="song-ranking"><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li></ol></section>
                 </aside>
@@ -910,7 +959,7 @@
                     <!-- Histórico -->
                     <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                         <div class="bg-gray-50 px-6 py-4 border-b">
-                            <h3 class="font-bold text-gray-800">Já Cantadas</h3>
+                            <h3 class="font-bold text-gray-800">Já Cantadas <span class="text-xs font-medium text-gray-400">· noite atual</span></h3>
                         </div>
                         <div class="max-h-60 overflow-y-auto">
                             <ul id="lista-historico" class="divide-y divide-gray-100 text-sm">
@@ -922,7 +971,7 @@
                     <!-- Relatórios da Noite -->
                     <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                         <div class="bg-gray-50 px-6 py-4 border-b flex justify-between items-center">
-                            <h3 class="font-bold text-gray-800"><i class="fas fa-chart-simple mr-2" aria-hidden="true"></i>Relatórios da Noite</h3>
+                            <h3 class="font-bold text-gray-800"><i class="fas fa-chart-simple mr-2" aria-hidden="true"></i>Relatórios da Noite <span class="text-xs font-medium text-gray-400">· noite atual</span></h3>
                             <span class="text-xs text-gray-400">Considera tudo já cantado hoje</span>
                         </div>
                         <div class="p-6">
@@ -990,7 +1039,7 @@
                     <!-- Histórico Permanente -->
                     <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                         <div class="bg-gray-50 px-6 py-4 border-b flex justify-between items-center">
-                            <h3 class="font-bold text-gray-800"><i class="fas fa-infinity mr-2" aria-hidden="true"></i>Histórico Permanente</h3>
+                            <h3 class="font-bold text-gray-800"><i class="fas fa-infinity mr-2" aria-hidden="true"></i>Histórico Permanente <span class="text-xs font-medium text-gray-400">(90 dias)</span></h3>
                         </div>
                         <div class="p-6">
                             <p class="text-xs text-gray-400 mb-3">
@@ -1264,7 +1313,9 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'Quem cantou menos vai primeiro — esperando há mais de 75 minutos, você tem prioridade.',
+                peca_sua_musica_subtitulo: 'A fila considera primeiro quem cantou menos vezes. Entre pessoas com a mesma contagem, quem espera há mais de 75 minutos ganha prioridade; persistindo o empate, vale a ordem de chegada.',
+                espera_estimativa_aviso: 'O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.',
+                chamada_ausencia_aviso: 'Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.',
                 fila_encerrada_msg: 'Fila encerrada para esta noite. Já atingimos o limite de músicas que conseguimos tocar até as 23h! Obrigado.',
                 espera_estimada_label: 'Se pedir agora, você canta em cerca de:',
                 avisar_minha_vez: 'Avisar quando for minha vez',
@@ -1298,7 +1349,7 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Quem cantou menos vai primeiro; na mesma faixa, quem esperou mais de 75 minutos tem prioridade; depois, quem pediu primeiro.',
+                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, tem prioridade quem espera há mais de 75 minutos; depois, vale a ordem de chegada.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
                 proximos_motivo_empate: 'pediu primeiro no empate',
@@ -1369,7 +1420,9 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'Whoever has sung less goes first — if you have been waiting more than 75 minutes, you get priority.',
+                peca_sua_musica_subtitulo: 'The queue first prioritizes whoever has sung fewer times. Among people with the same count, anyone waiting more than 75 minutes gets priority; if still tied, the earlier request goes first.',
+                espera_estimativa_aviso: 'This is an estimate and may change with the pace of the night and song lengths.',
+                chamada_ausencia_aviso: 'Stay nearby: our team will call you in the venue. If you are away for more than 60 minutes, the DJ may remove your request from the queue.',
                 fila_encerrada_msg: "The queue is closed for tonight. We've reached the limit of songs we can play before 11 PM! Thank you.",
                 espera_estimada_label: 'If you request now, you sing in about:',
                 avisar_minha_vez: "Notify me when it's my turn",
@@ -1403,7 +1456,7 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'Whoever has sung less goes first; within the same group, anyone waiting more than 75 minutes gets priority; after that, the earlier request goes first.',
+                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, anyone waiting more than 75 minutes gets priority; after that, the earlier request goes first.',
                 proximos_motivo_espera: 'waiting {minutos} min',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
                 proximos_motivo_empate: 'requested first in the tie',
@@ -5111,15 +5164,19 @@
             const filaAoVivo = filaAtiva();
             const liveNowName = document.getElementById('live-now-name');
             const liveNowSong = document.getElementById('live-now-song');
+            const liveNowTable = document.getElementById('live-now-table');
             const liveNextName = document.getElementById('live-next-name');
             const liveNextSong = document.getElementById('live-next-song');
+            const liveNextTable = document.getElementById('live-next-table');
             const liveQueueCount = document.getElementById('live-queue-count');
             const liveRanking = document.getElementById('live-song-ranking');
             if (liveNowName) {
                 liveNowName.textContent = apresentacaoAtual ? apresentacaoAtual.nome : 'Palco livre por enquanto';
                 liveNowSong.textContent = apresentacaoAtual ? formatarMusicaArtista(apresentacaoAtual.musica, apresentacaoAtual.artista) : 'A próxima voz pode ser a sua.';
+                liveNowTable.textContent = apresentacaoAtual && apresentacaoAtual.mesa ? 'Mesa ' + String(apresentacaoAtual.mesa) : '';
                 liveNextName.textContent = filaAoVivo[0] ? filaAoVivo[0].nome : 'Aguardando o próximo pedido';
                 liveNextSong.textContent = filaAoVivo[0] ? formatarMusicaArtista(filaAoVivo[0].musica, filaAoVivo[0].artista) : 'Escolha uma música e inaugure a fila.';
+                liveNextTable.textContent = filaAoVivo[0] && filaAoVivo[0].mesa ? 'Mesa ' + String(filaAoVivo[0].mesa) : '';
                 liveQueueCount.textContent = filaAoVivo.length;
                 const ranking = Object.entries(historico.reduce((contagem, item) => {
                     const chave = `${item.musica || ''}${item.artista ? ` — ${item.artista}` : ''}`.trim();
@@ -5203,9 +5260,9 @@
                             </td>
                             <td class="px-6 py-4 text-gray-600"><div>${escaparHtml(pedido.musica)} ${pedido.artista ? `<br> <span class="text-xs text-gray-400">${escaparHtml(pedido.artista)}</span>` : ''} ${linkYoutubeSeguro(pedido.youtubeUrl)}</div><button type="button" onclick="copiarMusicaPedido(${pedido.id})" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800" title="Copiar música e artista"><i class="fas fa-copy" aria-hidden="true"></i> Copiar música</button></td>
                             <td class="px-6 py-4">
-                                <span class="px-2 py-1 bg-gray-100 rounded text-xs font-bold">${pedido.vezesCantadas}x</span>
+                                <span class="px-2 py-1 bg-gray-100 rounded text-xs font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(pedido.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(pedido.vezesCantadas) || 0}x</span>
                             </td>
-                            <td class="px-6 py-4 text-right space-x-2">
+                            <td class="px-6 py-4 text-right space-x-2 admin-queue-actions">
                                 <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo">
                                     <i class="fas fa-play" aria-hidden="true"></i>
                                 </button>
@@ -5279,7 +5336,7 @@
                                     <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(p.mesa)}</span>` : ''}</div>
                                     ${motivoHtml}
                                 </div>
-                                <div class="text-xs text-gray-400 font-bold">${p.vezesCantadas}x</div>
+                                <div class="text-xs text-gray-400 font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(p.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(p.vezesCantadas) || 0}x</div>
                             `;
                             proximosList.appendChild(li);
                         }
