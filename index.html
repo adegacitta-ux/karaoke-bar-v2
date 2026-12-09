@@ -632,6 +632,9 @@
           min-height: 3rem; height: 3rem; margin: 0; padding: .35rem;
         }
         .client-how-it-works summary { list-style: none; color: #713c36; }
+        .client-how-it-works summary [lang="en"], .client-my-requests summary [lang="en"] { display: none; }
+        html:lang(en) .client-how-it-works summary [lang="pt-br"], html:lang(en) .client-my-requests summary [lang="pt-br"] { display: none; }
+        html:lang(en) .client-how-it-works summary [lang="en"], html:lang(en) .client-my-requests summary [lang="en"] { display: inline; }
         .client-how-it-works summary::-webkit-details-marker { display: none; }
         .modo-escuro .client-how-it-works { background: #1C1C1E; border-color: #4A3B25; color: #F2E7CE; }
         .modo-escuro .client-how-it-works summary { color: #F2E7CE; }
@@ -757,7 +760,7 @@
                 <!-- SEUS PEDIDOS — só aparece se este dispositivo tiver pedido(s) na fila -->
                 <details id="secao-meus-pedidos" class="hidden bg-white rounded-2xl shadow-xl border border-indigo-200 client-my-requests">
                     <summary class="px-3 py-2 text-sm font-semibold text-gray-800 cursor-pointer">
-                        <i class="fas fa-user-circle text-indigo-500 mr-1" aria-hidden="true"></i><span data-i18n="seus_pedidos_titulo">Seus pedidos</span><span class="ml-1 text-indigo-600">• ver</span>
+                        <i class="fas fa-user-circle text-indigo-500 mr-1" aria-hidden="true"></i><span data-i18n="seus_pedidos_titulo">Seus pedidos</span><span class="ml-1 text-indigo-600"><span lang="pt-br">• ver</span><span lang="en">• view</span></span>
                     </summary>
                     <div class="px-3 pb-3">
                         <ul id="lista-meus-pedidos" class="space-y-2">
@@ -864,7 +867,7 @@
                         </div>
 
                         <details id="aviso-regras-musicas" class="rounded-lg border border-amber-200 bg-amber-50 text-amber-950 client-how-it-works">
-                            <summary class="px-3 py-2 text-xs font-semibold cursor-pointer text-right">Como funciona • ler mais</summary>
+                            <summary class="px-3 py-2 text-xs font-semibold cursor-pointer text-right"><span lang="pt-br">Como funciona • ler mais</span><span lang="en">How it works • read more</span></summary>
                             <div class="px-3 pb-3 space-y-2">
                                 <p class="text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
                                 <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
