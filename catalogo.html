@@ -7,7 +7,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8E%A4%3C%2Ftext%3E%3C%2Fsvg%3E">
     <!-- PWA: manifest, cores de instalação e tags específicas de iOS (iOS não lê manifest.json integralmente) -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#150a0f">
+    <meta name="theme-color" content="#FFFFFF">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Cantokê">
@@ -15,38 +15,43 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Oswald:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Oswald:wght@400;600;700&display=swap');
 
         /* Mesma identidade do display.html (telão): papel de ingresso claro por
            padrão, e a marquise noturna do Città no modo escuro. Tudo abaixo lê
            essas variáveis — o modo escuro só precisa redefini-las uma vez. */
+        /* UNIFICACAO VISUAL (9 dez 2026): paleta clara tipo Instagram.
+           --cor-neon aqui nao e mais rosa (rosa so no telao): e o acento bordo. */
         :root {
-            --cor-fundo: #f6efe1;
-            --cor-painel: #fffaf0;
-            --cor-texto-forte: #2b1015;
-            --cor-texto-suave: #8a6f63;
-            --cor-texto-fraco: #cbb9a4;
-            --cor-borda: rgba(139, 94, 60, 0.18);
-            --cor-realce-fraco: rgba(184, 134, 60, 0.12);
-            --cor-ouro: #b8863c;
-            --cor-ouro-forte: #93691f;
-            --cor-neon: #c94272;
+            --cor-fundo: #FFFFFF;
+            --cor-painel: #FFFFFF;
+            --cor-texto-forte: #262626;
+            --cor-texto-suave: #737373;
+            --cor-texto-fraco: #737373;
+            --cor-borda: #DBDBDB;
+            --cor-realce-fraco: rgba(36, 17, 22, 0.06);
+            --cor-ouro: #C5A15A;
+            --cor-ouro-forte: #93691F;
+            --cor-neon: #5B2028;
         }
 
         body.modo-escuro {
-            --cor-fundo: #150a0f;
-            --cor-painel: #241019;
-            --cor-texto-forte: #f7ecd9;
-            --cor-texto-suave: #c9a9a0;
-            --cor-texto-fraco: #6b4a4f;
-            --cor-borda: rgba(232, 176, 75, 0.22);
-            --cor-realce-fraco: rgba(232, 176, 75, 0.1);
-            --cor-ouro: #e8b04b;
-            --cor-ouro-forte: #f5cd7e;
-            --cor-neon: #ff5d8f;
+            --cor-fundo: #000000;
+            --cor-painel: #262626;
+            --cor-texto-forte: #FAFAFA;
+            --cor-texto-suave: #A8A8A8;
+            --cor-texto-fraco: #A8A8A8;
+            --cor-borda: #363636;
+            --cor-realce-fraco: rgba(255, 255, 255, 0.06);
+            --cor-ouro: #D4B875;
+            --cor-ouro-forte: #D4B875;
+            --cor-neon: #D4B875;
         }
 
-        body { font-family: 'Oswald', sans-serif; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+
+        /* Unificacao: text-xs (12px) sobe para 14px, minimo de texto secundario. */
+        body .text-xs { font-size: .875rem !important; line-height: 1.4 !important; }
 
         body.bg-gray-100 { background-color: var(--cor-fundo); }
 
@@ -73,7 +78,7 @@
            de ingresso nas laterais, como o painel do telão. --- */
         .bg-gradient-custom {
             position: relative;
-            background: linear-gradient(120deg, #9a5a1f 0%, #a53564 100%);
+            background: linear-gradient(120deg, #241116 0%, #5B2028 100%);
             border: 1px dashed rgba(255, 255, 255, 0.5);
         }
         .bg-gradient-custom::before, .bg-gradient-custom::after {
@@ -105,11 +110,11 @@
             position: sticky;
             top: 0;
             z-index: 10;
-            background: rgba(255, 250, 240, 0.94);
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(6px);
             border-bottom: 1px dashed var(--cor-borda);
         }
-        body.modo-escuro .indice-letras { background: rgba(21, 10, 15, 0.94); }
+        body.modo-escuro .indice-letras { background: rgba(0, 0, 0, 0.94); }
 
         #indice-letras a, #indice-letras span { font-family: 'Oswald', sans-serif; }
         #indice-letras .bg-indigo-100 { background-color: var(--cor-realce-fraco); }
@@ -167,7 +172,7 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 1.5px;
-            font-size: 11px;
+            font-size: .875rem;
         }
     </style>
 </head>
