@@ -1677,6 +1677,12 @@
                 useFirebase = false;
                 updateFirebaseStatus(false);
                 carregarDoLocalStorage();
+                // Sem Firebase não existe etapa de restauração de sessão. Libera
+                // o envio no modo local em vez de deixar o formulário travado
+                // indefinidamente esperando onAuthStateChanged.
+                authPronta = true;
+                const btnEnviarLocal = document.getElementById('btn-enviar');
+                if (btnEnviarLocal) btnEnviarLocal.disabled = false;
             }
         }
 
