@@ -4854,10 +4854,9 @@
         }
 
         // Segurança contra ausentes esquecidos: passou de MINUTOS_MAX_AUSENTE,
-        // remove o pedido da fila automaticamente (mesmo tratamento de "abandono"
-        // que qualquer outra remoção) — só quem está autenticado como DJ grava
-        // isso no Firebase, senão qualquer celular de cliente aberto tentaria
-        // escrever em campos que as regras de segurança não liberam pra ele.
+        // remove o pedido da fila automaticamente (mesmo tratamento de "abandono").
+        // No Firebase, somente o DJ autenticado pode gravar a remoção; em modo local,
+        // a expiração acontece na própria cópia local e não exige login de admin.
         function verificarTimeoutAusentes() {
             const agora = Date.now();
             const expirado = p => !!(p.ausenteDesde && (agora - p.ausenteDesde) > MINUTOS_MAX_AUSENTE * 60000);
