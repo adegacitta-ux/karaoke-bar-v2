@@ -2148,11 +2148,10 @@
         // Pedidos de ANTES dessa mudança não têm deviceId — tratamos cada um como
         // "sem histórico" (chave isolada, baseada no próprio id do pedido): não
         // bloqueia ninguém, só não participa do agrupamento por identidade.
-        // Uma única identidade para contagem de apresentações e intercalação.
-        // Se o pedido veio de um usuário autenticado, usamos o UID: assim, a mesma
-        // pessoa continua sendo reconhecida mesmo se enviar pedidos de outro aparelho.
-        // Em modo local/legado, usamos deviceId e, como último recurso, o id do pedido.
-        // Não usamos o nome, pois pessoas diferentes podem ter o mesmo nome.
+        // Identidade individual usada pela anti-sequência. Se o pedido veio de um
+        // usuário autenticado, usamos o UID; em modo local/legado, deviceId e, como
+        // último recurso, o id do pedido. A contagem de apresentações tem chave
+        // própria (obterChaveContagemCantor), baseada em nome+mesa para reconhecer grupos.
         function obterChaveIdentidade(pedido) {
             if (pedido.criadoPor) return `uid:${pedido.criadoPor}`;
             return pedido.deviceId ? `device:${pedido.deviceId}` : `legado:${pedido.id}`;
@@ -2161,8 +2160,8 @@
         // Usa a mesma chave de nome+mesa já adotada pelo sistema para
         // reconhecer duplas/grupos, ignorando a ordem dos nomes e sobrenomes.
         // Ex.: "Ana Paula/Vanessa rica" e "Vanessa/Ana" viram ana+vanessa
-        // quando estão na mesma mesa. Isso mantém contagem e anti-sequência
-        // consistentes mesmo quando o grupo é cadastrado com abreviações.
+        // quando estão na mesma mesa. Esta chave é exclusiva da contagem de
+        // apresentações; a anti-sequência usa identidade individual (UID/deviceId).
         function obterChaveContagemCantor(pedido) {
             const nome = pedido && pedido.nome;
             const mesa = pedido && pedido.mesa;
@@ -2179,9 +2178,9 @@
             return obterChaveIdentidade(pedido);
         }
 
-        // Identidade do cliente nesta sessão: no Firebase a contagem é indexada
-        // pelo UID autenticado (criadoPor), não pelo deviceId. Em modo local,
-        // mantém o deviceId para preservar o comportamento offline.
+        // Identidade individual do cliente nesta sessão (usada em recursos que
+        // precisam reconhecer este navegador/UID). Não substitui a chave de
+        // contagem nome+mesa usada em obterChaveContagemCantor().
         function obterChaveIdentidadeAtual() {
             const uid = useFirebase ? currentUid() : null;
             return uid ? `uid:${uid}` : `device:${DEVICE_ID}`;
