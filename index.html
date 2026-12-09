@@ -340,6 +340,11 @@
         .participation-options label { color: #737373; border-color: #DBDBDB; background: #FFFFFF; min-height: 5.2rem; }
         .participation-options label:has(input:checked) { color: #5b2028; border-color: #c5a15a; background: #FAFAFA; box-shadow: 0 0 0 1px #c5a15a inset; }
         .participation-options label:has(input:focus-visible) { outline: 3px solid #c5a15a; outline-offset: 2px; }
+        body.modo-escuro .participation-options label { color: #A8A8A8; background: #262626; border-color: #363636; }
+        body.modo-escuro .participation-options label:has(input:checked) { color: #D4B875; background: #1C1C1E; border-color: #C5A15A; }
+        body.modo-escuro #aviso-regras-musicas { background: #1C1C1E; border-color: #4A3B25; color: #E8D9B5; }
+        body.modo-escuro #aviso-regras-musicas summary { color: #F2E7CE; }
+        body.modo-escuro #aviso-regras-musicas p { color: #D0C6B4; }
 
         /* Modo compacto para celular: formulário inteiro com menos rolagem */
         @media (max-width: 560px) {
@@ -1687,6 +1692,7 @@
                         <h1 style="font-size:22px;margin-bottom:10px;">⚠️ Link incompleto</h1>
                         <p style="color:#666;">Essa página precisa saber qual bar você quer acessar.<br>
                         Peça o link correto pro responsável (algo como <code>?bar=nomedobar</code> no final do endereço).</p>
+                        <a href="?bar=citta" style="display:inline-flex;align-items:center;justify-content:center;margin-top:18px;padding:12px 20px;border-radius:10px;background:#5B2028;color:#FFFFFF;font-weight:700;text-decoration:none;">Abrir karaokê do Città</a>
                     </div>
                 </div>`;
         }
@@ -2043,12 +2049,17 @@
             return resultado.valido;
         }
 
-        function validarCampoNome() {
-            const primeiro = aplicarResultadoValidacao('input-nome', 'erro-nome', VALIDADORES.nome(document.getElementById('input-nome').value));
+        function validarCampoNome(idCampo = null) {
             const dupla = document.querySelector('input[name="tipo-participacao"]:checked')?.value === 'dupla';
-            if (!dupla) return primeiro;
-            const segundo = aplicarResultadoValidacao('input-nome-dupla', 'erro-nome-dupla', VALIDADORES.nome(document.getElementById('input-nome-dupla').value));
-            return primeiro && segundo;
+            const campos = idCampo ? [idCampo] : ['input-nome', ...(dupla ? ['input-nome-dupla'] : [])];
+            let valido = true;
+            campos.forEach(id => {
+                if (id === 'input-nome-dupla' && !dupla) return;
+                const erro = id === 'input-nome-dupla' ? 'erro-nome-dupla' : 'erro-nome';
+                const resultado = aplicarResultadoValidacao(id, erro, VALIDADORES.nome(document.getElementById(id).value));
+                valido = resultado && valido;
+            });
+            return valido;
         }
         function obterNomePedidoFormulario() {
             const nomes = [document.getElementById('input-nome').value.trim()];
@@ -2058,7 +2069,6 @@
         function configurarParticipacao() {
             document.querySelectorAll('input[name="tipo-participacao"]').forEach(radio => radio.addEventListener('change', () => {
                 document.getElementById('campo-segundo-participante').classList.toggle('hidden', radio.value !== 'dupla' || !radio.checked);
-                validarCampoNome();
             }));
         }
         function sanitizarNome(input) {
@@ -5481,7 +5491,7 @@
             ['input-nome', 'input-nome-dupla'].forEach(id => {
                 const campo = document.getElementById(id);
                 campo.addEventListener('input', () => sanitizarNome(campo));
-                campo.addEventListener('blur', validarCampoNome);
+                campo.addEventListener('blur', () => validarCampoNome(id));
                 campo.addEventListener('paste', () => setTimeout(() => sanitizarNome(campo), 0));
             });
             document.getElementById('input-mesa').addEventListener('blur', validarCampoMesa);
