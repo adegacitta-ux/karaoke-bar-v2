@@ -723,6 +723,59 @@
             #admin .dj-queue-table tbody td:nth-child(5).confirming { flex-wrap:wrap !important; white-space:normal !important; justify-content:flex-end !important; }
             .admin-queue-actions.confirming .queue-remove-confirm { width:100%; }
         }
+
+        /* UX cliente — legibilidade complementar, preservando o layout compacto da main. */
+        #cliente .client-form-header h2 {
+          font-size: clamp(1.2rem, 2.2vw, 1.55rem) !important;
+          line-height: 1.2 !important;
+        }
+        #cliente .client-form-header p {
+          display: block !important;
+          font-size: clamp(.9rem, 1.15vw, 1rem) !important;
+          line-height: 1.45 !important;
+          max-width: 42rem;
+          margin-inline: auto;
+        }
+        #cliente .client-how-it-works li,
+        #cliente .client-how-it-works p {
+          font-size: .875rem;
+          line-height: 1.5 !important;
+        }
+        #cliente .client-how-it-works summary {
+          font-size: .82rem !important;
+          line-height: 1.4 !important;
+        }
+        #cliente #form-pedido label {
+          font-size: .875rem !important;
+          line-height: 1.35 !important;
+        }
+        #cliente #form-pedido input[type="text"] {
+          min-height: 3rem !important;
+          font-size: 1rem !important;
+          line-height: 1.35 !important;
+        }
+        #cliente #btn-enviar {
+          min-height: 3.25rem !important;
+          font-size: 1rem !important;
+        }
+        #cliente #feedback-sucesso {
+          font-size: .95rem;
+          line-height: 1.5;
+        }
+        #firebase-status {
+          max-width: min(22rem, calc(100vw - 2rem));
+          white-space: normal;
+          line-height: 1.35;
+        }
+        @media (max-width: 640px) {
+          #cliente .client-form-header { padding: .55rem .8rem !important; }
+          #cliente .client-form-header h2 { font-size: clamp(1.2rem, 5vw, 1.4rem) !important; }
+          #cliente .client-form-header p { font-size: .9rem !important; }
+          #cliente .client-how-it-works > div { padding: .7rem .75rem; }
+          #cliente .client-how-it-works li,
+          #cliente .client-how-it-works p { font-size: .85rem; }
+          #firebase-status { font-size: .78rem; }
+        }
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -785,7 +838,7 @@
                 <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
                         <h2 class="text-2xl font-bold" data-i18n="peca_sua_musica_titulo">Peça sua Música</h2>
-                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.</p>
+                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Menos apresentações primeiro. Entre pessoas com a mesma contagem, pedidos com 75 min ou mais passam à frente; persistindo o empate, vale a ordem de chegada.</p>
                     </div>
 
                     <div class="p-6 client-form-body">
@@ -1500,7 +1553,7 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.',
+                peca_sua_musica_subtitulo: 'Menos apresentações primeiro. Entre pessoas com a mesma contagem, pedidos com 75 min ou mais passam à frente; persistindo o empate, vale a ordem de chegada.',
                 espera_estimativa_aviso: 'O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.',
                 chamada_ausencia_aviso: 'A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.',
                 live_now_label: 'Cantando agora',
@@ -1633,7 +1686,7 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'Order: fewer songs sung first; among people with the same count, requests waiting 75 minutes or more get priority; if still tied, the earlier request goes first.',
+                peca_sua_musica_subtitulo: 'Fewer performances first. Among people with the same count, requests waiting 75 minutes or more move ahead; ties are decided by arrival order.',
                 espera_estimativa_aviso: 'This is an estimate. It may change with song lengths, requests from the same table, and the pace of the night.',
                 chamada_ausencia_aviso: 'At 75 minutes or more, your request gets priority among people with the same count. The 60-minute rule is separate: it starts only after the DJ calls you and marks you absent; when that period ends, your request may be removed.',
                 live_now_label: 'Singing now',
@@ -5696,8 +5749,8 @@
                             }
                             li.innerHTML = `
                                 <div>
-                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(capitalizarNomePedido(p.nome))}</div>
-                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(p.mesa))}</span>` : ''}</div>
+                                    <div class="font-bold text-gray-800 flex flex-wrap items-baseline gap-x-2">${i + 1}. ${escaparHtml(capitalizarNomePedido(p.nome))}${p.mesa ? `<span class="text-sm font-semibold text-gray-500 whitespace-nowrap">${t('mesa_inline')} ${escaparHtml(normalizarMesaPedido(p.mesa))}</span>` : ''}</div>
+                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}</div>
                                     ${motivoHtml}
                                 </div>
                                 <div class="text-xs text-gray-400 font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(p.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(p.vezesCantadas) || 0}x</div>
@@ -5732,7 +5785,7 @@
                             <li class="p-4 flex justify-between items-center">
                                 <div>
                                     <span class="font-bold text-gray-700">${escaparHtml(capitalizarNomePedido(item.nome))}</span>
-                                    ${item.mesa ? `<span class="text-gray-500 mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(item.mesa))}</span>` : ''}
+                                    ${item.mesa ? `<span class="text-gray-500 mx-2 whitespace-nowrap">· ${t('mesa_inline')} ${escaparHtml(normalizarMesaPedido(item.mesa))}</span>` : ''}
                                     <span class="text-gray-500 mx-2">${t('historico_cantou_conector')}</span>
                                     <span class="text-indigo-600 font-medium">${escaparHtml(item.musica)}</span>
                                     ${badgeHtml}
