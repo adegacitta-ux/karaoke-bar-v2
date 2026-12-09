@@ -4813,8 +4813,12 @@
             container.innerHTML = `
                 <span class="text-xs font-semibold text-red-600" role="status">Remover este pedido da fila?</span>
                 <button type="button" onclick="acaoRemover(${id})" class="min-h-12 px-3 py-2 rounded-lg bg-red-700 text-white text-xs font-bold" aria-label="Confirmar remoção">Confirmar</button>
-                <button type="button" onclick="atualizarUI()" class="min-h-12 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 text-xs font-semibold" aria-label="Cancelar remoção">Cancelar</button>
+                <button type="button" onclick="cancelarConfirmacaoRemover()" class="min-h-12 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 text-xs font-semibold" aria-label="Cancelar remoção">Cancelar</button>
             `;
+        }
+        function cancelarConfirmacaoRemover() {
+            _ultimaFilaHash = null;
+            atualizarUI();
         }
         function acaoRemover(id) {
             if (useFirebase && db) {
