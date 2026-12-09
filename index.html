@@ -422,20 +422,23 @@
           }
           .dj-queue-table tbody td:nth-child(5) {
             display: flex !important;
-            justify-content: flex-end !important;
+            grid-column: 1 / -1 !important;
+            justify-content: space-between !important;
             align-items: center !important;
-            gap: .05rem !important;
+            gap: .5rem !important;
+            padding-top: .45rem !important;
             white-space: nowrap !important;
           }
           .dj-queue-table tbody td:nth-child(5) button {
             padding: .28rem !important;
             margin: 0 !important;
-            width: 2rem !important;
-            height: 2rem !important;
+            width: 3rem !important;
+            height: 3rem !important;
+            flex: 0 0 3rem !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            font-size: .72rem !important;
+            font-size: 1.25rem !important;
           }
           #fila-vazia { padding: 1.5rem .75rem !important; }
           #fila-vazia .fa-music { font-size: 1.6rem !important; margin-bottom: .35rem !important; }
@@ -448,10 +451,17 @@
             gap: .16rem !important;
             padding-inline: .25rem !important;
           }
+          .dj-queue-table tbody td:nth-child(5) {
+            grid-column: 1 / -1 !important;
+            justify-content: space-between !important;
+            gap: .5rem !important;
+          }
           .dj-queue-table tbody td:nth-child(5) button {
-            width: 2rem !important;
-            height: 2rem !important;
-            padding: .2rem !important;
+            width: 3rem !important;
+            height: 3rem !important;
+            flex: 0 0 3rem !important;
+            padding: .28rem !important;
+            font-size: 1.25rem !important;
           }
         }
 
