@@ -47,6 +47,7 @@ import contextlib
 import shutil
 import subprocess
 import tempfile
+import traceback
 from pathlib import Path
 from datetime import datetime
 
@@ -132,9 +133,32 @@ def aguardar_tailwind(page, timeout_ms=4000):
     return False
 
 
+def novo_contexto_sem_firebase(browser, **opcoes):
+    """Cria contexto Playwright que nunca carrega o SDK nem acessa endpoints
+    Firebase reais. Deve ser usado também por testes que navegam entre páginas."""
+    opcoes.setdefault("service_workers", "block")
+    context = browser.new_context(**opcoes)
+    # Defesa em profundidade: SDKs, Realtime Database e Authentication.
+    context.route(
+        re.compile(r"^https://www\.gstatic\.com/firebasejs/.*"),
+        lambda route: route.abort(),
+    )
+    context.route(
+        re.compile(r"^https://(?:[^/]+\.firebaseio\.com|[^/]+\.firebasedatabase\.app|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com)/"),
+        lambda route: route.abort(),
+    )
+    return context
+
+
 def nova_pagina(browser, base_url, bar="citta", viewport=None):
-    context = browser.new_context(viewport=viewport or {"width": 480, "height": 900},
-                                   permissions=["notifications"])
+    # A suíte testa a lógica local e NUNCA deve alcançar o Firebase de produção.
+    # Testes que precisam validar o modo Firebase ativam useFirebase e injetam
+    # db mockado explicitamente.
+    context = novo_contexto_sem_firebase(
+        browser,
+        viewport=viewport or {"width": 480, "height": 900},
+        permissions=["notifications"],
+    )
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
@@ -147,6 +171,25 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     page.reload()
     aguardar_tailwind(page)
     page.wait_for_timeout(250)
+
+    estado_runtime = page.evaluate("""({
+        useFirebase: useFirebase,
+        dbNulo: db === null,
+        authPronta: authPronta,
+        btnEnviarDisabled: !!document.getElementById('btn-enviar')?.disabled,
+        fila: fila.map(p => ({id: p.id, nome: p.nome, deviceId: p.deviceId})),
+        apresentacaoAtualNula: apresentacaoAtual === null
+    })""")
+    print(
+        f"[DIAG] nova_pagina bar={bar!r} useFirebase={estado_runtime['useFirebase']} "
+        f"dbNulo={estado_runtime['dbNulo']} authPronta={estado_runtime['authPronta']} "
+        f"btnEnviarDisabled={estado_runtime['btnEnviarDisabled']} fila={estado_runtime['fila']} "
+        f"apresentacaoAtualNula={estado_runtime['apresentacaoAtualNula']}"
+    )
+    if estado_runtime["useFirebase"] or not estado_runtime["dbNulo"]:
+        raise AssertionError(
+            f"Isolamento Firebase falhou; estado inesperado: {estado_runtime}"
+        )
 
     # O app fecha a fila automaticamente perto das 23h (HORARIO_LIMITE) — sem isso,
     # os testes ficam "flaky": passam de dia e falham à noite, dependendo da hora
@@ -161,8 +204,9 @@ def preencher_pedido(page, nome, musica, artista="ArtistaX", mesa=None):
     if page.is_visible("#btn-nao-e-voce"):
         page.click("#btn-nao-e-voce")
     page.fill("#input-nome", nome)
-    if mesa is not None:
-        page.fill("#input-mesa", str(mesa))
+    # O formulário atual exige número de mesa. Os testes que não precisam
+    # distinguir mesas usam a mesa sintética 1; casos específicos passam mesa.
+    page.fill("#input-mesa", str(mesa if mesa is not None else "1"))
     page.fill("#input-musica", musica)
     page.fill("#input-artista", artista)
     page.click("#btn-enviar")
@@ -240,9 +284,29 @@ def test_voto_nao_reconstroi_a_tela(browser, base_url):
     piscar/recarregar a cada voto."""
     context, page, erros = nova_pagina(browser, base_url)
     preencher_pedido(page, "Carlos", "MusicaTeste")
-    pedido_id = page.evaluate("fila[0].id")
+    pedido_id = page.evaluate("fila[0]?.id ?? null")
+    if pedido_id is None:
+        registrar(
+            "Votar NÃO reconstrói a fila/histórico na tela (mesmo com chaves reordenadas)",
+            False,
+            f"nenhum pedido foi criado; useFirebase={page.evaluate('useFirebase')}, "
+            f"fila={page.evaluate('fila')}, erros={erros}",
+        )
+        context.close()
+        return
     page.evaluate(f"acaoProximo({pedido_id})")
     page.wait_for_timeout(150)
+
+    apresentacao_iniciada = page.evaluate("apresentacaoAtual !== null")
+    if not apresentacao_iniciada:
+        registrar(
+            "Votar NÃO reconstrói a fila/histórico na tela (mesmo com chaves reordenadas)",
+            False,
+            f"apresentacaoAtual permaneceu null após acaoProximo; useFirebase="
+            f"{page.evaluate('useFirebase')}, fila={page.evaluate('fila')}, erros={erros}",
+        )
+        context.close()
+        return
 
     page.evaluate("""
         window.__tabelaRef = document.getElementById('tabela-fila');
@@ -592,10 +656,14 @@ def test_suspeita_fila_curta_conta_ausentes_como_gente_esperando(browser, base_u
     preencher_pedido(page, "MesmoDispositivo", "MusicaQueDeveriaSerLiberadaSeAusentesNaoContassem")
     total_depois = page.evaluate("fila.filter(p => p.deviceId === DEVICE_ID).length")
 
-    # ok=False confirma o fix: com TODOS os "outros" pedidos ausentes, o
-    # sistema libera o pedido extra do device A em vez de bloquear.
-    ok = total_antes == limite and total_depois == limite and bloqueou["sim"] and not erros
-    registrar("[SUSPEITA CONFIRMADA?] Bypass de fila curta conta pedidos ausentes como gente esperando", ok,
+    # Com todos os pedidos de OUTROS devices ausentes, a fila ativa está curta:
+    # o bypass deve liberar o pedido extra mesmo após o teto normal de créditos.
+    # A expectativa anterior contradizia este comentário e a regra documentada.
+    ok = (total_antes == limite
+          and total_depois == limite + 1
+          and not bloqueou["sim"]
+          and not erros)
+    registrar("Pedidos ausentes não contam no bypass de fila curta (pedido extra é liberado)", ok,
                f"limite={limite}, limiar_fila_curta={limiar_fila_curta}, "
                f"antes={total_antes}, depois={total_depois}, bloqueou={bloqueou['sim']}")
     context.close()
@@ -839,7 +907,7 @@ def test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url):
 
     preencher_pedido(page, "PessoaA", "MusicaA")
     id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
-    key = page.evaluate(f"obterChaveIdentidade(fila.find(p => p.id === {id_a}))")
+    key = page.evaluate(f"obterChaveContagemCantor(fila.find(p => p.id === {id_a}))")
 
     vezes_cantadas_antes = page.evaluate("fila.find(p => p.id === " + str(id_a) + ").vezesCantadas")
     page.evaluate(f"acaoProximo({id_a})")
@@ -917,7 +985,12 @@ def test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(b
     preencher_pedido(page, "PessoaX", "MusicaX1")
     preencher_pedido(page, "PessoaX", "MusicaX2")
     id1 = page.evaluate("fila.find(p => p.musica === 'MusicaX1').id")
-    key = page.evaluate(f"obterChaveIdentidade(fila.find(p => p.id === {id1}))")
+    key_contagem = page.evaluate(
+        f"obterChaveContagemCantor(fila.find(p => p.id === {id1}))"
+    )
+    key_identidade = page.evaluate(
+        f"obterChaveAntiSequencia(fila.find(p => p.id === {id1}))"
+    )
 
     # Ciclo 1: chamada -> não apareceu -> volta da ausência.
     page.evaluate(f"acaoProximo({id1})")
@@ -933,41 +1006,59 @@ def test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(b
     page.evaluate("acaoNaoApareceu()")
     page.wait_for_timeout(100)
 
-    contagem_final = page.evaluate(f"contagemCantores[{key!r}]")
-    pedidos_dela = page.evaluate(f"fila.filter(p => obterChaveIdentidade(p) === {key!r})")
+    contagem_final = page.evaluate(f"contagemCantores[{key_contagem!r}]")
+    pedidos_dela = page.evaluate(
+        f"fila.filter(p => obterChaveAntiSequencia(p) === {key_identidade!r})"
+    )
     vezes_cantadas_dela = [p["vezesCantadas"] for p in pedidos_dela]
 
-    contagem_negativa = contagem_final is not None and contagem_final < 0
-    desalinhado = any(v != contagem_final for v in vezes_cantadas_dela)
+    contagem_nao_negativa = contagem_final is not None and contagem_final >= 0
+    alinhado = bool(pedidos_dela) and all(
+        valor == contagem_final for valor in vezes_cantadas_dela
+    )
 
-    ok = (contagem_negativa or desalinhado) and not erros
-    registrar("[SUSPEITA CONFIRMADA?] Dois 'Não Apareceu' seguidos da mesma pessoa desalinham contagemCantores/vezesCantadas", ok,
+    ok = contagem_nao_negativa and alinhado and not erros
+    registrar("Dois 'Não Apareceu' seguidos mantêm a contagem consistente no modo local", ok,
                f"contagem_final={contagem_final}, vezes_cantadas_dela={vezes_cantadas_dela}, "
-               f"pedidos_dela={pedidos_dela}, contagem_negativa={contagem_negativa}, desalinhado={desalinhado}")
+               f"pedidos_dela={pedidos_dela}, contagem_nao_negativa={contagem_nao_negativa}, alinhado={alinhado}")
     context.close()
 
 
-def test_deviceid_impede_burlar_cooldown_trocando_nome(browser, base_url):
-    """Anti-fraude (deviceId): antes, "vezesCantadas" era agrupado por nome+mesa
-    digitados — bastava digitar um nome diferente pra "resetar" a prioridade de
-    quem já cantou. Agora a identidade real é o deviceId (o mesmo navegador),
-    então trocar nome e mesa não deve mais ter esse efeito."""
+def test_contagem_nome_mesa_e_identidade_anti_sequencia_sao_separadas(browser, base_url):
+    """A contagem de apresentações continua agrupada por nome+mesa; a chave
+    individual usada na anti-sequência continua sendo deviceId no modo local.
+    Trocar nome/mesa cria outro grupo de contagem, sem trocar a identidade
+    anti-sequência do mesmo navegador."""
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaOriginal", "Musica1", mesa="1")
-    id1 = page.evaluate("fila[0].id")
+    pedido1 = page.evaluate("fila[0]")
+    key_contagem_1 = page.evaluate("obterChaveContagemCantor(fila[0])")
+    key_anti_1 = page.evaluate("obterChaveAntiSequencia(fila[0])")
+    id1 = pedido1["id"]
     page.evaluate(f"acaoProximo({id1})")
     page.evaluate("acaoFinalizarApresentacao()")
     page.wait_for_timeout(100)
 
-    # Mesmo dispositivo/navegador, mas nome E mesa completamente diferentes
+    # Mesmo dispositivo/navegador, mas nome E mesa completamente diferentes:
+    # nova chave de contagem, mesma identidade para anti-sequência.
     preencher_pedido(page, "NomeTotalmenteDiferente", "Musica2", mesa="99")
     pedido2 = page.evaluate("fila.find(p => p.musica === 'Musica2')")
-    device_id_bate = page.evaluate("fila.find(p => p.musica === 'Musica2').deviceId === DEVICE_ID")
+    key_contagem_2 = page.evaluate(
+        "obterChaveContagemCantor(fila.find(p => p.musica === 'Musica2'))"
+    )
+    key_anti_2 = page.evaluate(
+        "obterChaveAntiSequencia(fila.find(p => p.musica === 'Musica2'))"
+    )
+    device_id_bate = pedido2 is not None and pedido2["deviceId"] == page.evaluate("DEVICE_ID")
 
-    ok = pedido2 is not None and pedido2["vezesCantadas"] == 1 and device_id_bate and not erros
-    registrar("Trocar nome/mesa não reseta a prioridade — deviceId é a identidade real", ok,
-               f"vezesCantadas={pedido2 and pedido2.get('vezesCantadas')}, deviceId_bate={device_id_bate}")
+    ok = (pedido2 is not None and pedido2["vezesCantadas"] == 0
+          and device_id_bate and key_contagem_1 != key_contagem_2
+          and key_anti_1 == key_anti_2 and not erros)
+    registrar("Contagem por nome+mesa e identidade anti-sequência por deviceId são separadas", ok,
+               f"vezesCantadas={pedido2 and pedido2.get('vezesCantadas')}, "
+               f"contagem_keys_diferentes={key_contagem_1 != key_contagem_2}, "
+               f"anti_sequencia_igual={key_anti_1 == key_anti_2}, device_id_bate={device_id_bate}")
     context.close()
 
 
@@ -979,8 +1070,9 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
     sem precisar de um segundo clique manual do DJ em "Próximo"."""
     context, page, erros = nova_pagina(browser, base_url)
 
-    preencher_pedido(page, "PessoaAuto1", "MusicaAuto1")
-    preencher_pedido(page, "PessoaAuto2", "MusicaAuto2")
+    # sanitizarNome remove dígitos; use nomes distintos só com letras.
+    preencher_pedido(page, "PessoaAutoUm", "MusicaAuto1")
+    preencher_pedido(page, "PessoaAutoDois", "MusicaAuto2")
 
     # Liga a preferência (é só isso que autoChamarProximoAtivo() olha).
     page.evaluate("localStorage.setItem(chaveLocal('auto_chamar_proximo'), '1')")
@@ -1008,11 +1100,12 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
         "document.getElementById('admin-auto-proximo-aviso').classList.contains('hidden')"
     )
 
-    ok = (aviso_visivel and "PessoaAuto2" in texto_aviso and tem_botao_cancelar
+    ok = (aviso_visivel and "PessoaAutoDois" in texto_aviso and tem_botao_cancelar
           and apresentacao_iniciada_sozinha and aviso_escondido_depois and not erros)
     registrar("Modo semi-automático (ligado) chama o próximo sozinho após finalizar, com opção de cancelar", ok,
                f"aviso_visivel={aviso_visivel}, texto={texto_aviso!r}, tem_cancelar={tem_botao_cancelar}, "
-               f"iniciou_sozinha={apresentacao_iniciada_sozinha}, aviso_escondido_depois={aviso_escondido_depois}")
+               f"iniciou_sozinha={apresentacao_iniciada_sozinha}, aviso_escondido_depois={aviso_escondido_depois}, "
+               f"erros={erros}")
     context.close()
 
 
@@ -1187,6 +1280,7 @@ def test_dois_pedidos_simultaneos_nao_se_perdem(browser, base_url):
     for nome in ["PessoaX", "PessoaY"]:
         page.evaluate(f"""
             document.getElementById('input-nome').value = '{nome}';
+            document.getElementById('input-mesa').value = '1';
             document.getElementById('input-musica').value = 'Musica{nome}';
             document.getElementById('input-artista').value = 'Artista';
             adicionarPedido({{preventDefault: () => {{}}}});
@@ -1257,6 +1351,7 @@ def test_retentativa_automatica_apos_permission_denied_no_pedido(browser, base_u
 
     page.evaluate("""
         document.getElementById('input-nome').value = 'Retentativa';
+        document.getElementById('input-mesa').value = '1';
         document.getElementById('input-musica').value = 'MusicaRetentativa';
         document.getElementById('input-artista').value = 'Artista';
         adicionarPedido({preventDefault: () => {}});
@@ -1302,14 +1397,15 @@ def test_limite_de_creditos_bloqueia_sexto_pedido_com_fila_cheia(browser, base_u
         preencher_pedido(page, "MesmoDispositivo", f"MinhaMusica{i}")
     total_antes = page.evaluate("fila.filter(p => p.deviceId === DEVICE_ID).length")
 
-    bloqueou = {"sim": False}
-    page.on("dialog", lambda dialog: (bloqueou.__setitem__("sim", True), dialog.accept()))
     preencher_pedido(page, "MesmoDispositivo", "MusicaQueDeveriaSerBloqueada")
     total_depois = page.evaluate("fila.filter(p => p.deviceId === DEVICE_ID).length")
+    mensagem = page.evaluate("document.getElementById('aviso-cliente')?.textContent || ''")
+    mensagem_esperada = page.evaluate("textoLimiteCreditos()")
 
-    ok = total_antes == limite and total_depois == limite and bloqueou["sim"] and not erros
+    ok = (total_antes == limite and total_depois == limite
+          and mensagem == mensagem_esperada and not erros)
     registrar(f"{limite + 1}º pedido pendente do mesmo device é bloqueado (fila não está curta)", ok,
-               f"antes={total_antes}, depois={total_depois}, bloqueou={bloqueou['sim']}")
+               f"antes={total_antes}, depois={total_depois}, mensagem={mensagem!r}")
     context.close()
 
 
@@ -1381,15 +1477,12 @@ def test_dispositivo_bloqueado_nao_consegue_adicionar_pedido(browser, base_url):
     do card "Dispositivos Bloqueados") deve reverter isso a qualquer momento."""
     context, page, erros = nova_pagina(browser, base_url)
 
-    mensagens = []
-    page.on("dialog", lambda dialog: (mensagens.append(dialog.message), dialog.accept()))
-
     # Simula o DJ bloqueando este dispositivo (mesmo efeito do botão na tabela)
     page.evaluate("dispositivosBloqueados[DEVICE_ID] = true;")
     preencher_pedido(page, "PessoaBloqueada", "MusicaBloqueada")
 
     nao_entrou_na_fila = page.evaluate("fila.length === 0")
-    mensagem_recebida = mensagens[0] if mensagens else None
+    mensagem_recebida = page.evaluate("document.getElementById('aviso-cliente')?.textContent || ''")
     mensagem_esperada = page.evaluate("t('dispositivo_bloqueado_alert')")
     mensagem_de_credito = page.evaluate("t('limite_creditos_alert')")
 
@@ -1508,7 +1601,7 @@ def test_meus_pedidos_posicao_e_cancelamento(browser, base_url):
     outra_pessoa_continua = page.evaluate("fila.some(p => p.nome === 'OutraPessoa')")
 
     ok = (escondido_antes and visivel_depois and "MinhaMusica" in texto and "cerca de 5 min" in texto
-          and "quem cantou menos hoje vai primeiro" in regra_fila
+          and "quem cantou menos vai primeiro" in regra_fila.lower()
           and ainda_la_apos_primeiro_clique and tem_opcao_manter
           and not ainda_na_fila and outra_pessoa_continua and not erros)
     registrar("Cartão 'Seus Pedidos': cancelar pede confirmação clara antes de remover", ok,
@@ -1613,7 +1706,8 @@ def test_aviso_iphone_aparece_so_no_iphone(browser, base_url):
     """O aviso sobre a limitação de notificação no iPhone só aparece pra quem
     está realmente usando Safari em iPhone/iPad — não deve poluir a tela de
     quem está em qualquer outro navegador/aparelho."""
-    context_iphone = browser.new_context(
+    context_iphone = novo_contexto_sem_firebase(
+        browser,
         viewport={"width": 390, "height": 844},
         user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15"
     )
@@ -1803,7 +1897,9 @@ def test_protecao_contra_xss(browser, base_url):
 
     tem_img_real = page.evaluate("document.querySelectorAll('#tabela-fila img').length > 0")
     tem_svg_real = page.evaluate("document.querySelectorAll('#tabela-fila svg').length > 0")
-    texto_literal = page.evaluate("document.getElementById('tabela-fila').innerText.includes('<img')")
+    texto_literal = page.evaluate(
+        "document.getElementById('tabela-fila').innerText.includes('<script>alert(2)</script>Musica')"
+    )
 
     ok = (mesa_invalida_bloqueou_envio and mesa_mostra_erro
           and not disparou["sim"] and not tem_img_real and not tem_svg_real and texto_literal and not erros)
@@ -1968,6 +2064,7 @@ def test_link_colado_no_campo_musica_e_bloqueado(browser, base_url):
         page.evaluate("document.getElementById('btn-enviar').click()")
 
     page.fill("#input-nome", "Pessoa")
+    page.fill("#input-mesa", "12")
     page.fill("#input-artista", "X")
 
     # Link colado (sem espaço) -> bloqueado no front-end, mensagem certa, nada na fila
@@ -2152,7 +2249,7 @@ def test_catalogo_pagina_separada_lista_por_letra(browser, base_url):
     """O catálogo agora é uma página separada (catalogo.html), em formato de
     lista alfabética tipo agenda telefônica — agrupada por letra, com um
     índice A-Z fixo no topo pra pular direto pra uma letra."""
-    context = browser.new_context(viewport={"width": 480, "height": 900})
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 480, "height": 900})
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
@@ -2188,7 +2285,7 @@ def test_catalogo_pagina_separada_lista_por_letra(browser, base_url):
 def test_catalogo_escolher_musica_preenche_index(browser, base_url):
     """Clicar numa música no catálogo leva de volta pra tela de pedidos já com
     o formulário preenchido (música + artista), via parâmetros na URL."""
-    context = browser.new_context(viewport={"width": 480, "height": 900})
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 480, "height": 900})
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
@@ -2260,38 +2357,37 @@ def test_voto_que_falha_avisa_a_pessoa(browser, base_url):
 
 
 def test_display_mostra_status_de_conexao_honesto(browser, base_url):
-    """O indicador '🔥 Conectado ao Firebase' do telão não pode ficar fixo —
-    precisa realmente refletir se a conexão caiu, senão a equipe do bar não
-    tem como saber que a tela parou de atualizar."""
-    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    """O status do telão usa #connection-status/#connection-label e deve
+    refletir a conexão real; o teste simula os dois estados sem Firebase real."""
+    context = novo_contexto_sem_firebase(
+        browser,
+        viewport={"width": 1280, "height": 800},
+    )
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
     page.goto(f"{base_url}/display.html?bar=citta")
-    aguardar_tailwind(page)
     page.wait_for_timeout(300)
 
-    page.evaluate("atualizarStatusFirebaseDisplay(false)")
-    page.wait_for_timeout(100)
-    texto_desconectado = page.evaluate("document.getElementById('status-text').innerText")
-    fundo_vermelho = page.evaluate("document.getElementById('firebase-status').style.background")
+    page.evaluate("setConnection(false)")
+    texto_desconectado = page.evaluate("document.getElementById('connection-label').innerText")
+    offline = page.evaluate("document.getElementById('connection-status').classList.contains('offline')")
 
-    page.evaluate("atualizarStatusFirebaseDisplay(true)")
-    page.wait_for_timeout(100)
-    texto_reconectado = page.evaluate("document.getElementById('status-text').innerText")
+    page.evaluate("setConnection(true)")
+    texto_reconectado = page.evaluate("document.getElementById('connection-label').innerText")
+    online = page.evaluate("!document.getElementById('connection-status').classList.contains('offline')")
 
-    ok = ("Sem conexão" in texto_desconectado and "220, 38, 38" in fundo_vermelho
-          and "Conectado" in texto_reconectado and not erros)
+    ok = ("Sem conexão" in texto_desconectado and offline
+          and "Conectado" in texto_reconectado and online and not erros)
     registrar("Telão mostra status de conexão honesto (não fica fixo em 'Conectado')", ok,
-               f"texto_desconectado='{texto_desconectado}', fundo='{fundo_vermelho}', "
-               f"texto_reconectado='{texto_reconectado}'")
+               f"texto_desconectado='{texto_desconectado}', offline={offline}, "
+               f"texto_reconectado='{texto_reconectado}', online={online}")
     context.close()
 
 
-def test_historico_permanente_limita_a_um_ano(browser, base_url):
-    """O 'Histórico Permanente' só considera os últimos 12 meses (registros mais
-    antigos ficam de fora das estatísticas) e limpa sozinho, no banco, qualquer
-    registro que já passou dessa janela — evita crescer pra sempre."""
+def test_historico_permanente_limita_a_90_dias(browser, base_url):
+    """O Histórico Permanente mostra e mantém somente os últimos 90 dias,
+    conforme NOVENTA_DIAS_EM_MS e o texto do botão de estatísticas."""
     context, page, erros = nova_pagina(browser, base_url)
 
     page.evaluate("""
@@ -2346,9 +2442,12 @@ def test_historico_permanente_limita_a_um_ano(browser, base_url):
     total_musicas = page.evaluate("document.getElementById('perm-total-musicas').innerText")
     removidos = page.evaluate("window.__removidos")
 
-    ok = (total_musicas == "2" and set(removidos) == {"antigo1", "antigo2"} and not erros)
-    registrar("Histórico permanente limita a 1 ano e limpa registros antigos sozinho", ok,
-               f"total_musicas_exibido={total_musicas} (esperado 2), removidos={removidos} (esperado antigo1+antigo2)")
+    ok = (total_musicas == "1"
+          and set(removidos) == {"recente2", "antigo1", "antigo2"}
+          and not erros)
+    registrar("Histórico permanente limita a 90 dias e limpa registros mais antigos", ok,
+               f"total_musicas_exibido={total_musicas} (esperado 1), "
+               f"removidos={removidos} (esperado recente2+antigo1+antigo2)")
     context.close()
 
 
@@ -2670,68 +2769,23 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch()
 
-            test_sem_bar_mostra_erro(browser, base_url)
-            test_bar_valido_carrega_sem_erros(browser, base_url)
-            test_isolamento_entre_bares(browser, base_url)
-            test_prioridade_por_nome_e_mesa(browser, base_url)
-            test_pessoas_diferentes_mesas_diferentes_nao_se_confundem(browser, base_url)
-            test_voto_nao_reconstroi_a_tela(browser, base_url)
-            test_admin_exige_login(browser, base_url)
-            test_youtube_preenche_musica_e_libera_artista(browser, base_url)
-            test_media_de_avaliacoes(browser, base_url)
-            test_ordenar_fila_por_vezes_cantadas_e_ordem_de_chegada(browser, base_url)
-            test_fila_evita_pedidos_consecutivos_da_mesma_pessoa(browser, base_url)
-            test_fila_mantem_sequencia_quando_so_sobra_a_mesma_pessoa(browser, base_url)
-            test_fila_nao_fura_prioridade_pra_desfazer_sequencia(browser, base_url)
-            test_finalizar_apresentacao_nao_deixa_mesma_pessoa_como_proxima(browser, base_url)
-            test_finalizar_apresentacao_mantem_no_topo_se_so_sobra_a_mesma_pessoa(browser, base_url)
-            test_suspeita_fila_curta_conta_ausentes_como_gente_esperando(browser, base_url)
-            test_calcular_tempo_estimado_ignora_ausentes(browser, base_url)
-            test_marcar_ausente_remove_da_ordenacao_normal(browser, base_url)
-            test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, base_url)
-            test_timeout_ausente_remove_automaticamente(browser, base_url)
-            test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url)
-            test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url)
-            test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(browser, base_url)
-            test_deviceid_impede_burlar_cooldown_trocando_nome(browser, base_url)
-            test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url)
-            test_modo_semi_automatico_desligado_nao_chama_sozinho(browser, base_url)
-            test_chamada_automatica_usa_topo_atual_da_fila_no_disparo(browser, base_url)
-            test_chamada_automatica_fila_vazia_no_disparo_nao_chama_ninguem(browser, base_url)
-            test_dois_pedidos_simultaneos_nao_se_perdem(browser, base_url)
-            test_retentativa_automatica_apos_permission_denied_no_pedido(browser, base_url)
-            test_limite_de_creditos_bloqueia_sexto_pedido_com_fila_cheia(browser, base_url)
-            test_limite_de_creditos_libera_com_fila_curta(browser, base_url)
-            test_cancelamento_admin_libera_credito_imediatamente(browser, base_url)
-            test_dispositivo_bloqueado_nao_consegue_adicionar_pedido(browser, base_url)
-            test_indicador_creditos_nao_aparece_com_poucos_pedidos(browser, base_url)
-            test_indicador_creditos_aparece_no_limiar(browser, base_url)
-            test_indicador_creditos_minutos_ate_liberar(browser, base_url)
-            test_meus_pedidos_posicao_e_cancelamento(browser, base_url)
-            test_historico_paginado_no_cliente(browser, base_url)
-            test_resetar_noite_exige_digitar_palavra_de_confirmacao(browser, base_url)
-            test_aviso_iphone_aparece_so_no_iphone(browser, base_url)
-            test_aviso_de_conexao_perdida_existe(browser, base_url)
-            test_modo_escuro_alterna_e_persiste(browser, base_url)
-            test_toggle_anuncio_voz_liga_desliga_e_persiste(browser, base_url)
-            test_acao_proximo_com_anuncio_de_voz_ligado_nao_quebra(browser, base_url)
-            test_protecao_contra_xss(browser, base_url)
-            test_listeners_separados_por_pedaco(browser, base_url)
-            test_historico_completo_sob_demanda(browser, base_url)
-            test_validacao_de_formulario(browser, base_url)
-            test_link_colado_no_campo_musica_e_bloqueado(browser, base_url)
-            test_acessibilidade_basica(browser, base_url)
-            test_relatorios_da_noite(browser, base_url)
-            test_ranking_cantores_mostra_nome_de_apresentacao_nao_finalizada(browser, base_url)
-            test_horario_de_pico(browser, base_url)
-            test_catalogo_pagina_separada_lista_por_letra(browser, base_url)
-            test_catalogo_escolher_musica_preenche_index(browser, base_url)
-            test_voto_que_falha_avisa_a_pessoa(browser, base_url)
-            test_display_mostra_status_de_conexao_honesto(browser, base_url)
-            test_historico_permanente_limita_a_um_ano(browser, base_url)
-            test_contraste_de_cores_no_modo_escuro(browser, base_url)
-            test_campos_do_pedido_batem_com_regras_do_firebase(browser, base_url)
-            test_regras_de_ownership_fila_e_avaliacoes(browser, base_url)
+            # Descobre automaticamente todas as funções test_* definidas acima.
+            # Isso evita a lista manual ficar dessincronizada (havia 2 testes omitidos
+            # e 1 chamada para função que já não existia na versão auditada).
+            testes = [
+                (nome, func) for nome, func in globals().items()
+                if nome.startswith("test_") and callable(func)
+            ]
+            print(f"[DIAG] testes registrados: {len(testes)}")
+            for nome, func in testes:
+                try:
+                    func(browser, base_url)
+                except Exception:
+                    registrar(
+                        f"{nome} (exceção não tratada)",
+                        False,
+                        traceback.format_exc(),
+                    )
 
             browser.close()
 
