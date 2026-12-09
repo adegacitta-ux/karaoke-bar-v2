@@ -584,6 +584,17 @@
             border: 1px solid rgba(220, 38, 38, .35);
             background: rgba(220, 38, 38, .08);
         }
+        .dj-queue-actions.confirming {
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: .4rem;
+        }
+        .dj-queue-actions.confirming button {
+            flex: 0 0 auto;
+            width: auto;
+            min-width: 44px;
+            padding-inline: .75rem;
+        }
         #tabela-fila td:nth-child(3) button {
             min-height: 44px;
             padding: .45rem .6rem;
@@ -4793,6 +4804,18 @@
         // uma transação no pai pode ser negada por pedidos criados por clientes.
         // A remoção direta em fila/{id} é autorizada para o admin e não interfere
         // nos pedidos que outros clientes estejam gravando simultaneamente.
+        // A primeira pressão apenas pede confirmação; a ação de remoção real
+        // continua separada em acaoRemover() para manter compatibilidade com os fluxos.
+        function pedirConfirmacaoRemover(id) {
+            const container = document.getElementById(`acoes-pedido-${id}`);
+            if (!container) return;
+            container.classList.add('confirming');
+            container.innerHTML = `
+                <span class="text-xs font-semibold text-red-600" role="status">Remover este pedido da fila?</span>
+                <button type="button" onclick="acaoRemover(${id})" class="min-h-11 px-3 py-2 rounded-lg bg-red-700 text-white text-xs font-bold" aria-label="Confirmar remoção">Confirmar</button>
+                <button type="button" onclick="atualizarUI()" class="min-h-11 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 text-xs font-semibold" aria-label="Cancelar remoção">Cancelar</button>
+            `;
+        }
         function acaoRemover(id) {
             if (useFirebase && db) {
                 db.ref(caminhoBar('fila/' + id)).remove((error) => {
@@ -5465,7 +5488,7 @@
                             <td class="px-6 py-4">
                                 <span class="px-2 py-1 bg-gray-100 rounded text-xs font-bold" title="Vezes que cantou nesta noite; 0x significa que ainda não cantou" aria-label="${Number(pedido.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(pedido.vezesCantadas) || 0}x</span>
                             </td>
-                            <td class="px-6 py-4 text-right space-x-2 admin-queue-actions">
+                            <td id="acoes-pedido-${pedido.id}" class="px-6 py-4 text-right space-x-2 admin-queue-actions">
                                 <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo">
                                     <i class="fas fa-play" aria-hidden="true"></i>
                                 </button>
@@ -5478,7 +5501,7 @@
                                 <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição" aria-label="Descer uma posição">
                                     <i class="fas fa-forward" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" onclick="acaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido">
+                                <button type="button" onclick="pedirConfirmacaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido">
                                     <i class="fas fa-trash" aria-hidden="true"></i>
                                 </button>
                             </td>
