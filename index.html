@@ -549,15 +549,79 @@
             html { scroll-behavior: auto; }
             *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
+
+        /* Design system Admin/DJ — acabamento consistente e mobile-first. */
+        :root { --admin-radius:1rem; --admin-border:#E7E0DF; --admin-surface:#FFFFFF; --admin-surface-soft:#FAF7F6; --admin-text:#262626; --admin-muted:#737373; --admin-wine:#5B2028; --admin-wine-soft:#F7EFF0; --admin-gold:#C5A15A; --admin-shadow:0 2px 10px rgba(36,17,22,.055); }
+        .nav-shell { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+        .nav-brand { min-width:0; line-height:1.2; }
+        .nav-controls { display:flex; align-items:center; justify-content:flex-end; gap:.4rem; min-width:0; flex-wrap:wrap; }
+        .nav-tab { min-height:40px; padding:.55rem .85rem; border:1px solid transparent; border-radius:999px; white-space:nowrap; }
+        .citta-nav button[role="tab"][aria-selected="true"] { background:var(--admin-wine); color:#fff; }
+        .nav-controls .toggle-tema-btn { min-width:40px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; margin:0; }
+        .firebase-status { position:relative; z-index:auto; width:fit-content; max-width:calc(100% - 2rem); margin:.25rem auto 1rem; padding:.4rem .75rem; display:flex; align-items:center; gap:.5rem; border:1px solid transparent; border-radius:999px; font-size:.75rem; line-height:1.35; font-weight:600; box-shadow:none; pointer-events:none; }
+        .firebase-status-dot { width:.45rem; height:.45rem; flex:0 0 .45rem; border-radius:50%; background:currentColor; }
+        .firebase-connected { background:#EDF7F0; border-color:#D5EBDD; color:#21633D; }
+        .firebase-disconnected { background:#F7F1E8; border-color:#E9DCC5; color:#795B2A; }
+        .admin-panel-card, .dj-queue-card, #card-ausentes { border:1px solid var(--admin-border); border-radius:var(--admin-radius); box-shadow:var(--admin-shadow); overflow:hidden; }
+        .admin-panel-card, #admin .admin-settings-card { background:var(--admin-surface); color:var(--admin-text); }
+        #admin .admin-settings-card { padding:1.5rem; border:1px solid var(--admin-border); border-radius:var(--admin-radius); box-shadow:var(--admin-shadow); }
+        #admin .admin-settings-card h3 { color:var(--admin-text); border-color:var(--admin-border); }
+        #admin .admin-settings-card p { max-width:58ch; line-height:1.65; }
+        #admin .admin-settings-card label { background:var(--admin-surface-soft); border-color:var(--admin-border); border-radius:.8rem; }
+        #admin .admin-reading-copy { max-width:62ch; color:var(--admin-muted); font-size:.8125rem; line-height:1.7; }
+        #admin .history-permanent-copy { padding:.85rem 1rem; border-left:3px solid var(--admin-gold); border-radius:.25rem .75rem .75rem .25rem; background:var(--admin-surface-soft); }
+        .dj-queue-card { border-color:#D9C6C7; box-shadow:0 5px 20px rgba(91,32,40,.07); }
+        .dj-queue-header { background:var(--admin-wine-soft)!important; border-bottom-color:#E7D8D9!important; gap:.75rem; flex-wrap:wrap; }
+        .dj-queue-header > span:last-child { background:#F3E8CF!important; color:#6D4C16!important; border:1px solid #E4D3AA; letter-spacing:.06em; }
+        .dj-queue-table th { white-space:nowrap; }
+        .queue-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin-top:.45rem; }
+        .queue-chip { display:inline-flex; align-items:center; gap:.25rem; max-width:100%; padding:.22rem .55rem; border:1px solid var(--admin-border); border-radius:999px; background:var(--admin-surface-soft); color:var(--admin-muted); font-size:.7rem; line-height:1.35; font-weight:600; white-space:normal; overflow-wrap:anywhere; }
+        .queue-chip--name { background:var(--admin-wine-soft); border-color:#E7D8D9; color:var(--admin-wine); }
+        .queue-chip--rounds { background:#F5F0E5; border-color:#E8D9B8; color:#76591F; }
+        .queue-device-chip { display:inline-flex; align-items:center; margin-left:.2rem; padding:.18rem .45rem; border:1px solid var(--admin-border); border-radius:999px; background:var(--admin-surface-soft); color:var(--admin-muted); font-size:.66rem; font-weight:700; }
+        .queue-action-groups { display:flex; align-items:center; justify-content:flex-end; gap:.5rem; flex-wrap:wrap; }
+        .queue-action-group { display:flex; align-items:center; gap:.2rem; padding:.15rem; border-radius:.85rem; background:var(--admin-surface-soft); }
+        .queue-action-group--danger { padding-left:.45rem; border-left:1px solid var(--admin-border); background:transparent; }
+        .queue-action-groups button { min-width:42px; min-height:42px; margin:0!important; }
+        .admin-queue-actions { min-width:210px; white-space:normal; }
+        #admin .dj-queue-table td { vertical-align:middle; }
+        #admin .dj-queue-table td:nth-child(2) { min-width:175px; }
+        #admin .dj-queue-table td:nth-child(3) { min-width:220px; }
+        .modo-escuro { --admin-border:#3A3435; --admin-surface:#1C1C1E; --admin-surface-soft:#292526; --admin-text:#F5F2F2; --admin-muted:#B8ADAE; --admin-wine-soft:#332326; --admin-shadow:0 2px 12px rgba(0,0,0,.22); }
+        .modo-escuro #admin .admin-panel-card, .modo-escuro #admin .admin-settings-card, .modo-escuro #admin .dj-queue-card, .modo-escuro #admin #card-ausentes { background:var(--admin-surface); color:var(--admin-text); border-color:var(--admin-border); }
+        .modo-escuro #admin .admin-settings-card h3, .modo-escuro #admin .admin-settings-card label, .modo-escuro #admin .admin-settings-card span { color:var(--admin-text); }
+        .modo-escuro #admin .admin-settings-card label { background:var(--admin-surface-soft); border-color:var(--admin-border); }
+        .modo-escuro #admin .dj-queue-header { background:#302326!important; border-color:var(--admin-border)!important; }
+        .modo-escuro #admin .dj-queue-header h3 { color:#F5F2F2; }
+        .modo-escuro .queue-chip { background:#292526; border-color:#494041; color:#D0C5C6; }
+        .modo-escuro .queue-chip--name { background:#3A282B; border-color:#67434A; color:#F0DADD; }
+        .modo-escuro .queue-chip--rounds { background:#3A3224; border-color:#65512D; color:#F0DCA9; }
+        .modo-escuro .queue-device-chip { background:#292526; border-color:#494041; color:#D0C5C6; }
+        .modo-escuro .queue-action-group { background:#292526; }
+        .modo-escuro .queue-action-group--danger { background:transparent; border-color:#594044; }
+        .modo-escuro .firebase-connected { background:#183326; border-color:#28583C; color:#A6E3B9; }
+        .modo-escuro .firebase-disconnected { background:#352B1D; border-color:#5A482A; color:#E9D29D; }
+        .modo-escuro #admin .history-permanent-copy { background:#292526; border-left-color:var(--admin-gold); }
+        @media(max-width:640px) {
+            .nav-shell { justify-content:center; gap:.7rem; padding-top:.8rem; padding-bottom:.8rem; }
+            .nav-brand { flex:1 0 100%; text-align:center; font-size:1.05rem; }
+            .nav-controls { width:100%; justify-content:center; gap:.3rem; }
+            .nav-tab { padding:.5rem .7rem; font-size:.82rem; }
+            .firebase-status { margin:.25rem auto .75rem; }
+            #admin .admin-settings-card { padding:1rem; }
+            #admin .admin-reading-copy { font-size:.8rem; line-height:1.7; }
+            .dj-queue-header { padding:1rem!important; align-items:flex-start; }
+            .admin-queue-actions { min-width:0; }
+            .queue-action-groups { justify-content:flex-start; flex-wrap:wrap; gap:.35rem; }
+            .queue-action-group { gap:.15rem; }
+            .queue-action-groups button { min-width:40px; min-height:40px; }
+            #admin .dj-queue-table { min-width:690px; }
+        }
+
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
 
-    <!-- Status Firebase — visível só na aba Admin/DJ, ver switchTab() -->
-    <div class="firebase-status firebase-disconnected hidden" id="firebase-status">
-        <i class="fas fa-circle mr-2" style="animation: pulse 1s infinite;" aria-hidden="true"></i>
-        <span id="status-text">Conectando ao Firebase...</span>
-    </div>
 
     <!-- Aviso de conexão perdida — visível pra todo mundo (cliente e DJ), só quando
          a conexão em tempo real cai de verdade (ver monitorarConexaoReal) -->
@@ -576,20 +640,21 @@
 
     <!-- Header / Navegação Simples para o Protótipo -->
     <nav class="citta-nav shadow-sm mb-4">
-        <div class="citta-shell mx-auto px-4 py-3 flex justify-between items-center">
-            <h1 class="text-xl font-bold text-indigo-600"><span id="nome-do-bar">Karaokê Manager</span></h1>
-            <div class="flex items-center space-x-2" role="tablist" aria-label="Navegação principal">
-                <button type="button" onclick="switchTab('cliente')" id="tab-cliente" role="tab" aria-selected="true" aria-controls="cliente" class="px-3 py-1 text-sm font-medium rounded-md hover:bg-gray-100" data-i18n="nav_pedir_musica">Pedir Música</button>
-                <button type="button" onclick="switchTab('admin')" id="tab-admin" role="tab" aria-selected="false" aria-controls="admin" class="px-3 py-1 text-sm font-medium rounded-md hover:bg-gray-100">Admin/DJ</button>
-                <button type="button" onclick="alternarIdioma()" id="btn-toggle-idioma" class="toggle-tema-btn" title="Switch to English" aria-label="Switch to English">
-                    <span id="idioma-atual-label" class="text-xs font-bold">EN</span>
-                </button>
-                <button type="button" onclick="alternarModoEscuro()" id="btn-toggle-tema" class="toggle-tema-btn" title="Alternar modo escuro" aria-label="Alternar modo escuro" data-i18n-title="dark_mode_toggle_label" data-i18n-aria-label="dark_mode_toggle_label" aria-pressed="false">
-                    <i class="fas fa-moon" id="icone-tema" aria-hidden="true"></i>
-                </button>
+        <div class="citta-shell nav-shell mx-auto px-4 py-3">
+            <h1 class="nav-brand text-xl font-bold text-indigo-600"><span id="nome-do-bar">Karaokê Manager</span></h1>
+            <div class="nav-controls" role="tablist" aria-label="Navegação principal">
+                <button type="button" onclick="switchTab('cliente')" id="tab-cliente" role="tab" aria-selected="true" aria-controls="cliente" class="nav-tab text-sm font-medium" data-i18n="nav_pedir_musica">Pedir Música</button>
+                <button type="button" onclick="switchTab('admin')" id="tab-admin" role="tab" aria-selected="false" aria-controls="admin" class="nav-tab text-sm font-medium">Admin/DJ</button>
+                <button type="button" onclick="alternarIdioma()" id="btn-toggle-idioma" class="toggle-tema-btn" title="Switch to English" aria-label="Switch to English"><span id="idioma-atual-label" class="text-xs font-bold">EN</span></button>
+                <button type="button" onclick="alternarModoEscuro()" id="btn-toggle-tema" class="toggle-tema-btn" title="Alternar modo escuro" aria-label="Alternar modo escuro" data-i18n-title="dark_mode_toggle_label" data-i18n-aria-label="dark_mode_toggle_label" aria-pressed="false"><i class="fas fa-moon" id="icone-tema" aria-hidden="true"></i></button>
             </div>
         </div>
     </nav>
+    <!-- Status Firebase — integrado ao fluxo, sem sobrepor conteúdo -->
+    <div class="firebase-status firebase-disconnected hidden" id="firebase-status" role="status" aria-live="polite">
+        <span class="firebase-status-dot" aria-hidden="true"></span>
+        <span id="status-text">Conectando ao Firebase...</span>
+    </div>
 
     <main class="citta-shell mx-auto px-4 pb-12">
 
@@ -815,7 +880,7 @@
                 
                 <!-- Coluna da Esquerda: Status e Controles -->
                 <div class="lg:col-span-1 space-y-6">
-                    <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+                    <div class="admin-panel-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
                         <h3 class="text-lg font-bold mb-4 text-gray-800 border-b pb-2">Status da Noite</h3>
                         <div class="space-y-4">
                             <div class="flex justify-between items-center">
@@ -853,10 +918,10 @@
                         </div>
                     </div>
 
-                    <div class="bg-gray-800 p-6 rounded-2xl shadow-md text-white">
-                        <h3 class="text-lg font-bold mb-4 border-b border-gray-700 pb-2">Configurações</h3>
-                        <p class="text-xs text-gray-400 mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
-                        <p class="text-xs text-amber-200 mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
+                    <div class="admin-settings-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+                        <h3 class="text-lg font-bold mb-4 border-b border-gray-200 pb-2">Configurações</h3>
+                        <p class="admin-reading-copy text-xs mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
+                        <p class="admin-reading-copy text-xs mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
                             <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i>Chamar próximo automaticamente</span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
@@ -1043,7 +1108,7 @@
                             <h3 class="font-bold text-gray-800"><i class="fas fa-infinity mr-2" aria-hidden="true"></i>Histórico Permanente <span class="text-xs font-medium text-gray-400">(90 dias)</span></h3>
                         </div>
                         <div class="p-6">
-                            <p class="text-xs text-gray-400 mb-3">
+                            <p class="admin-reading-copy history-permanent-copy mb-3">
                                 Diferente do "Relatórios da Noite" (que reseta em "Limpar Tudo"), isso guarda o que foi
                                 cantado ao longo do <strong>período de 90 dias</strong> — útil pra saber a músicas mais pedidas no período.
                                 Registros com mais de 90 dias são removidos automaticamente, pra não acumular pra sempre.
@@ -2030,12 +2095,8 @@
 
         function badgeDispositivo(pedido, filaAtual) {
             if (!pedido.deviceId) return '';
-            const emoji = emojiDispositivo(pedido.deviceId);
-            const hue = hashParaHue(pedido.deviceId);
-            const estiloCor = `background-color: hsl(${hue}, 70%, 92%); color: hsl(${hue}, 65%, 30%); border: 1px solid hsl(${hue}, 60%, 75%);`;
             const creditos = pedidosAtivosDoDevice(filaAtual, pedido.deviceId).length;
             const noLimite = creditos >= LIMITE_PEDIDOS_ATIVOS_POR_DEVICE;
-            const estiloCreditos = noLimite ? 'color: #dc2626; font-weight: 700;' : 'color: #9ca3af;';
             const deviceIdJs = escaparParaStringJs(pedido.deviceId);
             // Se já está bloqueado, mostra um selo (em vez do botão de bloquear) —
             // dá pra desbloquear direto por aqui também, sem precisar ir na lista
@@ -2048,8 +2109,8 @@
                 : `<button type="button" onclick="acaoBloquearDispositivo('${deviceIdJs}')" class="ml-1 text-gray-400 hover:text-red-600" title="Bloquear este dispositivo pelo resto da noite">
                        <i class="fas fa-ban" aria-hidden="true"></i>
                    </button>`;
-            return `<span class="inline-block px-1.5 py-0.5 rounded ml-1" style="${estiloCor}" title="Dispositivo: ${escaparHtml(pedido.deviceId)} (mesmo emoji/cor = mesmo aparelho)">${emoji}</span>`
-                 + `<span class="inline-block ml-1 font-mono" style="${estiloCreditos}" title="Créditos ativos deste dispositivo">${creditos}/${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE}</span>`
+            return `<span class="queue-device-chip" title="Mesmo aparelho: ${escaparHtml(pedido.deviceId)}">Dispositivo</span>`
+                 + `<span class="queue-device-chip" title="Pedidos ativos deste dispositivo">${creditos} de ${LIMITE_PEDIDOS_ATIVOS_POR_DEVICE} pedidos</span>`
                  + botaoBloqueio;
         }
 
@@ -2062,10 +2123,7 @@
         // deviceId não têm esse campo e não mostram badge nenhum.
         function badgeDispositivoHistorico(item) {
             if (!item.deviceId) return '';
-            const emoji = emojiDispositivo(item.deviceId);
-            const hue = hashParaHue(item.deviceId);
-            const estiloCor = `background-color: hsl(${hue}, 70%, 92%); color: hsl(${hue}, 65%, 30%); border: 1px solid hsl(${hue}, 60%, 75%);`;
-            return `<span class="inline-block px-1.5 py-0.5 rounded ml-1" style="${estiloCor}" title="Dispositivo: ${escaparHtml(item.deviceId)} (mesmo emoji/cor = mesmo aparelho)">${emoji}</span>`;
+            return `<span class="queue-device-chip" title="Mesmo aparelho: ${escaparHtml(item.deviceId)}">Mesmo dispositivo</span>`;
         }
 
         // --- VALIDAÇÃO DO FORMULÁRIO ---
@@ -5273,30 +5331,27 @@
                         tr.innerHTML = `
                             <td class="px-6 py-4 font-bold text-gray-400">${index + 1}</td>
                             <td class="px-6 py-4 font-semibold text-gray-800">
-                                ${escaparHtml(pedido.nome)}
-                                ${pedido.mesa ? `<div class="text-xs text-gray-400 mt-1">Mesa: ${escaparHtml(pedido.mesa)}</div>` : ''}
-                                <div class="text-xs text-gray-400 mt-1"><i class="fas fa-clock mr-1" aria-hidden="true"></i>Pedido às ${formatarHoraPedido(pedido.timestamp)}${badgeDispositivo(pedido, fila)}</div>
+                                <div class="queue-meta">
+                                    <span class="queue-chip queue-chip--name"><span>Nome</span><strong>${escaparHtml(pedido.nome)}</strong></span>
+                                    ${pedido.mesa ? `<span class="queue-chip"><span>Mesa</span><strong>${escaparHtml(pedido.mesa)}</strong></span>` : ''}
+                                    <span class="queue-chip"><i class="fas fa-clock" aria-hidden="true"></i><span>Horário</span><strong>${formatarHoraPedido(pedido.timestamp)}</strong></span>
+                                    ${badgeDispositivo(pedido, fila)}
+                                </div>
                             </td>
                             <td class="px-6 py-4 text-gray-600"><div>${escaparHtml(pedido.musica)} ${pedido.artista ? `<br> <span class="text-xs text-gray-400">${escaparHtml(pedido.artista)}</span>` : ''} ${linkYoutubeSeguro(pedido.youtubeUrl)}</div><button type="button" onclick="copiarMusicaPedido(${pedido.id})" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800" title="Copiar música e artista"><i class="fas fa-copy" aria-hidden="true"></i> Copiar música</button></td>
-                            <td class="px-6 py-4">
-                                <span class="px-2 py-1 bg-gray-100 rounded text-xs font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(pedido.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(pedido.vezesCantadas) || 0}x</span>
-                            </td>
-                            <td class="px-6 py-4 text-right space-x-2 admin-queue-actions">
-                                <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo">
-                                    <i class="fas fa-play" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" onclick="acaoSubir(${pedido.id})" class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-full" title="Subir uma posição">
-                                    <i class="fas fa-arrow-up" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" onclick="acaoMarcarAusente(${pedido.id})" class="text-yellow-600 hover:bg-yellow-50 p-2 rounded-full" title="Marcar Ausente">
-                                    <i class="fas fa-user-clock" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição">
-                                    <i class="fas fa-forward" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" onclick="acaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover">
-                                    <i class="fas fa-trash" aria-hidden="true"></i>
-                                </button>
+                            <td class="px-6 py-4"><span class="queue-chip queue-chip--rounds" title="Vezes que cantou nesta noite" aria-label="${Number(pedido.vezesCantadas) || 0} rodadas nesta noite"><span>Rodadas</span><strong>${Number(pedido.vezesCantadas) || 0}</strong></span></td>
+                            <td class="px-6 py-4 text-right admin-queue-actions">
+                                <div class="queue-action-groups">
+                                    <div class="queue-action-group" aria-label="Ações de reprodução e ordem">
+                                        <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo"><i class="fas fa-play" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="acaoSubir(${pedido.id})" class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-full" title="Subir uma posição" aria-label="Subir uma posição"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="acaoMarcarAusente(${pedido.id})" class="text-yellow-600 hover:bg-yellow-50 p-2 rounded-full" title="Marcar Ausente" aria-label="Marcar ausente"><i class="fas fa-user-clock" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição" aria-label="Descer uma posição"><i class="fas fa-forward" aria-hidden="true"></i></button>
+                                    </div>
+                                    <div class="queue-action-group queue-action-group--danger" aria-label="Ações destrutivas">
+                                        <button type="button" onclick="acaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                                    </div>
+                                </div>
                             </td>
                         `;
                         tabela.appendChild(tr);
