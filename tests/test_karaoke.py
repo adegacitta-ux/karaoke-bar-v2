@@ -899,7 +899,7 @@ def test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url):
 
     preencher_pedido(page, "PessoaA", "MusicaA")
     id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
-    key = page.evaluate(f"obterChaveIdentidade(fila.find(p => p.id === {id_a}))")
+    key = page.evaluate(f"obterChaveContagemCantor(fila.find(p => p.id === {id_a}))")
 
     vezes_cantadas_antes = page.evaluate("fila.find(p => p.id === " + str(id_a) + ").vezesCantadas")
     page.evaluate(f"acaoProximo({id_a})")
@@ -1095,7 +1095,8 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
           and apresentacao_iniciada_sozinha and aviso_escondido_depois and not erros)
     registrar("Modo semi-automático (ligado) chama o próximo sozinho após finalizar, com opção de cancelar", ok,
                f"aviso_visivel={aviso_visivel}, texto={texto_aviso!r}, tem_cancelar={tem_botao_cancelar}, "
-               f"iniciou_sozinha={apresentacao_iniciada_sozinha}, aviso_escondido_depois={aviso_escondido_depois}")
+               f"iniciou_sozinha={apresentacao_iniciada_sozinha}, aviso_escondido_depois={aviso_escondido_depois}, "
+               f"erros={erros}")
     context.close()
 
 
@@ -1270,6 +1271,7 @@ def test_dois_pedidos_simultaneos_nao_se_perdem(browser, base_url):
     for nome in ["PessoaX", "PessoaY"]:
         page.evaluate(f"""
             document.getElementById('input-nome').value = '{nome}';
+            document.getElementById('input-mesa').value = '1';
             document.getElementById('input-musica').value = 'Musica{nome}';
             document.getElementById('input-artista').value = 'Artista';
             adicionarPedido({{preventDefault: () => {{}}}});
@@ -1340,6 +1342,7 @@ def test_retentativa_automatica_apos_permission_denied_no_pedido(browser, base_u
 
     page.evaluate("""
         document.getElementById('input-nome').value = 'Retentativa';
+        document.getElementById('input-mesa').value = '1';
         document.getElementById('input-musica').value = 'MusicaRetentativa';
         document.getElementById('input-artista').value = 'Artista';
         adicionarPedido({preventDefault: () => {}});
@@ -1385,14 +1388,15 @@ def test_limite_de_creditos_bloqueia_sexto_pedido_com_fila_cheia(browser, base_u
         preencher_pedido(page, "MesmoDispositivo", f"MinhaMusica{i}")
     total_antes = page.evaluate("fila.filter(p => p.deviceId === DEVICE_ID).length")
 
-    bloqueou = {"sim": False}
-    page.on("dialog", lambda dialog: (bloqueou.__setitem__("sim", True), dialog.accept()))
     preencher_pedido(page, "MesmoDispositivo", "MusicaQueDeveriaSerBloqueada")
     total_depois = page.evaluate("fila.filter(p => p.deviceId === DEVICE_ID).length")
+    mensagem = page.evaluate("document.getElementById('aviso-cliente')?.textContent || ''")
+    mensagem_esperada = page.evaluate("textoLimiteCreditos()")
 
-    ok = total_antes == limite and total_depois == limite and bloqueou["sim"] and not erros
+    ok = (total_antes == limite and total_depois == limite
+          and mensagem == mensagem_esperada and not erros)
     registrar(f"{limite + 1}º pedido pendente do mesmo device é bloqueado (fila não está curta)", ok,
-               f"antes={total_antes}, depois={total_depois}, bloqueou={bloqueou['sim']}")
+               f"antes={total_antes}, depois={total_depois}, mensagem={mensagem!r}")
     context.close()
 
 
@@ -1464,15 +1468,12 @@ def test_dispositivo_bloqueado_nao_consegue_adicionar_pedido(browser, base_url):
     do card "Dispositivos Bloqueados") deve reverter isso a qualquer momento."""
     context, page, erros = nova_pagina(browser, base_url)
 
-    mensagens = []
-    page.on("dialog", lambda dialog: (mensagens.append(dialog.message), dialog.accept()))
-
     # Simula o DJ bloqueando este dispositivo (mesmo efeito do botão na tabela)
     page.evaluate("dispositivosBloqueados[DEVICE_ID] = true;")
     preencher_pedido(page, "PessoaBloqueada", "MusicaBloqueada")
 
     nao_entrou_na_fila = page.evaluate("fila.length === 0")
-    mensagem_recebida = mensagens[0] if mensagens else None
+    mensagem_recebida = page.evaluate("document.getElementById('aviso-cliente')?.textContent || ''")
     mensagem_esperada = page.evaluate("t('dispositivo_bloqueado_alert')")
     mensagem_de_credito = page.evaluate("t('limite_creditos_alert')")
 
@@ -1591,7 +1592,7 @@ def test_meus_pedidos_posicao_e_cancelamento(browser, base_url):
     outra_pessoa_continua = page.evaluate("fila.some(p => p.nome === 'OutraPessoa')")
 
     ok = (escondido_antes and visivel_depois and "MinhaMusica" in texto and "cerca de 5 min" in texto
-          and "quem cantou menos hoje vai primeiro" in regra_fila
+          and "quem cantou menos vai primeiro" in regra_fila.lower()
           and ainda_la_apos_primeiro_clique and tem_opcao_manter
           and not ainda_na_fila and outra_pessoa_continua and not erros)
     registrar("Cartão 'Seus Pedidos': cancelar pede confirmação clara antes de remover", ok,
@@ -1886,7 +1887,9 @@ def test_protecao_contra_xss(browser, base_url):
 
     tem_img_real = page.evaluate("document.querySelectorAll('#tabela-fila img').length > 0")
     tem_svg_real = page.evaluate("document.querySelectorAll('#tabela-fila svg').length > 0")
-    texto_literal = page.evaluate("document.getElementById('tabela-fila').innerText.includes('<img')")
+    texto_literal = page.evaluate(
+        "document.getElementById('tabela-fila').innerText.includes('<script>alert(2)</script>Musica')"
+    )
 
     ok = (mesa_invalida_bloqueou_envio and mesa_mostra_erro
           and not disparou["sim"] and not tem_img_real and not tem_svg_real and texto_literal and not erros)
