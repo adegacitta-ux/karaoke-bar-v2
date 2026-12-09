@@ -625,6 +625,12 @@
 
         /* Pedido mobile acima da dobra — somente apresentação, sem alterar fluxo/lógica. */
         .client-form-body { position: relative; }
+        .song-input-row { display: flex; align-items: stretch; gap: .5rem; }
+        .song-input-row input { flex: 1 1 auto; min-width: 0; }
+        #btn-abrir-youtube {
+          flex: 0 0 3rem; width: 3rem; min-width: 3rem;
+          min-height: 3rem; height: 3rem; margin: 0; padding: .35rem;
+        }
         .client-how-it-works summary { list-style: none; color: #713c36; }
         .client-how-it-works summary::-webkit-details-marker { display: none; }
         .modo-escuro .client-how-it-works { background: #1C1C1E; border-color: #4A3B25; color: #F2E7CE; }
