@@ -698,8 +698,18 @@
                             <span><i class="fas fa-hourglass-half mr-2" aria-hidden="true"></i><span data-i18n="espera_estimada_label">Espera estimada:</span></span>
                             <span id="cliente-tempo-espera">0 min</span>
                         </div>
-                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
-                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
+                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.</p>
+                        <details id="aviso-regras-fila" class="mb-3 rounded-lg border border-indigo-100 bg-indigo-50 text-indigo-900">
+                            <summary class="px-3 py-2 text-sm font-semibold cursor-pointer" data-i18n="fila_como_funciona_titulo">Como funciona a fila</summary>
+                            <ul class="px-4 pb-3 text-xs leading-relaxed list-disc space-y-1">
+                                <li data-i18n="fila_regra_menos">Quem cantou menos vezes nesta noite tem prioridade.</li>
+                                <li data-i18n="fila_regra_atraso">Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.</li>
+                                <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
+                                <li data-i18n="fila_regra_chamada">Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.</li>
+                            </ul>
+                        </details>
+                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; após esse prazo, o pedido pode ser removido.</p>
+                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. O aviso por voz depende das opções do DJ e do som do aparelho.</p>
 
                         <!-- Toggle de Notificação -->
                         <label class="mb-3 flex items-center justify-between bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg text-xs cursor-pointer select-none client-notification-toggle">
@@ -774,8 +784,9 @@
 
                         <div id="feedback-sucesso" class="hidden mt-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-center" role="status" aria-live="polite">
                             <i class="fas fa-check-circle mr-2" aria-hidden="true"></i>
-                            <strong>Pedido confirmado!</strong>
-                            <p class="mt-1">Sua música foi adicionada à fila. Não precisa enviar novamente.</p>
+                            <strong data-i18n="pedido_confirmado_titulo">Pedido confirmado!</strong>
+                            <p id="feedback-resumo" class="mt-2 text-sm font-semibold"></p>
+                            <p class="mt-1" data-i18n="pedido_confirmado_nota">Sua música entrou na fila. A posição pode mudar conforme a prioridade da noite.</p>
                         </div>
 
                         <div class="mt-6 text-center space-x-4">
@@ -930,10 +941,12 @@
                         <p class="admin-reading-copy text-xs mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
                         <p class="admin-reading-copy text-xs mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
-                            <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i>Chamar próximo automaticamente</span>
+                            <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i><span data-i18n="auto_proximo_label">Chamar próximo automaticamente</span></span>
                             <input type="checkbox" id="auto-proximo-toggle" class="w-5 h-5 accent-indigo-500" />
                         </label>
-                        <button type="button" onclick="resetarNoite()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm font-medium transition-colors">
+                        <p class="text-xs text-gray-400 mb-4" data-i18n="auto_proximo_aviso">Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.</p>
+                        <p class="text-xs text-red-200 mb-2" data-i18n="reset_noite_aviso">Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.</p>
+                        <button type="button" onclick="resetarNoite()" class="w-full min-h-12 bg-red-700 hover:bg-red-800 text-white py-3 rounded-lg text-sm font-bold transition-colors border border-red-400">
                             LIMPAR TODOS OS DADOS DA NOITE
                         </button>
                     </div>
@@ -1191,7 +1204,7 @@
 
             <form id="reset-noite-form" class="space-y-4">
                 <div>
-                    <p class="text-sm text-gray-600 mb-3">Essa ação apaga a fila, o histórico e a contagem de cantores da noite — não pode ser desfeita. Para confirmar, digite <strong>APAGAR</strong> abaixo.</p>
+                    <p class="text-sm text-gray-600 mb-3">Essa ação apaga a fila, o histórico e a contagem de cantores da noite atual — não pode ser desfeita. O Histórico Permanente de 90 dias é preservado. Para confirmar, digite <strong>APAGAR</strong> abaixo.</p>
                     <label for="reset-noite-input" class="block text-sm font-medium text-gray-700 mb-1">Digite APAGAR para confirmar</label>
                     <input id="reset-noite-input" type="text" autocomplete="off" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500" />
                 </div>
@@ -1386,9 +1399,9 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'A fila considera primeiro quem cantou menos vezes. Entre pessoas com a mesma contagem, quem espera há mais de 75 minutos ganha prioridade; persistindo o empate, vale a ordem de chegada.',
-                espera_estimativa_aviso: 'O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.',
-                chamada_ausencia_aviso: 'Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.',
+                peca_sua_musica_subtitulo: 'A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.',
+                espera_estimativa_aviso: 'O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.',
+                chamada_ausencia_aviso: 'A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; após esse prazo, o pedido pode ser removido.',
                 live_now_label: 'Cantando agora',
                 live_next_label: 'Próximo da fila',
                 live_queue_label: 'Pessoas na fila',
@@ -1413,6 +1426,23 @@
                 artista_opcional_tag: '(opcional — já veio do YouTube)',
                 btn_enviar_pedido: 'ENVIAR PEDIDO',
                 pedido_enviado_sucesso: 'Pedido enviado para a fila!',
+                pedido_confirmado_titulo: 'Pedido confirmado!',
+                pedido_confirmado_nota: 'Sua música entrou na fila. A posição pode mudar conforme a prioridade da noite.',
+                pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · posição {posicao} · já cantou {vezes}',
+                pedido_status_fila: 'Na fila',
+                pedido_status_prioridade: 'Em prioridade (75 min ou mais)',
+                pedido_status_chamado: 'Chamado agora',
+                pedido_status_sync: 'Aguardando sincronização',
+                pedido_duplicado_confirmar: 'Já existe um pedido de {musica} na Mesa {mesa}. Quer enviar outro mesmo assim?',
+                chamada_telao_aviso: 'Acompanhe o Telão e fique atento à chamada da equipe. O aviso por voz depende das opções do DJ e do som do aparelho.',
+                fila_como_funciona_titulo: 'Como funciona a fila',
+                fila_regra_menos: 'Quem cantou menos vezes nesta noite tem prioridade.',
+                fila_regra_atraso: 'Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.',
+                fila_regra_chegada: 'Se continuar empatado, vale a ordem de chegada.',
+                fila_regra_chamada: 'Os 60 minutos só começam depois que o DJ chama e marca o pedido como ausente.',
+                auto_proximo_label: 'Chamar próximo automaticamente',
+                auto_proximo_aviso: 'Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.',
+                reset_noite_aviso: 'Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.',
                 link_catalogo: 'Não sabe o que cantar? Ver catálogo ↓',
                 link_proximos: 'Ver a ordem e próximos cantores ↓',
                 link_ja_cantou: 'Ver quem já cantou ↓',
@@ -1431,14 +1461,14 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, tem prioridade quem espera há mais de 75 minutos; depois, vale a ordem de chegada.',
+                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, tem prioridade quem espera 75 minutos ou mais; depois, vale a ordem de chegada.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
                 proximos_motivo_empate: 'pediu primeiro no empate',
                 proximos_motivo_menos_cantou: 'cantou menos hoje',
                 mesa_inline: 'Mesa',
                 historico_titulo: 'Já Cantadas',
-                historico_subtitulo: 'Quem já se apresentou hoje e as notas que recebeu.',
+                historico_subtitulo: 'Apresentações concluídas nesta noite e as avaliações recebidas. Este painel mostra apenas a noite atual.',
                 historico_vazio: 'Nenhuma música cantada ainda.',
                 historico_cantou_conector: 'cantou',
                 sem_avaliacoes: 'Sem avaliações',
@@ -1502,9 +1532,9 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'The queue first prioritizes whoever has sung fewer times. Among people with the same count, anyone waiting more than 75 minutes gets priority; if still tied, the earlier request goes first.',
-                espera_estimativa_aviso: 'This is an estimate and may change with the pace of the night and song lengths.',
-                chamada_ausencia_aviso: 'Stay nearby: our team will call you in the venue. If you are away for more than 60 minutes, the DJ may remove your request from the queue.',
+                peca_sua_musica_subtitulo: 'Order: fewer songs sung first; among people with the same count, requests waiting 75 minutes or more get priority; if still tied, the earlier request goes first.',
+                espera_estimativa_aviso: 'This is an estimate. It may change with song lengths, requests from the same table, and the pace of the night.',
+                chamada_ausencia_aviso: 'At 75 minutes or more, your request gets priority among people with the same count. The 60-minute rule is separate: it starts only after the DJ calls you and marks you absent; after that period, your request may be removed.',
                 live_now_label: 'Singing now',
                 live_next_label: 'Next in queue',
                 live_queue_label: 'People in queue',
@@ -1529,6 +1559,23 @@
                 artista_opcional_tag: '(optional — already filled from YouTube)',
                 btn_enviar_pedido: 'SEND REQUEST',
                 pedido_enviado_sucesso: 'Request sent to the queue!',
+                pedido_confirmado_titulo: 'Request confirmed!',
+                pedido_confirmado_nota: 'Your song is in the queue. Your position may change as the night’s priorities change.',
+                pedido_confirmado_resumo: '{nome} · {musica} · {horario} · {status} · position {posicao} · sung {vezes}',
+                pedido_status_fila: 'In queue',
+                pedido_status_prioridade: 'Priority (75 minutes or more)',
+                pedido_status_chamado: 'Called now',
+                pedido_status_sync: 'Syncing status',
+                pedido_duplicado_confirmar: 'There is already a {musica} request at Table {mesa}. Send another one anyway?',
+                chamada_telao_aviso: 'Watch the screen and listen for the team calling you. Voice announcements depend on the DJ settings and the device volume.',
+                fila_como_funciona_titulo: 'How the queue works',
+                fila_regra_menos: 'People who have sung fewer times tonight have priority.',
+                fila_regra_atraso: 'Among people with the same count, requests waiting 75 minutes or more move ahead.',
+                fila_regra_chegada: 'If still tied, the earlier request goes first.',
+                fila_regra_chamada: 'The 60-minute absence timer starts only after the DJ calls you and marks your request as absent.',
+                auto_proximo_label: 'Automatically call the next singer',
+                auto_proximo_aviso: 'After a performance ends, the panel waits 5 seconds and automatically calls the next person. Voice announcements are separate and must be enabled under “Announce by voice”.',
+                reset_noite_aviso: 'Clears the queue, counts, and reports for the current night. The 90-day Permanent History is preserved.',
                 link_catalogo: "Don't know what to sing? See the catalog ↓",
                 link_proximos: 'See the order and next singers ↓',
                 link_ja_cantou: 'See who has already sung ↓',
@@ -1547,14 +1594,14 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, anyone waiting more than 75 minutes gets priority; after that, the earlier request goes first.',
+                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, anyone waiting 75 minutes or more gets priority; after that, the earlier request goes first.',
                 proximos_motivo_espera: 'waiting {minutos} min',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
                 proximos_motivo_empate: 'requested first in the tie',
                 proximos_motivo_menos_cantou: 'has sung less today',
                 mesa_inline: 'Table',
                 historico_titulo: 'Already Sung',
-                historico_subtitulo: 'Who has performed today and the ratings they received.',
+                historico_subtitulo: 'Completed performances and ratings from tonight only. This panel shows the current night.',
                 historico_vazio: 'No songs sung yet.',
                 historico_cantou_conector: 'sang',
                 sem_avaliacoes: 'No ratings',
