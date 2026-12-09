@@ -632,6 +632,12 @@
           min-height: 3rem; height: 3rem; margin: 0; padding: .35rem;
         }
         .client-how-it-works summary { list-style: none; color: #713c36; }
+        #aviso-regras-musicas { width: 100%; margin: 1rem 0 0; }
+        #aviso-regras-musicas > summary {
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; min-height: 48px; padding: .65rem;
+            text-align: center; cursor: pointer;
+        }
         .client-how-it-works summary [lang="en"], .client-my-requests summary [lang="en"] { display: none; }
         html:lang(en) .client-how-it-works summary [lang="pt-br"], html:lang(en) .client-my-requests summary [lang="pt-br"] { display: none; }
         html:lang(en) .client-how-it-works summary [lang="en"], html:lang(en) .client-my-requests summary [lang="en"] { display: inline; }
@@ -665,15 +671,8 @@
           .client-form-body { padding: .65rem !important; }
           .client-wait-info {
             min-height: 34px !important; padding: .3rem .55rem !important; margin: 0 0 .35rem !important;
-            padding-right: 9.5rem !important; white-space: nowrap !important; flex-wrap: nowrap !important;
+            white-space: nowrap !important; flex-wrap: nowrap !important;
           }
-          #aviso-regras-musicas { margin: 0 !important; }
-          #aviso-regras-musicas > summary {
-            position: absolute !important; top: .72rem !important; right: .65rem !important;
-            padding: .38rem .1rem !important; font-size: .68rem !important; line-height: 1.2 !important;
-            white-space: nowrap !important; color: #713c36 !important;
-          }
-          .modo-escuro #aviso-regras-musicas > summary { color: #F2E7CE !important; }
           #form-pedido { display: flex !important; flex-direction: column !important; gap: .35rem !important; }
           #form-pedido > div { margin: 0 !important; }
           #form-pedido label { font-size: .8rem !important; line-height: 1.15 !important; margin-bottom: .1rem !important; }
@@ -880,21 +879,7 @@
                             <a href="#secao-ja-cantadas" class="text-sm text-indigo-600 hover:underline" data-i18n="link_ja_cantou">Ver quem já cantou ↓</a>
                         </div>
 
-                        <details id="aviso-regras-musicas" class="rounded-lg border border-amber-200 bg-amber-50 text-amber-950 client-how-it-works">
-                            <summary class="px-3 py-2 text-xs font-semibold cursor-pointer text-right"><span lang="pt-br">Fila, espera e chamada • ler mais</span><span lang="en">Queue, wait and calling • read more</span></summary>
-                            <div class="px-3 pb-3 space-y-2">
-                                <ul class="pl-4 text-xs leading-relaxed list-disc space-y-1">
-                                    <li data-i18n="fila_regra_menos">Quem cantou menos vezes nesta noite tem prioridade.</li>
-                                    <li data-i18n="fila_regra_atraso">Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.</li>
-                                    <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
-                                    <li data-i18n="fila_regra_repeticao">Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.</li>
-                                </ul>
-                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.</p>
-                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.</p>
-                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. Quando a chamada automática estiver ativa, o próximo é chamado 5 segundos após o fim da apresentação; o aviso por voz depende das opções do DJ e do volume do aparelho.</p>
-                                <p class="text-xs leading-relaxed text-center" data-i18n="conteudo_respeito">Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.</p>
-                            </div>
-                        </details>
+                        
                     </div>
                 </div>
 
@@ -991,6 +976,21 @@
                     <section class="live-card live-card--ranking" aria-live="polite"><div class="live-label"><i class="fas fa-trophy" aria-hidden="true"></i> <span data-i18n="live_ranking_label">Mais cantadas da noite</span></div><ol id="live-song-ranking" class="song-ranking"><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li></ol></section>
                 </aside>
             </div>
+                    <details id="aviso-regras-musicas" class="rounded-lg border border-amber-200 bg-amber-50 text-amber-950 client-how-it-works">
+                            <summary class="px-3 py-2 text-xs font-semibold cursor-pointer text-right"><span lang="pt-br">Fila, espera e chamada • ler mais</span><span lang="en">Queue, wait and calling • read more</span></summary>
+                            <div class="px-3 pb-3 space-y-2">
+                                <ul class="pl-4 text-xs leading-relaxed list-disc space-y-1">
+                                    <li data-i18n="fila_regra_menos">Quem cantou menos vezes nesta noite tem prioridade.</li>
+                                    <li data-i18n="fila_regra_atraso">Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.</li>
+                                    <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
+                                    <li data-i18n="fila_regra_repeticao">Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.</li>
+                                </ul>
+                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.</p>
+                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.</p>
+                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. Quando a chamada automática estiver ativa, o próximo é chamado 5 segundos após o fim da apresentação; o aviso por voz depende das opções do DJ e do volume do aparelho.</p>
+                                <p class="text-xs leading-relaxed text-center" data-i18n="conteudo_respeito">Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.</p>
+                            </div>
+                        </details>
         </section>
 
         <!-- INTERFACE DO ADMIN/DJ -->
