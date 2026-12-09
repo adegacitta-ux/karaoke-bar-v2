@@ -558,7 +558,7 @@
         .nav-tab { min-height:40px; padding:.55rem .85rem; border:1px solid transparent; border-radius:999px; white-space:nowrap; }
         .citta-nav button[role="tab"][aria-selected="true"] { background:var(--admin-wine); color:#fff; }
         .nav-controls .toggle-tema-btn { min-width:40px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; margin:0; }
-        .firebase-status { position:relative; z-index:auto; order:3; flex:0 0 auto; width:fit-content; max-width:100%; margin:.2rem 0 0 auto; padding:.35rem .7rem; display:flex; align-items:center; gap:.5rem; border:1px solid transparent; border-radius:999px; font-size:.72rem; line-height:1.3; font-weight:600; box-shadow:none; pointer-events:none; }
+        .firebase-status { position:static; z-index:auto; width:fit-content; max-width:calc(100% - 2rem); margin:.35rem 1rem .35rem auto; padding:.32rem .65rem; display:flex; align-items:center; gap:.45rem; border:1px solid transparent; border-radius:999px; font-size:.7rem; line-height:1.3; font-weight:600; box-shadow:none; pointer-events:none; }
         .firebase-status-dot { width:.45rem; height:.45rem; flex:0 0 .45rem; border-radius:50%; background:currentColor; }
         .firebase-connected { background:#EDF7F0; border-color:#D5EBDD; color:#21633D; }
         .firebase-disconnected { background:#F7F1E8; border-color:#E9DCC5; color:#795B2A; }
@@ -607,7 +607,7 @@
             .nav-brand { flex:1 0 100%; text-align:center; font-size:1.05rem; }
             .nav-controls { width:100%; justify-content:center; gap:.3rem; }
             .nav-tab { padding:.5rem .7rem; font-size:.82rem; }
-            .firebase-status { margin:.1rem auto 0; }
+            .firebase-status { margin:.25rem .75rem .35rem auto; }
             #admin .admin-settings-card { padding:1rem; }
             #admin .admin-reading-copy { font-size:.8rem; line-height:1.7; }
             .dj-queue-header { padding:1rem!important; align-items:flex-start; }
@@ -622,6 +622,12 @@
 </head>
 <body class="bg-gray-100 min-h-screen">
 
+
+    <!-- Status Firebase — integrado ao fluxo, sem sobrepor conteúdo -->
+    <div class="firebase-status firebase-disconnected hidden" id="firebase-status" role="status" aria-live="polite">
+        <span class="firebase-status-dot" aria-hidden="true"></span>
+        <span id="status-text">Conectando ao Firebase...</span>
+    </div>
 
     <!-- Aviso de conexão perdida — visível pra todo mundo (cliente e DJ), só quando
          a conexão em tempo real cai de verdade (ver monitorarConexaoReal) -->
@@ -641,11 +647,7 @@
     <!-- Header / Navegação Simples para o Protótipo -->
     <nav class="citta-nav shadow-sm mb-4">
         <div class="citta-shell nav-shell mx-auto px-4 py-3">
-    <!-- Status Firebase — integrado ao fluxo, sem sobrepor conteúdo -->
-    <div class="firebase-status firebase-disconnected hidden" id="firebase-status" role="status" aria-live="polite">
-        <span class="firebase-status-dot" aria-hidden="true"></span>
-        <span id="status-text">Conectando ao Firebase...</span>
-    </div>
+
             <h1 class="nav-brand text-xl font-bold text-indigo-600"><span id="nome-do-bar">Karaokê Manager</span></h1>
             <div class="nav-controls" role="tablist" aria-label="Navegação principal">
                 <button type="button" onclick="switchTab('cliente')" id="tab-cliente" role="tab" aria-selected="true" aria-controls="cliente" class="nav-tab text-sm font-medium" data-i18n="nav_pedir_musica">Pedir Música</button>
