@@ -1070,8 +1070,9 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
     sem precisar de um segundo clique manual do DJ em "Próximo"."""
     context, page, erros = nova_pagina(browser, base_url)
 
-    preencher_pedido(page, "PessoaAuto1", "MusicaAuto1")
-    preencher_pedido(page, "PessoaAuto2", "MusicaAuto2")
+    # sanitizarNome remove dígitos; use nomes distintos só com letras.
+    preencher_pedido(page, "PessoaAutoUm", "MusicaAuto1")
+    preencher_pedido(page, "PessoaAutoDois", "MusicaAuto2")
 
     # Liga a preferência (é só isso que autoChamarProximoAtivo() olha).
     page.evaluate("localStorage.setItem(chaveLocal('auto_chamar_proximo'), '1')")
@@ -1099,7 +1100,7 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
         "document.getElementById('admin-auto-proximo-aviso').classList.contains('hidden')"
     )
 
-    ok = (aviso_visivel and "PessoaAuto2" in texto_aviso and tem_botao_cancelar
+    ok = (aviso_visivel and "PessoaAutoDois" in texto_aviso and tem_botao_cancelar
           and apresentacao_iniciada_sozinha and aviso_escondido_depois and not erros)
     registrar("Modo semi-automático (ligado) chama o próximo sozinho após finalizar, com opção de cancelar", ok,
                f"aviso_visivel={aviso_visivel}, texto={texto_aviso!r}, tem_cancelar={tem_botao_cancelar}, "
