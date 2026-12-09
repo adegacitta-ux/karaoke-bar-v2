@@ -16,6 +16,15 @@ de testes de interação.
 | 5 | Ausência (some da ordenação ativa, vai pro fim, prazo pra voltar) | `MINUTOS_MAX_AUSENTE = 60` | `acaoMarcarAusente/acaoNaoApareceu/acaoVoltouAusencia/verificarTimeoutAusentes` |
 | 6 | "Não apareceu" desfaz o incremento de `vezesCantadas` da chamada | — | `acaoNaoApareceu()` |
 
+## Identidade usada na contagem e na anti-sequência
+
+São chaves com responsabilidades diferentes:
+
+- **Contagem de apresentações:** continua usando `obterChaveContagemCantor()`, baseada em nome+mesa para reconhecer grupos e grafias equivalentes.
+- **Anti-sequência/intercalação:** usa `obterChaveAntiSequencia()`, que prioriza `criadoPor` (UID autenticado). Sem UID, usa `deviceId`; em registros legados sem ambos, usa o ID do pedido.
+
+Essa separação evita tratar duas pessoas autenticadas diferentes como a mesma pessoa só porque compartilham nome e mesa, sem alterar a regra existente de soma de apresentações. A mesma pessoa autenticada continua sendo reconhecida mesmo quando envia pedidos de dispositivos diferentes.
+
 ## Ordem de aplicação (precedência)
 
 1. `ordenarFila()` separa ativos e ausentes; os ausentes são preservados ao final e não participam da ordem ativa.
