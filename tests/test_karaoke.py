@@ -2314,11 +2314,11 @@ def test_display_mostra_status_de_conexao_honesto(browser, base_url):
         service_workers="block",
     )
     context.route(
-        re.compile(r"^https://www\\.gstatic\\.com/firebasejs/.*"),
+        re.compile(r"^https://www\.gstatic\.com/firebasejs/.*"),
         lambda route: route.abort(),
     )
     context.route(
-        re.compile(r"^https://(?:[^/]+\\.firebaseio\\.com|[^/]+\\.firebasedatabase\\.app)/"),
+        re.compile(r"^https://(?:[^/]+\.firebaseio\.com|[^/]+\.firebasedatabase\.app)/"),
         lambda route: route.abort(),
     )
     page = context.new_page()
