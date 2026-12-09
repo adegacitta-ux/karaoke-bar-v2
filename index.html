@@ -1290,7 +1290,7 @@
                 proximos_regra_fila: 'Ordem justa: quem cantou menos hoje vai primeiro; em empate, quem pediu primeiro. Esperando há mais de 75 minutos, você tem prioridade. Também evitamos a mesma pessoa em apresentações seguidas.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
-                proximos_motivo_empate: 'pediu primeiro no empate',
+                proximos_motivo_empate: 'ordem da rodada',
                 proximos_motivo_menos_cantou: 'cantou menos hoje',
                 mesa_inline: 'Mesa',
                 historico_titulo: 'Já Cantadas',
@@ -1395,7 +1395,7 @@
                 proximos_regra_fila: 'Fair order: people who have sung less today go first; ties follow request order. If you have been waiting more than 75 minutes, you get priority. We also avoid the same person singing twice in a row.',
                 proximos_motivo_espera: 'waiting {minutos} min',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
-                proximos_motivo_empate: 'requested first in the tie',
+                proximos_motivo_empate: 'round-robin order',
                 proximos_motivo_menos_cantou: 'has sung less today',
                 mesa_inline: 'Table',
                 historico_titulo: 'Already Sung',
@@ -4640,6 +4640,47 @@
             }).join('');
         }
 
+        // Ajustes do DJ são temporários: o horário original é restaurado antes
+        // da próxima atualização automática da fila (10s). Assim, o DJ consegue
+        // intercalar uma rodada sem transformar a escolha manual em prioridade permanente.
+        const ajustesTemporariosFila = new Map();
+
+        function agendarRestauracaoAjusteFila(id, timestampOriginal, timestampAjustado) {
+            const chave = String(id);
+            const ajusteAnterior = ajustesTemporariosFila.get(chave);
+            if (ajusteAnterior) clearTimeout(ajusteAnterior.timeout);
+
+            const timeout = setTimeout(() => {
+                ajustesTemporariosFila.delete(chave);
+                const pedidoAtual = fila.find(p => String(p.id) === chave);
+                if (!pedidoAtual || Number(pedidoAtual.timestampFila || pedidoAtual.timestamp) !== Number(timestampAjustado)) return;
+
+                const restaurarLocal = () => {
+                    const pedido = fila.find(p => String(p.id) === chave);
+                    if (!pedido) return;
+                    pedido.timestampFila = timestampOriginal;
+                    ordenarFila();
+                    atualizarUI();
+                };
+
+                if (useFirebase && db) {
+                    db.ref(caminhoBar('fila/' + id)).update({ timestampFila: timestampOriginal }, (error) => {
+                        if (error) {
+                            console.error('❌ Não foi possível restaurar a ordem automática da fila:', error);
+                            avisarFalhaAoSalvar(error);
+                            return;
+                        }
+                        restaurarLocal();
+                    });
+                } else {
+                    restaurarLocal();
+                    salvarNoLocalStorage();
+                }
+            }, 9000);
+
+            ajustesTemporariosFila.set(chave, { timestampOriginal, timestampAjustado, timeout });
+        }
+
         function acaoPular(id) {
             // Move o pedido apenas uma posição para baixo, sem mandá-lo ao fim
             // da fila. A troca respeita a rodada de prioridade: só atravessa
@@ -4660,10 +4701,21 @@
                 return;
             }
 
-            // Coloca o pedido logo depois do próximo na ordem de chegada,
-            // preservando o timestamp original do pedido para relatórios.
+            const timestampOriginal = ajustesTemporariosFila.get(String(id))?.timestampOriginal
+                ?? pedido.timestampFila
+                ?? pedido.timestamp
+                ?? agora;
             const timestampProximo = proximo.timestampFila || proximo.timestamp || agora;
             const novoTimestampFila = timestampProximo + 1;
+
+            const aplicarAjusteLocal = () => {
+                const local = fila.find(p => String(p.id) === String(id));
+                if (!local) return;
+                local.timestampFila = novoTimestampFila;
+                ordenarFila();
+                atualizarUI();
+                agendarRestauracaoAjusteFila(id, timestampOriginal, novoTimestampFila);
+            };
 
             if (useFirebase && db) {
                 db.ref(caminhoBar('fila/' + id)).update({ timestampFila: novoTimestampFila }, (error) => {
@@ -4672,21 +4724,13 @@
                         avisarFalhaAoSalvar(error);
                         return;
                     }
-                    const local = fila.find(p => String(p.id) === String(id));
-                    if (local) local.timestampFila = novoTimestampFila;
-                    ordenarFila();
-                    atualizarUI();
+                    aplicarAjusteLocal();
                 });
                 return;
             }
 
-            const local = fila.find(p => String(p.id) === String(id));
-            if (local) {
-                local.timestampFila = novoTimestampFila;
-                ordenarFila();
-                salvarNoLocalStorage();
-                atualizarUI();
-            }
+            aplicarAjusteLocal();
+            salvarNoLocalStorage();
         }
 
         // Tempo máximo (minutos) que um pedido pode ficar ausente antes de ser
