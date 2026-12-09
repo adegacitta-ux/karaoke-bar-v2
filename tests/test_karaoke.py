@@ -977,7 +977,12 @@ def test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(b
     preencher_pedido(page, "PessoaX", "MusicaX1")
     preencher_pedido(page, "PessoaX", "MusicaX2")
     id1 = page.evaluate("fila.find(p => p.musica === 'MusicaX1').id")
-    key = page.evaluate(f"obterChaveIdentidade(fila.find(p => p.id === {id1}))")
+    key_contagem = page.evaluate(
+        f"obterChaveContagemCantor(fila.find(p => p.id === {id1}))"
+    )
+    key_identidade = page.evaluate(
+        f"obterChaveAntiSequencia(fila.find(p => p.id === {id1}))"
+    )
 
     # Ciclo 1: chamada -> não apareceu -> volta da ausência.
     page.evaluate(f"acaoProximo({id1})")
@@ -993,41 +998,59 @@ def test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(b
     page.evaluate("acaoNaoApareceu()")
     page.wait_for_timeout(100)
 
-    contagem_final = page.evaluate(f"contagemCantores[{key!r}]")
-    pedidos_dela = page.evaluate(f"fila.filter(p => obterChaveIdentidade(p) === {key!r})")
+    contagem_final = page.evaluate(f"contagemCantores[{key_contagem!r}]")
+    pedidos_dela = page.evaluate(
+        f"fila.filter(p => obterChaveAntiSequencia(p) === {key_identidade!r})"
+    )
     vezes_cantadas_dela = [p["vezesCantadas"] for p in pedidos_dela]
 
-    contagem_negativa = contagem_final is not None and contagem_final < 0
-    desalinhado = any(v != contagem_final for v in vezes_cantadas_dela)
+    contagem_nao_negativa = contagem_final is not None and contagem_final >= 0
+    alinhado = bool(pedidos_dela) and all(
+        valor == contagem_final for valor in vezes_cantadas_dela
+    )
 
-    ok = (contagem_negativa or desalinhado) and not erros
-    registrar("[SUSPEITA CONFIRMADA?] Dois 'Não Apareceu' seguidos da mesma pessoa desalinham contagemCantores/vezesCantadas", ok,
+    ok = contagem_nao_negativa and alinhado and not erros
+    registrar("Dois 'Não Apareceu' seguidos mantêm a contagem consistente no modo local", ok,
                f"contagem_final={contagem_final}, vezes_cantadas_dela={vezes_cantadas_dela}, "
-               f"pedidos_dela={pedidos_dela}, contagem_negativa={contagem_negativa}, desalinhado={desalinhado}")
+               f"pedidos_dela={pedidos_dela}, contagem_nao_negativa={contagem_nao_negativa}, alinhado={alinhado}")
     context.close()
 
 
-def test_deviceid_impede_burlar_cooldown_trocando_nome(browser, base_url):
-    """Anti-fraude (deviceId): antes, "vezesCantadas" era agrupado por nome+mesa
-    digitados — bastava digitar um nome diferente pra "resetar" a prioridade de
-    quem já cantou. Agora a identidade real é o deviceId (o mesmo navegador),
-    então trocar nome e mesa não deve mais ter esse efeito."""
+def test_contagem_nome_mesa_e_identidade_anti_sequencia_sao_separadas(browser, base_url):
+    """A contagem de apresentações continua agrupada por nome+mesa; a chave
+    individual usada na anti-sequência continua sendo deviceId no modo local.
+    Trocar nome/mesa cria outro grupo de contagem, sem trocar a identidade
+    anti-sequência do mesmo navegador."""
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaOriginal", "Musica1", mesa="1")
-    id1 = page.evaluate("fila[0].id")
+    pedido1 = page.evaluate("fila[0]")
+    key_contagem_1 = page.evaluate("obterChaveContagemCantor(fila[0])")
+    key_anti_1 = page.evaluate("obterChaveAntiSequencia(fila[0])")
+    id1 = pedido1["id"]
     page.evaluate(f"acaoProximo({id1})")
     page.evaluate("acaoFinalizarApresentacao()")
     page.wait_for_timeout(100)
 
-    # Mesmo dispositivo/navegador, mas nome E mesa completamente diferentes
+    # Mesmo dispositivo/navegador, mas nome E mesa completamente diferentes:
+    # nova chave de contagem, mesma identidade para anti-sequência.
     preencher_pedido(page, "NomeTotalmenteDiferente", "Musica2", mesa="99")
     pedido2 = page.evaluate("fila.find(p => p.musica === 'Musica2')")
-    device_id_bate = page.evaluate("fila.find(p => p.musica === 'Musica2').deviceId === DEVICE_ID")
+    key_contagem_2 = page.evaluate(
+        "obterChaveContagemCantor(fila.find(p => p.musica === 'Musica2'))"
+    )
+    key_anti_2 = page.evaluate(
+        "obterChaveAntiSequencia(fila.find(p => p.musica === 'Musica2'))"
+    )
+    device_id_bate = pedido2 is not None and pedido2["deviceId"] == page.evaluate("DEVICE_ID")
 
-    ok = pedido2 is not None and pedido2["vezesCantadas"] == 1 and device_id_bate and not erros
-    registrar("Trocar nome/mesa não reseta a prioridade — deviceId é a identidade real", ok,
-               f"vezesCantadas={pedido2 and pedido2.get('vezesCantadas')}, deviceId_bate={device_id_bate}")
+    ok = (pedido2 is not None and pedido2["vezesCantadas"] == 0
+          and device_id_bate and key_contagem_1 != key_contagem_2
+          and key_anti_1 == key_anti_2 and not erros)
+    registrar("Contagem por nome+mesa e identidade anti-sequência por deviceId são separadas", ok,
+               f"vezesCantadas={pedido2 and pedido2.get('vezesCantadas')}, "
+               f"contagem_keys_diferentes={key_contagem_1 != key_contagem_2}, "
+               f"anti_sequencia_igual={key_anti_1 == key_anti_2}, device_id_bate={device_id_bate}")
     context.close()
 
 
