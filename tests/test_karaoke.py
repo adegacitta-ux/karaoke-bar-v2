@@ -1600,13 +1600,20 @@ def test_meus_pedidos_posicao_e_cancelamento(browser, base_url):
     ainda_na_fila = page.evaluate("fila.some(p => p.nome === 'EuMesmo')")
     outra_pessoa_continua = page.evaluate("fila.some(p => p.nome === 'OutraPessoa')")
 
+    regra_normalizada = " ".join(regra_fila.lower().split())
+    regra_exibida = (
+        "quem cantou menos vezes" in regra_normalizada
+        and "75 min" in regra_normalizada
+        and "ordem de chegada" in regra_normalizada
+    )
+
     ok = (escondido_antes and visivel_depois and "MinhaMusica" in texto and "cerca de 5 min" in texto
-          and "quem cantou menos vai primeiro" in regra_fila.lower()
+          and regra_exibida
           and ainda_la_apos_primeiro_clique and tem_opcao_manter
           and not ainda_na_fila and outra_pessoa_continua and not erros)
     registrar("Cartão 'Seus Pedidos': cancelar pede confirmação clara antes de remover", ok,
                f"escondido_antes={escondido_antes}, visivel_depois={visivel_depois}, "
-               f"estimativa_exibida={'cerca de 5 min' in texto}, regra_exibida={'quem cantou menos hoje vai primeiro' in regra_fila}, "
+               f"estimativa_exibida={'cerca de 5 min' in texto}, regra_exibida={regra_exibida}, "
                f"opcao_manter_aparece={tem_opcao_manter}, "
                f"nao_removeu_no_1o_clique={ainda_la_apos_primeiro_clique}, "
                f"removido_apos_confirmar={not ainda_na_fila}, outra_pessoa_intacta={outra_pessoa_continua}")
