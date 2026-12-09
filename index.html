@@ -2269,6 +2269,23 @@
             return normalizarEspacosPedido(valor).replace(/^mesa\s*/i, '');
         }
 
+        // Migra em memória chaves antigas que guardavam o prefixo "Mesa".
+        // As contagens são somadas por identidade canônica, sem alterar o schema do RTDB.
+        function normalizarContagemCantores(contagem) {
+            const resultado = {};
+            Object.entries(contagem || {}).forEach(([chave, valor]) => {
+                let chaveNormalizada = chave;
+                if (chave.startsWith('nome:')) {
+                    const indiceMesa = chave.lastIndexOf('@mesa');
+                    if (indiceMesa >= 0) {
+                        const mesa = normalizarMesaPedido(chave.slice(indiceMesa + 5)).toLocaleLowerCase('pt-BR');
+                        if (mesa) chaveNormalizada = chave.slice(0, indiceMesa + 5) + mesa;
+                    }
+                }
+                resultado[chaveNormalizada] = (Number(resultado[chaveNormalizada]) || 0) + (Number(valor) || 0);
+            });
+            return resultado;
+        }
         function confirmarPossivelDuplicidade(mesa, musica, artista) {
             if (!mesa) return true;
             const normalizar = valor => normalizarTexto(normalizarEspacosPedido(valor));
@@ -3059,7 +3076,7 @@
 
             db.ref(caminhoBar('contagem')).on('value', (snapshot) => {
                 if (syncInProgress) return;
-                contagemCantores = snapshot.val() || {};
+                contagemCantores = normalizarContagemCantores(snapshot.val() || {});
             }, (error) => tratarErroDeSincronizacao(error));
 
             db.ref(caminhoBar('dispositivosBloqueados')).on('value', (snapshot) => {
@@ -3293,7 +3310,7 @@
                 historico = [];
             }
             try {
-                contagemCantores = JSON.parse(localStorage.getItem(chaveLocal('contagem'))) || {};
+                contagemCantores = normalizarContagemCantores(JSON.parse(localStorage.getItem(chaveLocal('contagem'))) || {});
             } catch (error) {
                 console.warn('⚠️ Dado salvo da contagem estava corrompido, recomeçando vazio:', error);
                 contagemCantores = {};
@@ -4396,7 +4413,7 @@
                         atualizarUI();
                         return;
                     }
-                    contagemCantores = snapshotContagem.val() || {};
+                    contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
                     const novoValor = contagemCantores[key];
 
                     db.ref(caminhoBar('fila')).transaction((filaAtualDoServidor) => {
@@ -4420,7 +4437,7 @@
                                 novo[key] = Math.max(0, (novo[key] || 0) - 1);
                                 return novo;
                             }, (erroRollback, okRollback, snapRollback) => {
-                                if (!erroRollback && okRollback) contagemCantores = snapRollback.val() || {};
+                                if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                                 db.ref(caminhoBar('apresentacaoAtual')).set(null, (erroLimpar) => {
                                     if (erroLimpar) console.error('❌ Não foi possível liberar a apresentação após falha:', erroLimpar);
                                 });
@@ -4494,7 +4511,7 @@
                     avisarFalhaAoSalvar(errorContagem);
                     return;
                 }
-                contagemCantores = snapshotContagem.val() || {};
+                contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
                 const novoValor = contagemCantores[key];
 
                 const { avaliacoes, iniciadoEm, ...pedido } = pedidoQueChamou;
@@ -4516,7 +4533,7 @@
                             novo[key] = (novo[key] || 0) + 1;
                             return novo;
                         }, (erroRollback, okRollback, snapRollback) => {
-                            if (!erroRollback && okRollback) contagemCantores = snapRollback.val() || {};
+                            if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                             avisarFalhaAoSalvar(errorFila);
                             atualizarUI();
                         });
