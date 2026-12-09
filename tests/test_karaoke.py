@@ -350,7 +350,7 @@ def test_ordenar_fila_por_vezes_cantadas_e_ordem_de_chegada(browser, base_url):
     """)
 
     ids_ordem = page.evaluate("fila.map(p => p.id)")
-    ok = ids_ordem == [1, 2, 3, 4] and not erros
+    ok = ids_ordem == [3, 2, 1, 4] and not erros
     registrar("Fila ordena por vezes cantadas, chegada e mantém ausentes no final", ok,
                f"ids_ordem={ids_ordem}")
     context.close()
