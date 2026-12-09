@@ -11,7 +11,7 @@
     *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--white)}
     body{overflow:hidden;background:radial-gradient(ellipse at 15% 0%,rgba(255,211,78,.09),transparent 35%),radial-gradient(ellipse at 100% 100%,rgba(255,61,129,.09),transparent 34%),var(--bg)}
     .screen{height:100dvh;min-height:0;padding:clamp(14px,2vw,32px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(12px,1.6vw,24px)}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-mark{display:grid;place-items:center;width:clamp(42px,4vw,62px);height:clamp(42px,4vw,62px);border-radius:16px;background:var(--gold);color:#171717;font-size:clamp(23px,2.5vw,36px);flex-shrink:0}.brand-title{font-size:clamp(17px,2vw,28px);font-weight:800;letter-spacing:.04em;text-transform:uppercase}.brand-sub{font-size:clamp(10px,1vw,14px);color:var(--muted);margin-top:4px;letter-spacing:.16em;text-transform:uppercase}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:clamp(11px,1vw,15px);white-space:nowrap}.status-dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 12px currentColor}.status.offline .status-dot{background:#ff5353}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-mark{display:grid;place-items:center;width:clamp(42px,4vw,62px);height:clamp(42px,4vw,62px);border-radius:16px;background:var(--gold);color:#171717;font-size:clamp(23px,2.5vw,36px);flex-shrink:0}.brand-title{font-size:clamp(17px,2vw,28px);font-weight:800;letter-spacing:.04em;text-transform:uppercase}.brand-sub{font-size:clamp(10px,1vw,14px);color:var(--muted);margin-top:4px;letter-spacing:.16em;text-transform:uppercase}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:clamp(11px,1vw,15px);white-space:nowrap}.status-dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 12px currentColor}.status.connecting .status-dot{background:var(--muted);box-shadow:none}.status.offline .status-dot{background:#ff5353}
     .content{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr);gap:clamp(12px,1.6vw,24px);min-height:0}
     .hero,.queue{background:linear-gradient(145deg,rgba(255,255,255,.035),transparent 50%),var(--panel);border:1px solid var(--line);border-radius:clamp(18px,2vw,30px);min-height:0;overflow:hidden}
     .hero{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:clamp(18px,3vw,48px);position:relative}.hero:before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--gold),var(--pink))}.eyebrow{font-size:clamp(12px,1.3vw,18px);font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:clamp(12px,2vw,26px)}.singer{font-size:clamp(42px,7.3vw,120px);font-weight:900;line-height:.98;letter-spacing:-.045em;overflow-wrap:anywhere;max-width:100%;text-transform:uppercase}.song-wrap{margin-top:clamp(18px,3vw,42px);width:min(100%,900px);padding-top:clamp(16px,2vw,28px);border-top:1px solid rgba(255,211,78,.3)}.song-label{font-size:clamp(10px,1vw,14px);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.song{font-size:clamp(25px,4vw,64px);font-weight:800;line-height:1.06;color:var(--gold);overflow-wrap:anywhere}.artist{font-size:clamp(16px,2vw,30px);color:#d7dbe5;margin-top:10px;overflow-wrap:anywhere}.live-tag{margin-top:clamp(18px,2.5vw,34px);display:inline-flex;align-items:center;gap:9px;background:rgba(255,61,129,.12);border:1px solid rgba(255,61,129,.3);color:#ff8eb5;border-radius:999px;padding:9px 16px;font-size:clamp(11px,1.1vw,15px);font-weight:800;letter-spacing:.1em;text-transform:uppercase}.live-dot{width:8px;height:8px;background:var(--pink);border-radius:50%;box-shadow:0 0 10px var(--pink)}
@@ -27,7 +27,7 @@
   <main class="screen">
     <header class="topbar">
       <div class="brand"><div class="brand-mark" aria-hidden="true">♫</div><div><div class="brand-title">Karaokê do Città</div><div class="brand-sub">Boteco de Vinhos</div></div></div>
-      <div class="status" id="connection-status" role="status"><span class="status-dot"></span><span class="status-text" id="connection-label">Conectando</span></div>
+      <div class="status connecting" id="connection-status" role="status"><span class="status-dot"></span><span class="status-text" id="connection-label">Conectando</span></div>
     </header>
     <section class="content">
       <section class="hero" aria-live="polite">
@@ -47,7 +47,7 @@
         <div class="stat"><div class="stat-value" id="stat-singers">0</div><div class="stat-label">Na fila</div></div>
         <div class="stat"><div class="stat-value" id="stat-played">0</div><div class="stat-label">Apresentações concluídas</div></div>
       </div>
-      <div class="qr-prompt"><img id="qr-code" alt="QR Code para entrar na fila"><div><div class="qr-title">Quer cantar?</div><div class="qr-sub">Aponte a câmera e escolha sua música</div></div></div>
+      <div class="qr-prompt"><img id="qr-code" alt="QR Code para entrar na fila" style="display:none"><span id="qr-loading" class="qr-sub" role="status">Gerando QR Code…</span><div><div class="qr-title">Quer cantar?</div><div class="qr-sub">Aponte a câmera e escolha sua música</div><a id="qr-fallback" class="qr-sub" style="display:none;color:var(--gold);text-decoration:underline" target="_blank" rel="noopener">Abrir link de pedidos</a></div></div>
       <div class="wifi-prompt" aria-label="Wi-Fi para clientes">
         <div class="wifi-title">Wi-Fi para clientes</div>
         <div class="wifi-name">Rede: Citta_Clientes</div>
@@ -124,10 +124,29 @@
       }
       return [...resultado,...ausentes];
     }
+    let connectionConfirmed = false;
+    let connectionTimeout = null;
     function setConnection(connected){
       const el=document.getElementById('connection-status');
-      el.classList.toggle('offline',!connected);
-      setText('connection-label',connected?'Conectado':'Sem conexão');
+      if(connected){
+        connectionConfirmed = true;
+        if(connectionTimeout) clearTimeout(connectionTimeout);
+        el.classList.remove('connecting','offline');
+        setText('connection-label','Conectado');
+        return;
+      }
+      if(connectionConfirmed){
+        el.classList.remove('connecting');
+        el.classList.add('offline');
+        setText('connection-label','Sem conexão');
+      }
+    }
+    function showConnectionFailure(){
+      const el=document.getElementById('connection-status');
+      if(connectionConfirmed) return;
+      el.classList.remove('connecting');
+      el.classList.add('offline');
+      setText('connection-label','Sem conexão');
     }
     function renderQueue(items){
       const list=document.getElementById('queue-list');
@@ -181,14 +200,28 @@
     }
     function init(){
       const qr=document.getElementById('qr-code');
-      if(BAR_ID){const pedidos=new URL('index.html',location.href);pedidos.searchParams.set('bar',BAR_ID);qr.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(pedidos.href);}
-      else{document.querySelector('.screen').innerHTML='<div style="margin:auto;text-align:center;max-width:600px;padding:30px"><h1>Link do telão incompleto</h1><p>Adicione <code>?bar=nomedobar</code> ao endereço para identificar o estabelecimento.</p></div>';return;}
+      const qrLoading=document.getElementById('qr-loading');
+      const qrFallback=document.getElementById('qr-fallback');
+      if(BAR_ID){
+        const pedidos=new URL('index.html',location.href);
+        pedidos.searchParams.set('bar',BAR_ID);
+        qr.onload=()=>{qr.style.display='block';qrLoading.style.display='none';};
+        qr.onerror=()=>{qr.style.display='none';qrLoading.style.display='none';qrFallback.href=pedidos.href;qrFallback.textContent=pedidos.href;qrFallback.style.display='inline-block';};
+        qr.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(pedidos.href);
+      }else{
+        document.querySelector('.screen').innerHTML='<div style="margin:auto;text-align:center;max-width:600px;padding:30px"><h1>Link do telão incompleto</h1><p>Adicione <code>?bar=nomedobar</code> ao endereço para identificar o estabelecimento.</p><a href="display.html?bar=citta" style="display:inline-block;margin-top:20px;padding:12px 20px;border-radius:10px;background:#ffd34e;color:#171717;text-decoration:none;font-weight:800">Abrir o telão do Città</a></div>';
+        return;
+      }
+      connectionTimeout=setTimeout(showConnectionFailure,5000);
       try{
         if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
         db=firebase.database();
-        db.ref('.info/connected').on('value',snap=>setConnection(snap.val()===true));
-        db.ref(caminhoBar()).on('value',snap=>renderData(snap.val()),error=>{console.error(error);setConnection(false);});
-      }catch(error){console.error('Erro ao iniciar Firebase:',error);setConnection(false);}
+        db.ref('.info/connected').on('value',snap=>{
+          if(snap.val()===true) setConnection(true);
+          // O primeiro false é comum antes de o cliente concluir a conexão.
+        });
+        db.ref(caminhoBar()).on('value',snap=>renderData(snap.val()),error=>{console.error(error);showConnectionFailure();});
+      }catch(error){console.error('Erro ao iniciar Firebase:',error);showConnectionFailure();}
     }
     window.addEventListener('load',init);
   </script>
