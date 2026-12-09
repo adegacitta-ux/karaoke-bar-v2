@@ -47,6 +47,7 @@ import contextlib
 import shutil
 import subprocess
 import tempfile
+import traceback
 from pathlib import Path
 from datetime import datetime
 
@@ -133,8 +134,23 @@ def aguardar_tailwind(page, timeout_ms=4000):
 
 
 def nova_pagina(browser, base_url, bar="citta", viewport=None):
-    context = browser.new_context(viewport=viewport or {"width": 480, "height": 900},
-                                   permissions=["notifications"])
+    context = browser.new_context(
+        viewport=viewport or {"width": 480, "height": 900},
+        permissions=["notifications"],
+        service_workers="block",
+    )
+    # A suíte testa a lógica local e NUNCA deve alcançar o Firebase de produção.
+    # Bloqueia os SDKs antes do primeiro carregamento e também os endpoints de
+    # banco/autenticação como defesa em profundidade. Testes que precisam validar
+    # o modo Firebase ativam useFirebase e injetam db mockado explicitamente.
+    context.route(
+        re.compile(r"^https://www\\.gstatic\\.com/firebasejs/.*"),
+        lambda route: route.abort(),
+    )
+    context.route(
+        re.compile(r"^https://(?:[^/]+\\.firebaseio\\.com|[^/]+\\.firebasedatabase\\.app|identitytoolkit\\.googleapis\\.com|securetoken\\.googleapis\\.com)/"),
+        lambda route: route.abort(),
+    )
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
@@ -147,6 +163,22 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     page.reload()
     aguardar_tailwind(page)
     page.wait_for_timeout(250)
+
+    estado_runtime = page.evaluate("""({
+        useFirebase: useFirebase,
+        dbNulo: db === null,
+        fila: fila.length,
+        apresentacaoAtualNula: apresentacaoAtual === null
+    })""")
+    print(
+        f"[DIAG] nova_pagina bar={bar!r} useFirebase={estado_runtime['useFirebase']} "
+        f"dbNulo={estado_runtime['dbNulo']} fila={estado_runtime['fila']} "
+        f"apresentacaoAtualNula={estado_runtime['apresentacaoAtualNula']}"
+    )
+    if estado_runtime["useFirebase"] or not estado_runtime["dbNulo"]:
+        raise AssertionError(
+            f"Isolamento Firebase falhou; estado inesperado: {estado_runtime}"
+        )
 
     # O app fecha a fila automaticamente perto das 23h (HORARIO_LIMITE) — sem isso,
     # os testes ficam "flaky": passam de dia e falham à noite, dependendo da hora
@@ -243,6 +275,17 @@ def test_voto_nao_reconstroi_a_tela(browser, base_url):
     pedido_id = page.evaluate("fila[0].id")
     page.evaluate(f"acaoProximo({pedido_id})")
     page.wait_for_timeout(150)
+
+    apresentacao_iniciada = page.evaluate("apresentacaoAtual !== null")
+    if not apresentacao_iniciada:
+        registrar(
+            "Votar NÃO reconstrói a fila/histórico na tela (mesmo com chaves reordenadas)",
+            False,
+            f"apresentacaoAtual permaneceu null após acaoProximo; useFirebase="
+            f"{page.evaluate('useFirebase')}, fila={page.evaluate('fila')}, erros={erros}",
+        )
+        context.close()
+        return
 
     page.evaluate("""
         window.__tabelaRef = document.getElementById('tabela-fila');
@@ -2670,68 +2713,23 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch()
 
-            test_sem_bar_mostra_erro(browser, base_url)
-            test_bar_valido_carrega_sem_erros(browser, base_url)
-            test_isolamento_entre_bares(browser, base_url)
-            test_prioridade_por_nome_e_mesa(browser, base_url)
-            test_pessoas_diferentes_mesas_diferentes_nao_se_confundem(browser, base_url)
-            test_voto_nao_reconstroi_a_tela(browser, base_url)
-            test_admin_exige_login(browser, base_url)
-            test_youtube_preenche_musica_e_libera_artista(browser, base_url)
-            test_media_de_avaliacoes(browser, base_url)
-            test_ordenar_fila_por_vezes_cantadas_e_ordem_de_chegada(browser, base_url)
-            test_fila_evita_pedidos_consecutivos_da_mesma_pessoa(browser, base_url)
-            test_fila_mantem_sequencia_quando_so_sobra_a_mesma_pessoa(browser, base_url)
-            test_fila_nao_fura_prioridade_pra_desfazer_sequencia(browser, base_url)
-            test_finalizar_apresentacao_nao_deixa_mesma_pessoa_como_proxima(browser, base_url)
-            test_finalizar_apresentacao_mantem_no_topo_se_so_sobra_a_mesma_pessoa(browser, base_url)
-            test_suspeita_fila_curta_conta_ausentes_como_gente_esperando(browser, base_url)
-            test_calcular_tempo_estimado_ignora_ausentes(browser, base_url)
-            test_marcar_ausente_remove_da_ordenacao_normal(browser, base_url)
-            test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, base_url)
-            test_timeout_ausente_remove_automaticamente(browser, base_url)
-            test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url)
-            test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url)
-            test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(browser, base_url)
-            test_deviceid_impede_burlar_cooldown_trocando_nome(browser, base_url)
-            test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url)
-            test_modo_semi_automatico_desligado_nao_chama_sozinho(browser, base_url)
-            test_chamada_automatica_usa_topo_atual_da_fila_no_disparo(browser, base_url)
-            test_chamada_automatica_fila_vazia_no_disparo_nao_chama_ninguem(browser, base_url)
-            test_dois_pedidos_simultaneos_nao_se_perdem(browser, base_url)
-            test_retentativa_automatica_apos_permission_denied_no_pedido(browser, base_url)
-            test_limite_de_creditos_bloqueia_sexto_pedido_com_fila_cheia(browser, base_url)
-            test_limite_de_creditos_libera_com_fila_curta(browser, base_url)
-            test_cancelamento_admin_libera_credito_imediatamente(browser, base_url)
-            test_dispositivo_bloqueado_nao_consegue_adicionar_pedido(browser, base_url)
-            test_indicador_creditos_nao_aparece_com_poucos_pedidos(browser, base_url)
-            test_indicador_creditos_aparece_no_limiar(browser, base_url)
-            test_indicador_creditos_minutos_ate_liberar(browser, base_url)
-            test_meus_pedidos_posicao_e_cancelamento(browser, base_url)
-            test_historico_paginado_no_cliente(browser, base_url)
-            test_resetar_noite_exige_digitar_palavra_de_confirmacao(browser, base_url)
-            test_aviso_iphone_aparece_so_no_iphone(browser, base_url)
-            test_aviso_de_conexao_perdida_existe(browser, base_url)
-            test_modo_escuro_alterna_e_persiste(browser, base_url)
-            test_toggle_anuncio_voz_liga_desliga_e_persiste(browser, base_url)
-            test_acao_proximo_com_anuncio_de_voz_ligado_nao_quebra(browser, base_url)
-            test_protecao_contra_xss(browser, base_url)
-            test_listeners_separados_por_pedaco(browser, base_url)
-            test_historico_completo_sob_demanda(browser, base_url)
-            test_validacao_de_formulario(browser, base_url)
-            test_link_colado_no_campo_musica_e_bloqueado(browser, base_url)
-            test_acessibilidade_basica(browser, base_url)
-            test_relatorios_da_noite(browser, base_url)
-            test_ranking_cantores_mostra_nome_de_apresentacao_nao_finalizada(browser, base_url)
-            test_horario_de_pico(browser, base_url)
-            test_catalogo_pagina_separada_lista_por_letra(browser, base_url)
-            test_catalogo_escolher_musica_preenche_index(browser, base_url)
-            test_voto_que_falha_avisa_a_pessoa(browser, base_url)
-            test_display_mostra_status_de_conexao_honesto(browser, base_url)
-            test_historico_permanente_limita_a_um_ano(browser, base_url)
-            test_contraste_de_cores_no_modo_escuro(browser, base_url)
-            test_campos_do_pedido_batem_com_regras_do_firebase(browser, base_url)
-            test_regras_de_ownership_fila_e_avaliacoes(browser, base_url)
+            # Descobre automaticamente todas as funções test_* definidas acima.
+            # Isso evita a lista manual ficar dessincronizada (havia 2 testes omitidos
+            # e 1 chamada para função que já não existia na versão auditada).
+            testes = [
+                (nome, func) for nome, func in globals().items()
+                if nome.startswith("test_") and callable(func)
+            ]
+            print(f"[DIAG] testes registrados: {len(testes)}")
+            for nome, func in testes:
+                try:
+                    func(browser, base_url)
+                except Exception:
+                    registrar(
+                        f"{nome} (exceção não tratada)",
+                        False,
+                        traceback.format_exc(),
+                    )
 
             browser.close()
 
