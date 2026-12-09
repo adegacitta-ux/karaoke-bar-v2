@@ -796,14 +796,14 @@ def test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url):
         }};
     """)
 
-    // Sem login, o gate do Firebase deve impedir qualquer transação.
+    # Sem login, o gate do Firebase deve impedir qualquer transação.
     page.evaluate("atualizarUI()")
     page.wait_for_timeout(50)
     ainda_na_fila_sem_login = page.evaluate(f"fila.some(p => p.id === {id_a})")
     pendentes_sem_login = page.evaluate("window.__ausentesExpiradosPendentes")
     transacoes_sem_login = page.evaluate("window.__transacoesTimeout")
 
-    // Com login de DJ, a transação do Firebase remove o pedido expirado.
+    # Com login de DJ, a transação do Firebase remove o pedido expirado.
     page.evaluate("""
         ADMIN_EMAIL = 'dj-teste@example.com';
         usuarioAtual = { isAnonymous: false, email: ADMIN_EMAIL };
