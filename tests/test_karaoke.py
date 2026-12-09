@@ -133,16 +133,12 @@ def aguardar_tailwind(page, timeout_ms=4000):
     return False
 
 
-def nova_pagina(browser, base_url, bar="citta", viewport=None):
-    context = browser.new_context(
-        viewport=viewport or {"width": 480, "height": 900},
-        permissions=["notifications"],
-        service_workers="block",
-    )
-    # A suíte testa a lógica local e NUNCA deve alcançar o Firebase de produção.
-    # Bloqueia os SDKs antes do primeiro carregamento e também os endpoints de
-    # banco/autenticação como defesa em profundidade. Testes que precisam validar
-    # o modo Firebase ativam useFirebase e injetam db mockado explicitamente.
+def novo_contexto_sem_firebase(browser, **opcoes):
+    """Cria contexto Playwright que nunca carrega o SDK nem acessa endpoints
+    Firebase reais. Deve ser usado também por testes que navegam entre páginas."""
+    opcoes.setdefault("service_workers", "block")
+    context = browser.new_context(**opcoes)
+    # Defesa em profundidade: SDKs, Realtime Database e Authentication.
     context.route(
         re.compile(r"^https://www\.gstatic\.com/firebasejs/.*"),
         lambda route: route.abort(),
@@ -150,6 +146,18 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     context.route(
         re.compile(r"^https://(?:[^/]+\.firebaseio\.com|[^/]+\.firebasedatabase\.app|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com)/"),
         lambda route: route.abort(),
+    )
+    return context
+
+
+def nova_pagina(browser, base_url, bar="citta", viewport=None):
+    # A suíte testa a lógica local e NUNCA deve alcançar o Firebase de produção.
+    # Testes que precisam validar o modo Firebase ativam useFirebase e injetam
+    # db mockado explicitamente.
+    context = novo_contexto_sem_firebase(
+        browser,
+        viewport=viewport or {"width": 480, "height": 900},
+        permissions=["notifications"],
     )
     page = context.new_page()
     erros = []
@@ -1697,7 +1705,8 @@ def test_aviso_iphone_aparece_so_no_iphone(browser, base_url):
     """O aviso sobre a limitação de notificação no iPhone só aparece pra quem
     está realmente usando Safari em iPhone/iPad — não deve poluir a tela de
     quem está em qualquer outro navegador/aparelho."""
-    context_iphone = browser.new_context(
+    context_iphone = novo_contexto_sem_firebase(
+        browser,
         viewport={"width": 390, "height": 844},
         user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15"
     )
@@ -2239,7 +2248,7 @@ def test_catalogo_pagina_separada_lista_por_letra(browser, base_url):
     """O catálogo agora é uma página separada (catalogo.html), em formato de
     lista alfabética tipo agenda telefônica — agrupada por letra, com um
     índice A-Z fixo no topo pra pular direto pra uma letra."""
-    context = browser.new_context(viewport={"width": 480, "height": 900})
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 480, "height": 900})
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
@@ -2275,7 +2284,7 @@ def test_catalogo_pagina_separada_lista_por_letra(browser, base_url):
 def test_catalogo_escolher_musica_preenche_index(browser, base_url):
     """Clicar numa música no catálogo leva de volta pra tela de pedidos já com
     o formulário preenchido (música + artista), via parâmetros na URL."""
-    context = browser.new_context(viewport={"width": 480, "height": 900})
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 480, "height": 900})
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
@@ -2349,17 +2358,9 @@ def test_voto_que_falha_avisa_a_pessoa(browser, base_url):
 def test_display_mostra_status_de_conexao_honesto(browser, base_url):
     """O status do telão usa #connection-status/#connection-label e deve
     refletir a conexão real; o teste simula os dois estados sem Firebase real."""
-    context = browser.new_context(
+    context = novo_contexto_sem_firebase(
+        browser,
         viewport={"width": 1280, "height": 800},
-        service_workers="block",
-    )
-    context.route(
-        re.compile(r"^https://www\.gstatic\.com/firebasejs/.*"),
-        lambda route: route.abort(),
-    )
-    context.route(
-        re.compile(r"^https://(?:[^/]+\.firebaseio\.com|[^/]+\.firebasedatabase\.app)/"),
-        lambda route: route.abort(),
     )
     page = context.new_page()
     erros = []
