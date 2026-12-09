@@ -622,6 +622,94 @@
             #admin .dj-queue-table { min-width:690px; }
         }
 
+
+        /* Pedido mobile acima da dobra — somente apresentação, sem alterar fluxo/lógica. */
+        .client-form-body { position: relative; }
+        .song-input-row { display: flex; align-items: stretch; gap: .5rem; }
+        .song-input-row input { flex: 1 1 auto; min-width: 0; }
+        #btn-abrir-youtube {
+          flex: 0 0 3rem; width: 3rem; min-width: 3rem;
+          min-height: 3rem; height: 3rem; margin: 0; padding: .35rem;
+        }
+        .client-how-it-works summary { list-style: none; color: #713c36; }
+        .client-how-it-works summary [lang="en"], .client-my-requests summary [lang="en"] { display: none; }
+        html:lang(en) .client-how-it-works summary [lang="pt-br"], html:lang(en) .client-my-requests summary [lang="pt-br"] { display: none; }
+        html:lang(en) .client-how-it-works summary [lang="en"], html:lang(en) .client-my-requests summary [lang="en"] { display: inline; }
+        .client-how-it-works summary::-webkit-details-marker { display: none; }
+        .modo-escuro .client-how-it-works { background: #1C1C1E; border-color: #4A3B25; color: #F2E7CE; }
+        .modo-escuro .client-how-it-works summary { color: #F2E7CE; }
+        .client-my-requests > summary { list-style: none; }
+        .client-my-requests > summary::-webkit-details-marker { display: none; }
+        @media (max-width: 640px) {
+          .citta-nav { margin-bottom: .2rem !important; }
+          .citta-nav .citta-shell.nav-shell {
+            display: flex !important; flex-wrap: wrap !important; justify-content: center !important;
+            gap: .25rem !important; padding: .4rem .65rem !important; min-height: 0 !important;
+          }
+          .citta-nav .nav-brand {
+            flex: 1 0 100% !important; width: 100% !important; margin: 0 !important;
+            text-align: center !important; white-space: nowrap !important; font-size: 1rem !important; line-height: 1.15 !important;
+          }
+          .citta-nav .nav-controls {
+            display: flex !important; flex: 1 0 100% !important; width: 100% !important;
+            justify-content: center !important; flex-wrap: nowrap !important; gap: .25rem !important;
+          }
+          .citta-nav .nav-tab { padding: .4rem .55rem !important; font-size: .75rem !important; line-height: 1.15 !important; white-space: nowrap !important; }
+          .citta-nav .toggle-tema-btn { padding: .35rem .45rem !important; font-size: .8rem !important; line-height: 1.15 !important; }
+          .citta-nav .toggle-tema-btn i { font-size: .9rem !important; }
+          main.citta-shell { padding-top: 0 !important; }
+          #cliente .client-layout { margin-top: 0 !important; }
+          #cliente .client-primary { gap: .35rem !important; }
+          .client-form-header { padding: .4rem .75rem !important; }
+          .client-form-header h2 { font-size: 1.1rem !important; line-height: 1.2 !important; }
+          .client-form-body { padding: .65rem !important; }
+          .client-wait-info {
+            min-height: 34px !important; padding: .3rem .55rem !important; margin: 0 0 .35rem !important;
+            padding-right: 9.5rem !important; white-space: nowrap !important; flex-wrap: nowrap !important;
+          }
+          #aviso-regras-musicas { margin: 0 !important; }
+          #aviso-regras-musicas > summary {
+            position: absolute !important; top: .72rem !important; right: .65rem !important;
+            padding: .38rem .1rem !important; font-size: .68rem !important; line-height: 1.2 !important;
+            white-space: nowrap !important; color: #713c36 !important;
+          }
+          .modo-escuro #aviso-regras-musicas > summary { color: #F2E7CE !important; }
+          #form-pedido { display: flex !important; flex-direction: column !important; gap: .35rem !important; }
+          #form-pedido > div { margin: 0 !important; }
+          #form-pedido label { font-size: .8rem !important; line-height: 1.15 !important; margin-bottom: .1rem !important; }
+          #form-pedido input[type="text"] {
+            min-height: 3rem !important; height: 3rem !important; padding: .35rem .65rem !important;
+            font-size: 1rem !important; line-height: 1.2 !important;
+          }
+          .participation-options { margin-bottom: .2rem !important; gap: .35rem !important; }
+          .participation-options label { min-height: 3.5rem !important; padding: .25rem !important; gap: .1rem !important; }
+          .participation-options label i { font-size: 1.25rem !important; }
+          .participation-options label span { font-size: .8rem !important; line-height: 1.1 !important; }
+          .client-notification-toggle {
+            min-height: 36px !important; height: 36px !important; box-sizing: border-box !important;
+            padding: .25rem .55rem !important; margin: .3rem 0 .4rem !important;
+            gap: .4rem !important; flex-wrap: nowrap !important; white-space: nowrap !important;
+          }
+          .client-notification-toggle > span { font-size: .75rem !important; line-height: 1.1 !important; }
+          .client-notification-toggle input { width: 18px !important; height: 18px !important; flex: 0 0 18px !important; }
+          .song-input-row { display: flex; align-items: stretch; gap: .4rem; }
+          .song-input-row input { flex: 1 1 auto; min-width: 0; }
+          #btn-abrir-youtube {
+            flex: 0 0 3rem !important; width: 3rem !important; min-width: 3rem !important;
+            min-height: 3rem !important; height: 3rem !important; margin: 0 !important; padding: .35rem !important;
+          }
+          #form-pedido > div:nth-of-type(3) p.text-xs.text-gray-400 { display: none !important; }
+          #form-pedido button[type="submit"] {
+            min-height: 3.25rem !important; height: 3.25rem !important; padding: .5rem !important; margin: .15rem 0 0 !important;
+          }
+          #aviso-iphone, #notif-status { display: none !important; }
+          .client-how-it-works { margin-top: .5rem; }
+          .client-how-it-works > div { padding: .65rem .75rem; }
+          .client-my-requests { margin: 0 0 .45rem !important; }
+          .client-my-requests > summary { padding: .45rem .7rem !important; font-size: .8rem !important; }
+          .client-my-requests[open] > div { padding: 0 .65rem .65rem !important; }
+        }
+
 </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -670,16 +758,16 @@
             <div class="client-layout"><div class="client-primary space-y-6">
 
                 <!-- SEUS PEDIDOS — só aparece se este dispositivo tiver pedido(s) na fila -->
-                <div id="secao-meus-pedidos" class="hidden bg-white rounded-2xl shadow-xl overflow-hidden border-2 border-indigo-300">
-                    <div class="p-4">
-                        <h2 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
-                            <i class="fas fa-user-circle text-indigo-500" aria-hidden="true"></i> <span data-i18n="seus_pedidos_titulo">Seus Pedidos</span>
-                        </h2>
+                <details id="secao-meus-pedidos" class="hidden bg-white rounded-2xl shadow-xl border border-indigo-200 client-my-requests">
+                    <summary class="px-3 py-2 text-sm font-semibold text-gray-800 cursor-pointer">
+                        <i class="fas fa-user-circle text-indigo-500 mr-1" aria-hidden="true"></i><span data-i18n="seus_pedidos_titulo">Seus pedidos</span><span class="ml-1 text-indigo-600"><span lang="pt-br">• ver</span><span lang="en">• view</span></span>
+                    </summary>
+                    <div class="px-3 pb-3">
                         <ul id="lista-meus-pedidos" class="space-y-2">
                             <!-- Inserido via JS -->
                         </ul>
                     </div>
-                </div>
+                </details>
 
                 <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
@@ -687,19 +775,16 @@
                         <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">Quem cantou menos vai primeiro — esperando há mais de 75 minutos, você tem prioridade.</p>
                     </div>
 
-                    <div class="p-6">
+                    <div class="p-6 client-form-body">
                         <!-- Alerta de Fila Encerrada -->
                         <div id="msg-encerrado" class="hidden mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 font-semibold text-center">
                             <i class="fas fa-clock mr-2" aria-hidden="true"></i> <span data-i18n="fila_encerrada_msg">Fila encerrada para esta noite. Já atingimos o limite de músicas que conseguimos tocar até as 23h! Obrigado.</span>
                         </div>
 
                         <!-- Info de Tempo -->
-                        <div class="mb-3 flex justify-between items-center bg-indigo-50 p-2.5 rounded-lg text-indigo-800 text-xs font-medium client-wait-info">
-                            <span><i class="fas fa-hourglass-half mr-2" aria-hidden="true"></i><span data-i18n="espera_estimada_label">Espera estimada:</span></span>
-                            <span id="cliente-tempo-espera">0 min</span>
+                        <div class="mb-3 flex items-center bg-indigo-50 rounded-lg text-indigo-800 text-xs font-semibold client-wait-info">
+                            <span><i class="fas fa-hourglass-half mr-1" aria-hidden="true"></i><span class="sr-only" data-i18n="espera_estimada_label">Espera estimada:</span>~<span id="cliente-tempo-espera">0 min</span></span>
                         </div>
-                        <p class="mb-3 px-1 text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
-                        <p class="mb-4 px-1 text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
 
                         <!-- Toggle de Notificação -->
                         <label class="mb-3 flex items-center justify-between bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg text-xs cursor-pointer select-none client-notification-toggle">
@@ -711,12 +796,7 @@
                         </p>
                         <p id="notif-status" class="hidden -mt-4 mb-6 text-xs text-gray-500"></p>
 
-                        <details id="aviso-regras-musicas" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-950">
-  <summary class="px-3 py-2 text-xs font-semibold cursor-pointer text-center">Regras para escolher sua música</summary>
-  <p class="px-3 pb-3 text-xs leading-relaxed text-center">Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.</p>
-</details>
-
-<form id="form-pedido" class="space-y-4" novalidate>
+                        <form id="form-pedido" class="space-y-4" novalidate>
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-2">Quem vai cantar?</label>
                                 <div class="grid grid-cols-2 gap-2 mb-3 participation-options">
@@ -753,11 +833,13 @@
 
                             <div>
                                 <label for="input-musica" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="label_musica">Nome da Música</label>
-                                <input type="text" id="input-musica" required maxlength="100" placeholder="Ex.: Evidências" aria-describedby="erro-musica" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                                <div class="song-input-row">
+                                    <input type="text" id="input-musica" required maxlength="100" placeholder="Ex.: Evidências" aria-describedby="erro-musica" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                                    <button type="button" id="btn-abrir-youtube" onclick="abrirModalYoutube()" aria-label="Buscar o karaokê dessa música no YouTube" data-i18n-aria-label="aria_buscar_youtube" class="flex items-center justify-center text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
+                                        <i class="fab fa-youtube text-xl" aria-hidden="true"></i><span class="sr-only">YouTube</span>
+                                    </button>
+                                </div>
                                 <p id="erro-musica" class="hidden text-xs text-red-600 mt-1" role="alert"></p>
-                                <button type="button" id="btn-abrir-youtube" onclick="abrirModalYoutube()" aria-label="Buscar o karaokê dessa música no YouTube" data-i18n-aria-label="aria_buscar_youtube" class="mt-2 flex items-center gap-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg px-3 py-2 hover:bg-red-50 transition-colors">
-                                    <i class="fab fa-youtube text-lg" aria-hidden="true"></i> YouTube
-                                </button>
                                 <p class="text-xs text-gray-400 mt-1"><i class="fas fa-lightbulb mr-1" aria-hidden="true"></i><span data-i18n="dica_busca_youtube">Busque o karaokê da música no YouTube</span></p>
                             </div>
                             <div>
@@ -778,11 +860,20 @@
                             <p class="mt-1">Sua música foi adicionada à fila. Não precisa enviar novamente.</p>
                         </div>
 
-                        <div class="mt-6 text-center space-x-4">
+                        <div class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-center">
                             <a href="#" onclick="window.location.href='catalogo.html?bar=' + encodeURIComponent(BAR_ID); return false;" class="text-sm text-indigo-600 hover:underline" data-i18n="link_catalogo">Não sabe o que cantar? Ver catálogo ↓</a>
                             <a href="#secao-proximos" class="text-sm text-indigo-600 hover:underline" data-i18n="link_proximos">Ver a ordem e próximos cantores ↓</a>
                             <a href="#secao-ja-cantadas" class="text-sm text-indigo-600 hover:underline" data-i18n="link_ja_cantou">Ver quem já cantou ↓</a>
                         </div>
+
+                        <details id="aviso-regras-musicas" class="rounded-lg border border-amber-200 bg-amber-50 text-amber-950 client-how-it-works">
+                            <summary class="px-3 py-2 text-xs font-semibold cursor-pointer text-right"><span lang="pt-br">Como funciona • ler mais</span><span lang="en">How it works • read more</span></summary>
+                            <div class="px-3 pb-3 space-y-2">
+                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa: pode variar conforme o ritmo da noite e a duração das músicas.</p>
+                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">Fique por perto: a equipe chama pelo salão. Se você ficar ausente por mais de 60 minutos, o DJ poderá remover seu pedido da fila.</p>
+                                <p class="text-xs leading-relaxed text-center">Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.</p>
+                            </div>
+                        </details>
                     </div>
                 </div>
 
