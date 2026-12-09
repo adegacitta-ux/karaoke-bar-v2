@@ -5055,8 +5055,9 @@
 
         function atualizarUI() {
             // Ausente esquecido por tempo demais: trata como abandono e remove da
-            // fila antes de mais nada (ver verificarTimeoutAusentes) — só o DJ
-            // autenticado grava isso.
+            // fila antes de mais nada (ver verificarTimeoutAusentes).
+            // No Firebase, só o DJ autenticado grava a remoção; no modo local,
+            // a expiração acontece na cópia local e não exige login.
             verificarTimeoutAusentes();
 
             // Reordena a cada atualização de tela para refletir pedidos, apresentações
