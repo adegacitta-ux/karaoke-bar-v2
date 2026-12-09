@@ -1802,6 +1802,7 @@
                             console.error('❌ Erro na autenticação anônima:', error);
                         });
                     }
+                    if (typeof sincronizarDispositivosBloqueados === 'function') sincronizarDispositivosBloqueados();
 
                     restaurarAbaAdminSeNecessario();
                     executarLimpezaHistoricoSeAdmin();
@@ -2911,6 +2912,7 @@
         // normalmente pra quem for usar o computador/celular como cliente depois)
         function sairDoAdmin() {
             firebase.auth().signOut().then(() => {
+                if (typeof pararListenerAdminDispositivosBloqueados === 'function') pararListenerAdminDispositivosBloqueados();
                 firebase.auth().signInAnonymously().catch((error) => {
                     console.error('❌ Erro ao criar sessão anônima após sair do admin:', error);
                 });
@@ -2918,6 +2920,28 @@
             }).catch((error) => {
                 console.error('❌ Erro ao sair do modo admin:', error);
             });
+        }
+
+        // Clientes só consultam seu próprio status de bloqueio; a lista completa
+        // fica disponível exclusivamente para o DJ autenticado.
+        let listenerAdminDispositivosBloqueadosAtivo = false;
+        function pararListenerAdminDispositivosBloqueados() {
+            if (!db || !listenerAdminDispositivosBloqueadosAtivo) return;
+            db.ref(caminhoBar('dispositivosBloqueados')).off('value');
+            listenerAdminDispositivosBloqueadosAtivo = false;
+        }
+        function sincronizarDispositivosBloqueados() {
+            if (!useFirebase || !db) return;
+            if (isAdminAuthenticated()) {
+                if (listenerAdminDispositivosBloqueadosAtivo) return;
+                listenerAdminDispositivosBloqueadosAtivo = true;
+                db.ref(caminhoBar('dispositivosBloqueados')).on('value', (snapshot) => {
+                    dispositivosBloqueados = snapshot.val() || {};
+                    atualizarUI();
+                }, (error) => tratarErroDeSincronizacao(error));
+            } else {
+                pararListenerAdminDispositivosBloqueados();
+            }
         }
 
         // --- Sincronizar com Firebase ---
@@ -2981,11 +3005,14 @@
                 contagemCantores = snapshot.val() || {};
             }, (error) => tratarErroDeSincronizacao(error));
 
-            db.ref(caminhoBar('dispositivosBloqueados')).on('value', (snapshot) => {
-                if (syncInProgress) return;
-                dispositivosBloqueados = snapshot.val() || {};
+            // O cliente consulta apenas sua própria chave.
+            db.ref(caminhoBar(`dispositivosBloqueados/${DEVICE_ID}`)).on('value', (snapshot) => {
+                if (syncInProgress || isAdminAuthenticated()) return;
+                if (snapshot.val() === true) dispositivosBloqueados[DEVICE_ID] = true;
+                else delete dispositivosBloqueados[DEVICE_ID];
                 atualizarUI();
             }, (error) => tratarErroDeSincronizacao(error));
+            sincronizarDispositivosBloqueados();
 
             // Nota: historico é salvo com o mais recente PRIMEIRO (acaoFinalizarApresentacao
             // usa unshift), então os itens mais recentes ficam nos índices MAIS BAIXOS do
@@ -3099,7 +3126,7 @@
             syncInProgress = true;
             try {
                 const dados = {
-                    fila: fila,
+                    fila: arrayFilaParaMapa(fila),
                     contagem: contagemCantores,
                     manualFechada: filaManualFechada,
                     apresentacaoAtual: apresentacaoAtual,
@@ -3118,14 +3145,21 @@
                 if (historicoCompletoCarregado) {
                     dados.historico = historico;
                 }
-                db.ref(caminhoBar()).update(dados, (error) => {
+                // Atualização multi-caminho atômica: cada recurso é autorizado
+                // pelas próprias regras, sem liberar escrita no nó "karaoke".
+                const atualizacoes = {};
+                Object.keys(dados).forEach(chave => {
+                    atualizacoes[caminhoBar(chave)] = dados[chave];
+                });
+                if (historicoCompletoCarregado) atualizacoes[caminhoBar('historico')] = historico;
+                db.ref().update(atualizacoes, (error) => {
                     syncInProgress = false;
                     if (error) {
                         console.error('❌ Erro ao salvar no Firebase:', error);
                         salvarNoLocalStorage();
                         avisarFalhaAoSalvar(error);
                     } else {
-                        console.log('✅ Dados salvos no Firebase');
+                        console.log('✅ Dados salvos no Firebase (atualização multi-caminho)');
                     }
                 });
             } catch (error) {
@@ -4495,10 +4529,13 @@
                 // fila/contagem/apresentacaoAtual, a causa do desalinhamento de
                 // vezesCantadas). historicoPermanente (linha acima) não tem esse
                 // problema porque já usa push().
-                const dados = { apresentacaoAtual: null };
-                if (historicoCompletoCarregado) dados.historico = historico;
-                db.ref(caminhoBar()).update(dados, (error) => {
-                    if (error) { console.error('❌ Erro ao finalizar apresentação:', error); avisarFalhaAoSalvar(error); }
+                const atualizacoes = { [caminhoBar('apresentacaoAtual')]: null };
+                if (historicoCompletoCarregado) atualizacoes[caminhoBar('historico')] = historico;
+                db.ref().update(atualizacoes, (error) => {
+                    if (error) {
+                        console.error('❌ Erro ao finalizar apresentação:', error);
+                        avisarFalhaAoSalvar(error);
+                    }
                 });
             } else {
                 salvarNoLocalStorage();
