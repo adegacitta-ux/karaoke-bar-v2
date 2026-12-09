@@ -2164,8 +2164,13 @@
             return `nome:${obterChaveNome(nome, mesa)}`;
         }
 
+        // Anti-sequência identifica a pessoa, não o grupo nome+mesa usado
+        // para somar apresentações. UID tem precedência quando existe; no modo
+        // local/legado, obterChaveIdentidade usa deviceId e depois o id do pedido.
+        // Assim, duas pessoas autenticadas com o mesmo nome não são confundidas,
+        // e a mesma pessoa autenticada continua reconhecida entre dispositivos.
         function obterChaveAntiSequencia(pedido) {
-            return obterChaveContagemCantor(pedido);
+            return obterChaveIdentidade(pedido);
         }
 
         // Identidade do cliente nesta sessão: no Firebase a contagem é indexada
