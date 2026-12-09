@@ -144,11 +144,11 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     # banco/autenticação como defesa em profundidade. Testes que precisam validar
     # o modo Firebase ativam useFirebase e injetam db mockado explicitamente.
     context.route(
-        re.compile(r"^https://www\\.gstatic\\.com/firebasejs/.*"),
+        re.compile(r"^https://www\.gstatic\.com/firebasejs/.*"),
         lambda route: route.abort(),
     )
     context.route(
-        re.compile(r"^https://(?:[^/]+\\.firebaseio\\.com|[^/]+\\.firebasedatabase\\.app|identitytoolkit\\.googleapis\\.com|securetoken\\.googleapis\\.com)/"),
+        re.compile(r"^https://(?:[^/]+\.firebaseio\.com|[^/]+\.firebasedatabase\.app|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com)/"),
         lambda route: route.abort(),
     )
     page = context.new_page()
