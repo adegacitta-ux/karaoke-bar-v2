@@ -511,6 +511,7 @@
         html, body { max-width: 100%; overflow-x: hidden; }
         body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
         #firebase-status:not(.hidden) { display: flex; }
+        #firebase-status.hidden { display: none; }
         .citta-shell { width: 100%; min-width: 0; padding-bottom: clamp(2rem, 5vw, 3.5rem); }
         .client-layout, .client-primary, .live-aside, #admin { min-width: 0; }
         .live-name, .live-song, .song-ranking li { overflow-wrap: anywhere; }
@@ -518,7 +519,7 @@
         .client-wait-info { gap: .75rem; flex-wrap: wrap; line-height: 1.45; }
         .client-wait-info > span:last-child { font-size: 1rem; font-weight: 800; }
         .admin-queue-actions { min-width: 250px; white-space: nowrap; }
-        .admin-queue-actions button { min-width: 44px; min-height: 44px; padding: .65rem; margin: 2px; touch-action: manipulation; }
+        .admin-queue-actions button, #admin .dj-queue-table td button { min-width: 44px; min-height: 44px; padding: .65rem; margin: 2px; touch-action: manipulation; }
         .admin-queue-actions button[title="Remover"] { border: 1px solid rgba(220,38,38,.22); background: rgba(220,38,38,.06); }
         #admin .overflow-x-auto { max-width: 100%; -webkit-overflow-scrolling: touch; }
         #admin table { min-width: 760px; }
