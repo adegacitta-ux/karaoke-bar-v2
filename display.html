@@ -134,7 +134,12 @@
       ).filter(Boolean).sort();
       const nome=partes.join('+');
       const mesa=normalizarMesa(pedido?.mesa).toLowerCase();
-      return nome ? 'nome:' + (mesa ? nome+'@mesa'+mesa : nome) : 'id:' + pedido?.id;
+      if(!nome){
+        if(pedido?.criadoPor)return 'uid:'+pedido.criadoPor;
+        if(pedido?.deviceId)return 'device:'+pedido.deviceId;
+        return 'legado:'+pedido?.id;
+      }
+      return 'nome:' + (mesa ? nome+'@mesa'+mesa : nome);
     }
     function formatarNomeExibicao(valor){
       const particulas=new Set(['da','das','de','do','dos','e']);
