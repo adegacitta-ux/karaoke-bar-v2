@@ -138,7 +138,7 @@
     }
     function ordenarFilaDoTelão(fila, ultimoCantor){
       const agora=Date.now();
-      const atrasado=p=>(agora-(p.timestampFila||p.timestamp||agora))>=75*60000;
+      const atrasado=p=>(agora-(p.timestampFila||p.timestamp||0))>=75*60000;
       const ativos=fila.filter(p=>p && !p.ausenteDesde);
       // Mesma hierarquia do DJ: menos vezes cantadas, depois prioridade de 75 min
       // dentro da mesma contagem e, por fim, ordem de chegada.
