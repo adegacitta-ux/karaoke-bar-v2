@@ -635,10 +635,14 @@ def test_suspeita_fila_curta_conta_ausentes_como_gente_esperando(browser, base_u
     preencher_pedido(page, "MesmoDispositivo", "MusicaQueDeveriaSerLiberadaSeAusentesNaoContassem")
     total_depois = page.evaluate("fila.filter(p => p.deviceId === DEVICE_ID).length")
 
-    # ok=False confirma o fix: com TODOS os "outros" pedidos ausentes, o
-    # sistema libera o pedido extra do device A em vez de bloquear.
-    ok = total_antes == limite and total_depois == limite and bloqueou["sim"] and not erros
-    registrar("[SUSPEITA CONFIRMADA?] Bypass de fila curta conta pedidos ausentes como gente esperando", ok,
+    # Com todos os pedidos de OUTROS devices ausentes, a fila ativa está curta:
+    # o bypass deve liberar o pedido extra mesmo após o teto normal de créditos.
+    # A expectativa anterior contradizia este comentário e a regra documentada.
+    ok = (total_antes == limite
+          and total_depois == limite + 1
+          and not bloqueou["sim"]
+          and not erros)
+    registrar("Pedidos ausentes não contam no bypass de fila curta (pedido extra é liberado)", ok,
                f"limite={limite}, limiar_fila_curta={limiar_fila_curta}, "
                f"antes={total_antes}, depois={total_depois}, bloqueou={bloqueou['sim']}")
     context.close()
@@ -2303,38 +2307,45 @@ def test_voto_que_falha_avisa_a_pessoa(browser, base_url):
 
 
 def test_display_mostra_status_de_conexao_honesto(browser, base_url):
-    """O indicador '🔥 Conectado ao Firebase' do telão não pode ficar fixo —
-    precisa realmente refletir se a conexão caiu, senão a equipe do bar não
-    tem como saber que a tela parou de atualizar."""
-    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    """O status do telão usa #connection-status/#connection-label e deve
+    refletir a conexão real; o teste simula os dois estados sem Firebase real."""
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800},
+        service_workers="block",
+    )
+    context.route(
+        re.compile(r"^https://www\\.gstatic\\.com/firebasejs/.*"),
+        lambda route: route.abort(),
+    )
+    context.route(
+        re.compile(r"^https://(?:[^/]+\\.firebaseio\\.com|[^/]+\\.firebasedatabase\\.app)/"),
+        lambda route: route.abort(),
+    )
     page = context.new_page()
     erros = []
     page.on("pageerror", lambda exc: erros.append(str(exc)))
     page.goto(f"{base_url}/display.html?bar=citta")
-    aguardar_tailwind(page)
     page.wait_for_timeout(300)
 
-    page.evaluate("atualizarStatusFirebaseDisplay(false)")
-    page.wait_for_timeout(100)
-    texto_desconectado = page.evaluate("document.getElementById('status-text').innerText")
-    fundo_vermelho = page.evaluate("document.getElementById('firebase-status').style.background")
+    page.evaluate("setConnection(false)")
+    texto_desconectado = page.evaluate("document.getElementById('connection-label').innerText")
+    offline = page.evaluate("document.getElementById('connection-status').classList.contains('offline')")
 
-    page.evaluate("atualizarStatusFirebaseDisplay(true)")
-    page.wait_for_timeout(100)
-    texto_reconectado = page.evaluate("document.getElementById('status-text').innerText")
+    page.evaluate("setConnection(true)")
+    texto_reconectado = page.evaluate("document.getElementById('connection-label').innerText")
+    online = page.evaluate("!document.getElementById('connection-status').classList.contains('offline')")
 
-    ok = ("Sem conexão" in texto_desconectado and "220, 38, 38" in fundo_vermelho
-          and "Conectado" in texto_reconectado and not erros)
+    ok = ("Sem conexão" in texto_desconectado and offline
+          and "Conectado" in texto_reconectado and online and not erros)
     registrar("Telão mostra status de conexão honesto (não fica fixo em 'Conectado')", ok,
-               f"texto_desconectado='{texto_desconectado}', fundo='{fundo_vermelho}', "
-               f"texto_reconectado='{texto_reconectado}'")
+               f"texto_desconectado='{texto_desconectado}', offline={offline}, "
+               f"texto_reconectado='{texto_reconectado}', online={online}")
     context.close()
 
 
-def test_historico_permanente_limita_a_um_ano(browser, base_url):
-    """O 'Histórico Permanente' só considera os últimos 12 meses (registros mais
-    antigos ficam de fora das estatísticas) e limpa sozinho, no banco, qualquer
-    registro que já passou dessa janela — evita crescer pra sempre."""
+def test_historico_permanente_limita_a_90_dias(browser, base_url):
+    """O Histórico Permanente mostra e mantém somente os últimos 90 dias,
+    conforme NOVENTA_DIAS_EM_MS e o texto do botão de estatísticas."""
     context, page, erros = nova_pagina(browser, base_url)
 
     page.evaluate("""
@@ -2389,9 +2400,12 @@ def test_historico_permanente_limita_a_um_ano(browser, base_url):
     total_musicas = page.evaluate("document.getElementById('perm-total-musicas').innerText")
     removidos = page.evaluate("window.__removidos")
 
-    ok = (total_musicas == "2" and set(removidos) == {"antigo1", "antigo2"} and not erros)
-    registrar("Histórico permanente limita a 1 ano e limpa registros antigos sozinho", ok,
-               f"total_musicas_exibido={total_musicas} (esperado 2), removidos={removidos} (esperado antigo1+antigo2)")
+    ok = (total_musicas == "1"
+          and set(removidos) == {"recente2", "antigo1", "antigo2"}
+          and not erros)
+    registrar("Histórico permanente limita a 90 dias e limpa registros mais antigos", ok,
+               f"total_musicas_exibido={total_musicas} (esperado 1), "
+               f"removidos={removidos} (esperado recente2+antigo1+antigo2)")
     context.close()
 
 
