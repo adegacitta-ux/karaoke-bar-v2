@@ -2167,7 +2167,7 @@
 
         // Chave (obterChaveIdentidade) de quem começou ou terminou a apresentação
         // mais recentemente — atualizada em acaoProximo() e
-        // acaoFinalizarApresentacao(). Usada por desfazerSequenciasConsecutivas()
+        // acaoFinalizarApresentacao(). Usada por evitarRepeticaoDoUltimoCantor()
         // pra nunca deixar essa mesma pessoa aparecer de novo no topo da fila logo
         // em seguida (ver comentário lá). Precisa ser uma variável global, e não um
         // parâmetro passado só nas duas chamadas de ordenarFila() daquelas duas
@@ -4516,12 +4516,13 @@
             document.getElementById('input-nome').focus();
         }
 
-        // Diferença máxima de vezesCantadas que a passada anti-sequência (ver
-        // desfazerSequenciasConsecutivas) aceita pra trazer o pedido de outra pessoa
-        // pra frente. Mantido pequeno: só desfaz a sequência quando as prioridades já
-        // estavam bem próximas, nunca furando a fila de alguém com prioridade bem pior
-        // só pra evitar dois pedidos seguidos da mesma pessoa.
-        // A proteção anti-sequência pode adiar o pedido repetido uma posição para intercalar outro cantor.
+        // Anti-sequência: não há mais "prioridade numérica" (nem o antigo caso de
+        // borda com -Infinity, que fazia o limiar de troca ser sempre ultrapassado
+        // e desligava a proteção). A separação de pedidos da mesma pessoa é feita
+        // por intercalarPedidosPorPessoa() dentro de cada grupo,
+        // intercalarAtrasadosENormais() ao juntar os grupos e
+        // evitarRepeticaoDoUltimoCantor() no topo. Ver
+        // test_anti_sequencia_continua_ativa_com_pedidos_atrasados.
 
         // Teto de espera de 75 minutos. Divide os pedidos ativos em dois grupos:
         // "atrasados" (esperando há 75 min ou mais) e "normais" (o restante).
@@ -4873,7 +4874,7 @@
 
             // Marca quem acabou de começar a cantar agora, pra ordenarFila()
             // não deixar a "próxima" da fila ser a mesma pessoa (ver
-            // ultimoCantorKey e desfazerSequenciasConsecutivas).
+            // ultimoCantorKey e evitarRepeticaoDoUltimoCantor).
             ultimoCantorKey = obterChaveAntiSequencia(pedido);
             ordenarFila();
             salvarNoLocalStorage();
@@ -5098,7 +5099,7 @@
             // mais pra usar a variável global pra saber quem acabou de sair do
             // palco. Atualiza ultimoCantorKey pra ordenarFila() (chamada logo
             // abaixo por atualizarUI(), e de novo mais adiante) não deixar a fila
-            // mostrar essa mesma pessoa como próxima (ver desfazerSequenciasConsecutivas).
+            // mostrar essa mesma pessoa como próxima (ver evitarRepeticaoDoUltimoCantor).
             ultimoCantorKey = obterChaveAntiSequencia(pedido);
             apresentacaoAtual = null;
             atualizarUI();
