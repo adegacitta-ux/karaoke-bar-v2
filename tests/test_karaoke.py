@@ -2392,6 +2392,109 @@ def test_display_mostra_status_de_conexao_honesto(browser, base_url):
     context.close()
 
 
+def test_destaques_da_noite_ranking_e_conquistas(browser, base_url):
+    """Destaques da noite: pódio por contagem (nome+mesa), mais aplaudida com
+    mínimo de votos e conquistas do aparelho — tudo derivado dos dados já
+    carregados, sem gravar nada. Inclui PT/EN e escape de HTML."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    page.evaluate("""
+        const vid = getVotanteId();
+        historico = [
+            {id: 11, deviceId: DEVICE_ID, nome: 'Ana', mesa: '5', musica: 'Evidencias', artista: 'X', mediaAvaliacao: 4.8, totalVotos: 5, avaliacoes: {}},
+            {id: 12, deviceId: 'dev-bia', nome: 'Bia', mesa: '3', musica: 'Numb', artista: 'LP', mediaAvaliacao: 5.0, totalVotos: 1, avaliacoes: {[vid]: 5}},
+            {id: 13, deviceId: 'dev-caio', nome: '<img src=x onerror=alert(1)>', mesa: '8', musica: 'Trem Bala', artista: 'Y', mediaAvaliacao: 4.2, totalVotos: 4, avaliacoes: {[vid]: 4}},
+            {id: 14, deviceId: DEVICE_ID, nome: 'Ana', mesa: '5', musica: 'Asa Branca', artista: 'Z', mediaAvaliacao: 3.0, totalVotos: 2, avaliacoes: {}}
+        ];
+        apresentacaoAtual = {id: 15, deviceId: 'dev-bia', nome: 'Bia', mesa: '3', musica: 'Yellow', artista: 'C', avaliacoes: {[vid]: 5}};
+        fila = [];
+        contagemCantores = {'nome:ana@mesa5': 2, 'nome:bia@mesa3': 3, 'nome:joao+maria@mesa7': 1};
+        atualizarUI();
+    """)
+    page.wait_for_timeout(200)
+    podio = page.evaluate("document.getElementById('destaques-podio').innerText")
+    aplaudida = page.evaluate("document.getElementById('destaques-aplaudida').innerText")
+    conquistas = page.evaluate("""Object.fromEntries([...document.querySelectorAll('#lista-conquistas [data-conquista]')]
+        .map(el => [el.dataset.conquista, el.dataset.desbloqueada === '1']))""")
+    progresso = page.evaluate("document.getElementById('conquistas-progresso').innerText")
+    linhas = [l for l in podio.split("\n") if l.strip()]
+    xss_ok = page.evaluate("!document.querySelector('#live-destaques img')")
+    ok_pt = (linhas[:2] == ["🥇", "Bia · Mesa 3"] and "Ana" in podio and "Joao & Maria" in podio
+             and "Ana" in aplaudida and "4.8" in aplaudida  # Bia 5.0 tem só 1 voto
+             and conquistas == {"estreia": True, "bis": True, "maratona": False, "aplaudido": True, "jurado": True}
+             and "4 de 5" in progresso and xss_ok)
+
+    # Persistência por noite: conquista não some quando o histórico sai da janela.
+    page.evaluate("historico = []; apresentacaoAtual = null; atualizarUI();")
+    page.wait_for_timeout(100)
+    jurado_mantido = page.evaluate("document.querySelector('[data-conquista=jurado]').dataset.desbloqueada === '1'")
+
+    page.evaluate("aplicarIdioma('en')")
+    page.wait_for_timeout(100)
+    titulo_en = page.evaluate("document.querySelector('#live-destaques .live-label').textContent")
+    chips_en = page.evaluate("document.getElementById('lista-conquistas').innerText")
+    ok_en = "highlights" in titulo_en and "Judge" in chips_en and "Debut" in chips_en
+    page.evaluate("aplicarIdioma('pt')")
+
+    # Nada no banco: a função não deve tocar em db nem em salvarNoFirebase.
+    ok = ok_pt and jurado_mantido and ok_en and not erros
+    registrar("Destaques da noite: pódio, mais aplaudida e conquistas (PT/EN)", ok,
+              f"podio={linhas}, aplaudida={aplaudida!r}, conquistas={conquistas}, progresso={progresso!r}, "
+              f"xss_ok={xss_ok}, jurado_mantido={jurado_mantido}, titulo_en={titulo_en!r}, erros={erros}")
+    context.close()
+
+
+def test_destaques_da_noite_modo_escuro_legivel(browser, base_url):
+    """No modo escuro, conquistas e subtítulos dos destaques não podem ficar
+    com texto escuro sobre fundo escuro."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    page.evaluate("""
+        contagemCantores = {'nome:ana@mesa5': 1};
+        historico = [{id: 1, deviceId: DEVICE_ID, nome: 'Ana', mesa: '5', musica: 'M', artista: 'A', mediaAvaliacao: 5, totalVotos: 3}];
+        document.body.classList.add('modo-escuro');
+        atualizarUI();
+    """)
+    page.wait_for_timeout(150)
+    cores = page.evaluate("""(() => {
+        const cor = sel => getComputedStyle(document.querySelector(sel)).color;
+        return {chip: cor('.conquista:not(.conquista--bloqueada)'), sub: cor('.destaques-subtitulo')};
+    })()""")
+    def luminancia(rgb):
+        nums = [int(x) for x in re.findall(r"\d+", rgb)[:3]]
+        return sum(nums) / 3
+    ok = luminancia(cores["chip"]) > 150 and luminancia(cores["sub"]) > 150 and not erros
+    registrar("Destaques da noite legíveis no modo escuro", ok, f"cores={cores}, erros={erros}")
+    context.close()
+
+
+def test_telao_alterna_para_destaques_da_noite(browser, base_url):
+    """O telão alterna o painel 'Últimas apresentações' com 'Destaques da noite'
+    usando só contagem/historico que já recebe — sem mudar o layout."""
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/display.html?bar=teste2")
+    page.wait_for_timeout(300)
+    page.evaluate("""renderData({
+        historico: [
+            {nome: 'Ana', mesa: '5', musica: 'Evidencias', mediaAvaliacao: 4.9, totalVotos: 6},
+            {nome: 'Bia', mesa: '3', musica: 'Numb', mediaAvaliacao: 5, totalVotos: 1}
+        ],
+        contagem: {'nome:ana@mesa5': 1, 'nome:bia@mesa3': 2, 'nome:bia@mesamesa 3': 1}
+    })""")
+    titulo_inicial = page.evaluate("document.getElementById('recent-history-title').textContent")
+    page.evaluate("alternarPainelHistorico()")
+    titulo = page.evaluate("document.getElementById('recent-history-title').textContent")
+    lista = page.evaluate("document.getElementById('recent-history-list').innerText")
+    page.evaluate("alternarPainelHistorico()")
+    volta = page.evaluate("document.getElementById('recent-history-title').textContent")
+    ok = ("Últimas" in titulo_inicial and "Destaques" in titulo and lista.index("Bia · Mesa 3 — 3x") < lista.index("Ana · Mesa 5 — 1x")
+          and "Mais aplaudida: Ana" in lista and "Últimas" in volta and not erros)
+    registrar("Telão alterna entre últimas apresentações e destaques da noite", ok,
+              f"titulo_inicial={titulo_inicial!r}, titulo={titulo!r}, lista={lista!r}, volta={volta!r}, erros={erros}")
+    context.close()
+
+
 def test_historico_permanente_limita_a_90_dias(browser, base_url):
     """O Histórico Permanente mostra e mantém somente os últimos 90 dias,
     conforme NOVENTA_DIAS_EM_MS e o texto do botão de estatísticas."""

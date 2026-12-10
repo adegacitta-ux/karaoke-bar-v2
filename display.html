@@ -68,8 +68,8 @@
       <aside class="queue">
         <div class="queue-head"><div class="queue-title">A seguir</div><div class="queue-count" id="queue-count">0</div></div>
         <div class="queue-list" id="queue-list"><div class="empty">As próximas apresentações<br>aparecerão aqui.</div></div>
-      <section class="recent-history" id="recent-history" aria-label="Últimas apresentações da noite">
-        <h3>Últimas apresentações da noite</h3>
+      <section class="recent-history" id="recent-history" aria-label="Últimas apresentações da noite" data-modo="recentes">
+        <h3 id="recent-history-title">Últimas apresentações da noite</h3>
         <ul id="recent-history-list"><li>As últimas apresentações aparecerão aqui.</li></ul>
       </section>
       </aside>
@@ -105,6 +105,7 @@
     const BAR_ID = (params.get('bar') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
     const TEMPO_MEDIO_MUSICA = 5;
     let db = null;
+    let connectionConfirmed = false, connectionTimeout = null;
     function caminhoBar(){ return `bares/${BAR_ID}/karaoke`; }
     function filaParaArray(fila){
       if(!fila) return [];
@@ -234,13 +235,83 @@
         list.append(li);
       });
     }
+    // Destaques da noite: derivados só de "contagem" e "historico" (o telão já
+    // recebe o nó inteiro do bar). Nada é gravado; nenhum campo novo no banco.
+    const MIN_VOTOS_MAIS_APLAUDIDA=2;
+    const ROTACAO_DESTAQUES_MS=12000;
+    let ultimoHistorico=[],ultimaContagem={},modoPainel='recentes',rotacaoDestaques=null;
+    function nomeDaChaveContagem(chave){
+      if(!String(chave||'').startsWith('nome:'))return '';
+      const corpo=chave.slice(5),i=corpo.lastIndexOf('@mesa');
+      const nomes=(i>=0?corpo.slice(0,i):corpo).split('+').filter(Boolean).map(formatarNomeExibicao).join(' & ');
+      const mesa=i>=0?normalizarMesa(corpo.slice(i+5)).toLocaleUpperCase('pt-BR'):'';
+      return mesa?nomes+' · Mesa '+mesa:nomes;
+    }
+    function calcularDestaques(historico,contagem){
+      // Soma chaves antigas que só diferem na grafia da mesa ("mesa5" e "5").
+      const porNome={};
+      Object.entries(contagem||{}).forEach(([chave,qtd])=>{
+        const nome=nomeDaChaveContagem(chave);
+        if(nome)porNome[nome]=(porNome[nome]||0)+(Number(qtd)||0);
+      });
+      const podio=Object.entries(porNome)
+        .map(([nome,qtd])=>({nome,qtd}))
+        .filter(item=>item.qtd>0)
+        .sort((a,b)=>b.qtd-a.qtd||a.nome.localeCompare(b.nome,'pt-BR'))
+        .slice(0,3);
+      const aplaudida=(historico||[])
+        .filter(h=>typeof h.mediaAvaliacao==='number'&&(Number(h.totalVotos)||0)>=MIN_VOTOS_MAIS_APLAUDIDA)
+        .sort((a,b)=>b.mediaAvaliacao-a.mediaAvaliacao||(Number(b.totalVotos)||0)-(Number(a.totalVotos)||0))[0]||null;
+      return {podio,aplaudida};
+    }
+    function renderDestaques(destaques){
+      const list=document.getElementById('recent-history-list');
+      list.replaceChildren();
+      const medalhas=['🥇','🥈','🥉'];
+      destaques.podio.forEach((item,index)=>{
+        const li=document.createElement('li');
+        const b=document.createElement('b');b.textContent=medalhas[index];
+        const span=document.createElement('span');span.textContent=item.nome+' — '+item.qtd+'x no palco';
+        li.append(b,span);list.append(li);
+      });
+      if(destaques.aplaudida){
+        const a=destaques.aplaudida;
+        const li=document.createElement('li');
+        const b=document.createElement('b');b.textContent='★ '+a.mediaAvaliacao.toFixed(1);
+        const span=document.createElement('span');span.textContent='Mais aplaudida: '+formatarNomeMesa(a)+' — '+[a.musica,a.artista].filter(Boolean).join(' · ');
+        li.append(b,span);list.append(li);
+      }
+    }
+    function renderPainelHistorico(){
+      const section=document.getElementById('recent-history');
+      if(!section)return;
+      const destaques=calcularDestaques(ultimoHistorico,ultimaContagem);
+      const temDestaques=destaques.podio.length>0||!!destaques.aplaudida;
+      const modo=(modoPainel==='destaques'&&temDestaques)?'destaques':'recentes';
+      section.dataset.modo=modo;
+      if(modo==='destaques'){
+        setText('recent-history-title','Destaques da noite');
+        section.setAttribute('aria-label','Destaques da noite');
+        renderDestaques(destaques);
+      }else{
+        setText('recent-history-title','Últimas apresentações da noite');
+        section.setAttribute('aria-label','Últimas apresentações da noite');
+        renderRecentHistory(ultimoHistorico);
+      }
+    }
+    function alternarPainelHistorico(){
+      modoPainel=modoPainel==='destaques'?'recentes':'destaques';
+      renderPainelHistorico();
+    }
     function renderData(data){
       data=data||{};
       const atual=data.apresentacaoAtual||null;
       const historico=filaParaArray(data.historico).filter(item=>item && (item.nome || item.musica));
       const fila=ordenarFilaDoTelão(filaParaArray(data.fila),historico[0]||null);
       setText('stat-played',historico.length);
-      renderRecentHistory(historico);
+      ultimoHistorico=historico;
+      ultimaContagem=data.contagem||{};
+      renderPainelHistorico();
       if(atual){
         setText('presentation-label','Cantando agora');
         setText('singer-name',formatarNomeExibicao(atual.nome)||'No palco');
@@ -286,6 +357,7 @@
         document.querySelector('.screen').innerHTML='<div style="margin:auto;text-align:center;max-width:600px;padding:30px"><h1>Link do telão incompleto</h1><p>Adicione <code>?bar=nomedobar</code> ao endereço para identificar o estabelecimento.</p><a href="display.html?bar=citta" style="display:inline-block;margin-top:20px;padding:12px 20px;border-radius:10px;background:#ffd34e;color:#171717;text-decoration:none;font-weight:800">Abrir o telão do Città</a></div>';
         return;
       }
+      if(!rotacaoDestaques)rotacaoDestaques=setInterval(alternarPainelHistorico,ROTACAO_DESTAQUES_MS);
       connectionTimeout=setTimeout(showConnectionFailure,5000);
       try{
         if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
