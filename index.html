@@ -723,6 +723,29 @@
             .admin-queue-actions.confirming .queue-remove-confirm { width:100%; }
         }
 </style>
+    <style>
+        /* Destaques da noite (ranking + conquistas) — só leitura de dados já carregados. */
+        .destaques-subtitulo { margin: 1rem 0 0; color: #5B2028; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+        .destaques-podio { margin-top: .5rem; }
+        .destaques-aplaudida { margin-top: .5rem; color: #262626; font-size: .875rem; line-height: 1.4; }
+        .destaques-aplaudida strong { color: #241116; }
+        .destaques-estrela { color: #93691F; font-weight: 800; white-space: nowrap; }
+        .destaques-nota { margin-top: .5rem; color: #737373; font-size: .75rem; line-height: 1.35; }
+        .destaques-conquistas-topo { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+        .conquistas-lista { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+        .conquista { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: 999px; border: 1px solid #C5A15A; background: #FFF8E7; color: #5B2028; font-size: .78rem; font-weight: 700; }
+        .conquista--bloqueada { border-style: dashed; border-color: #DBDBDB; background: transparent; color: #8E8E8E; font-weight: 600; }
+        .conquista--bloqueada .conquista-icone { filter: grayscale(1); opacity: .55; }
+        .modo-escuro .destaques-subtitulo { color: #E8C987; }
+        .modo-escuro .destaques-aplaudida { color: #A8A8A8; }
+        .modo-escuro .destaques-aplaudida strong { color: #FAFAFA; }
+        .modo-escuro .destaques-estrela { color: #E8C987; }
+        .modo-escuro .destaques-nota { color: #A8A8A8; }
+        .modo-escuro .conquista { background: #3A2E14; border-color: #C5A15A; color: #F5E3B8; }
+        .modo-escuro .conquista--bloqueada { background: transparent; border-color: #4A4A4A; color: #8E8E8E; }
+        @media (max-width: 900px) { .live-card--destaques { grid-column: 1 / -1; } }
+        @media (max-width: 560px) { .live-card--destaques { grid-column: auto; } }
+    </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
 
@@ -974,6 +997,20 @@
                     <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-music" aria-hidden="true"></i> <span data-i18n="live_next_label">Próximo da fila</span></div><div id="live-next-name" class="live-name"><span class="citta-skeleton"></span></div><div id="live-next-table" class="live-table"></div><div id="live-next-song" class="live-song">Consultando a fila…</div></section>
                     <section class="live-card" aria-live="polite"><div class="live-label"><i class="fas fa-users" aria-hidden="true"></i> <span data-i18n="live_queue_label">Pessoas na fila</span></div><div id="live-queue-count" class="queue-count">—</div><div class="queue-caption" data-i18n="live_queue_caption">na ordem para cantar</div></section>
                     <section class="live-card live-card--ranking" aria-live="polite"><div class="live-label"><i class="fas fa-trophy" aria-hidden="true"></i> <span data-i18n="live_ranking_label">Mais cantadas da noite</span></div><ol id="live-song-ranking" class="song-ranking"><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li><li><span class="citta-skeleton"></span></li></ol></section>
+                    <section id="live-destaques" class="live-card live-card--destaques" aria-live="polite">
+                        <div class="live-label"><i class="fas fa-medal" aria-hidden="true"></i> <span data-i18n="destaques_label">Destaques da noite</span></div>
+                        <h3 class="destaques-subtitulo" data-i18n="destaques_mais_palco">Mais vezes no palco</h3>
+                        <ol id="destaques-podio" class="song-ranking destaques-podio"></ol>
+                        <h3 class="destaques-subtitulo" data-i18n="destaques_mais_aplaudida">Mais aplaudida</h3>
+                        <div id="destaques-aplaudida" class="destaques-aplaudida"></div>
+                        <p id="destaques-base-recente" class="destaques-nota hidden" data-i18n="destaques_base_recente">Considerando as apresentações mais recentes.</p>
+                        <div class="destaques-conquistas-topo">
+                            <h3 class="destaques-subtitulo" data-i18n="conquistas_titulo">Suas conquistas</h3>
+                            <span id="conquistas-progresso" class="destaques-nota"></span>
+                        </div>
+                        <ul id="lista-conquistas" class="conquistas-lista"></ul>
+                        <p class="destaques-nota" data-i18n="conquistas_dica">Conquistas valem só para esta noite e para este aparelho.</p>
+                    </section>
                 </aside>
             </div>
                     <details id="aviso-regras-musicas" class="rounded-lg border border-amber-200 bg-amber-50 text-amber-950 client-how-it-works">
@@ -1507,6 +1544,29 @@
                 live_next_label: 'Próximo da fila',
                 live_queue_label: 'Pessoas na fila',
                 live_ranking_label: 'Mais cantadas da noite',
+                destaques_label: 'Destaques da noite',
+                destaques_mais_palco: 'Mais vezes no palco',
+                destaques_mais_aplaudida: 'Mais aplaudida',
+                destaques_vazio_palco: 'O pódio aparece depois das primeiras apresentações.',
+                destaques_vazio_nota: 'Avalie as apresentações para eleger a mais aplaudida.',
+                destaques_base_recente: 'Considerando as apresentações mais recentes.',
+                destaques_votos: '{n} votos',
+                destaques_vezes: '{n}x',
+                conquistas_titulo: 'Suas conquistas',
+                conquistas_progresso: '{feitas} de {total}',
+                conquistas_dica: 'Conquistas valem só para esta noite e para este aparelho.',
+                conquista_estreia: 'Estreia',
+                conquista_estreia_desc: 'Cantou pela primeira vez nesta noite.',
+                conquista_bis: 'Bis',
+                conquista_bis_desc: 'Subiu ao palco 2 vezes.',
+                conquista_maratona: 'Maratona',
+                conquista_maratona_desc: 'Subiu ao palco 3 vezes ou mais.',
+                conquista_aplaudido: 'Aplaudido',
+                conquista_aplaudido_desc: 'Recebeu nota 4,5 ou mais, com pelo menos 3 votos.',
+                conquista_jurado: 'Jurado',
+                conquista_jurado_desc: 'Avaliou 3 apresentações.',
+                conquista_bloqueada: 'Ainda não conquistada',
+                conquista_desbloqueada: 'Conquistada',
                 live_queue_caption: 'na ordem para cantar',
                 live_now_empty_name: 'Palco livre por enquanto',
                 live_now_empty_song: 'A próxima voz pode ser a sua.',
@@ -1641,6 +1701,29 @@
                 live_next_label: 'Next in queue',
                 live_queue_label: 'People in queue',
                 live_ranking_label: 'Most performed tonight',
+                destaques_label: 'Tonight\'s highlights',
+                destaques_mais_palco: 'Most times on stage',
+                destaques_mais_aplaudida: 'Most applauded',
+                destaques_vazio_palco: 'The podium appears after the first performances.',
+                destaques_vazio_nota: 'Rate the performances to pick the most applauded one.',
+                destaques_base_recente: 'Based on the most recent performances.',
+                destaques_votos: '{n} votes',
+                destaques_vezes: '{n}x',
+                conquistas_titulo: 'Your achievements',
+                conquistas_progresso: '{feitas} of {total}',
+                conquistas_dica: 'Achievements count only for tonight and this device.',
+                conquista_estreia: 'Debut',
+                conquista_estreia_desc: 'Sang for the first time tonight.',
+                conquista_bis: 'Encore',
+                conquista_bis_desc: 'Went on stage 2 times.',
+                conquista_maratona: 'Marathon',
+                conquista_maratona_desc: 'Went on stage 3 times or more.',
+                conquista_aplaudido: 'Applauded',
+                conquista_aplaudido_desc: 'Got a 4.5+ rating with at least 3 votes.',
+                conquista_jurado: 'Judge',
+                conquista_jurado_desc: 'Rated 3 performances.',
+                conquista_bloqueada: 'Not unlocked yet',
+                conquista_desbloqueada: 'Unlocked',
                 live_queue_caption: 'in singing order',
                 live_now_empty_name: 'The stage is open',
                 live_now_empty_song: 'You could be the next voice.',
@@ -5574,6 +5657,143 @@
 
         // --- ATUALIZAÇÃO DA INTERFACE ---
 
+        // --- DESTAQUES DA NOITE (ranking + conquistas) ---
+        // Gamificação leve, 100% derivada de dados que a página JÁ carrega
+        // (contagem, historico, fila, apresentacaoAtual). Não grava nada no
+        // Firebase, não cria campo novo e não mexe na ordem da fila.
+        const MIN_VOTOS_MAIS_APLAUDIDA = 2;
+        const CONQUISTAS_DA_NOITE = [
+            { id: 'estreia', icone: '🎤' },
+            { id: 'bis', icone: '🔁' },
+            { id: 'maratona', icone: '🔥' },
+            { id: 'aplaudido', icone: '⭐' },
+            { id: 'jurado', icone: '🗳️' }
+        ];
+
+        // "nome:ana+bia@mesa5" -> "Ana & Bia · Mesa 5". Só é usado quando o nome
+        // original não está em nenhum pedido carregado (o cliente só recebe as
+        // últimas apresentações do histórico).
+        function nomeExibicaoDaChaveContagem(chave) {
+            if (!String(chave || '').startsWith('nome:')) return '';
+            const corpo = chave.slice(5);
+            const indiceMesa = corpo.lastIndexOf('@mesa');
+            const nomes = (indiceMesa >= 0 ? corpo.slice(0, indiceMesa) : corpo)
+                .split('+').filter(Boolean).map(capitalizarNomePedido).join(' & ');
+            const mesa = indiceMesa >= 0 ? normalizarMesaPedido(corpo.slice(indiceMesa + 5)).toLocaleUpperCase('pt-BR') : '';
+            return [nomes, mesa ? 'Mesa ' + mesa : ''].filter(Boolean).join(' · ');
+        }
+
+        function pedidoEhDesteAparelho(pedido, uid) {
+            if (!pedido) return false;
+            if (uid && pedido.criadoPor === uid) return true;
+            return !!pedido.deviceId && pedido.deviceId === DEVICE_ID;
+        }
+
+        // Função pura (testável): recebe o estado e devolve o que exibir.
+        function calcularDestaquesDaNoite(estado) {
+            const hist = (estado.historico || []).filter(Boolean);
+            const filaAtual = (estado.fila || []).filter(Boolean);
+            const atual = estado.apresentacaoAtual || null;
+            const contagem = estado.contagem || {};
+            const pedidosConhecidos = [atual, ...hist, ...filaAtual].filter(Boolean);
+
+            const nomePorChave = {};
+            pedidosConhecidos.forEach(p => {
+                const chave = obterChaveContagemCantor(p);
+                if (!nomePorChave[chave] && String(p.nome || '').trim()) nomePorChave[chave] = formatarNomeMesaPedido(p);
+            });
+            const podio = Object.entries(contagem)
+                .map(([chave, qtd]) => ({ chave, qtd: Number(qtd) || 0, nome: nomePorChave[chave] || nomeExibicaoDaChaveContagem(chave) }))
+                .filter(item => item.qtd > 0 && item.nome)
+                .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, 'pt-BR'))
+                .slice(0, 3);
+
+            const aplaudida = hist
+                .filter(h => typeof h.mediaAvaliacao === 'number' && (Number(h.totalVotos) || 0) >= MIN_VOTOS_MAIS_APLAUDIDA)
+                .sort((a, b) => b.mediaAvaliacao - a.mediaAvaliacao || (Number(b.totalVotos) || 0) - (Number(a.totalVotos) || 0))[0] || null;
+
+            const uid = estado.uid || null;
+            const votanteId = estado.votanteId || null;
+            const meus = pedidosConhecidos.filter(p => pedidoEhDesteAparelho(p, uid));
+            const minhasChaves = new Set(meus.map(obterChaveContagemCantor));
+            if (estado.chaveFormulario) minhasChaves.add(estado.chaveFormulario);
+            let vezesNoPalco = 0;
+            minhasChaves.forEach(chave => { vezesNoPalco = Math.max(vezesNoPalco, Number(contagem[chave]) || 0); });
+            const meusFinalizados = hist.filter(h => pedidoEhDesteAparelho(h, uid));
+            vezesNoPalco = Math.max(vezesNoPalco, meusFinalizados.length);
+            const votosDados = votanteId
+                ? [atual, ...hist].filter(p => p && p.avaliacoes && p.avaliacoes[votanteId] != null).length
+                : 0;
+
+            const conquistas = {
+                estreia: vezesNoPalco >= 1,
+                bis: vezesNoPalco >= 2,
+                maratona: vezesNoPalco >= 3,
+                aplaudido: meusFinalizados.some(h => typeof h.mediaAvaliacao === 'number' && h.mediaAvaliacao >= 4.5 && (Number(h.totalVotos) || 0) >= 3),
+                jurado: votosDados >= 3
+            };
+            return { podio, aplaudida, conquistas, vezesNoPalco, votosDados };
+        }
+
+        // O cliente só recebe as últimas apresentações em tempo real; sem isto, uma
+        // conquista baseada em histórico (Aplaudido/Jurado) "sumiria" quando os
+        // registros antigos saíssem da janela. Guarda só neste aparelho, por noite.
+        function chaveNoiteAtual() {
+            const d = new Date(Date.now() - 6 * 60 * 60 * 1000); // depois da meia-noite ainda é a mesma noite
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function mesclarConquistasSalvas(conquistas) {
+            const resultado = { ...conquistas };
+            try {
+                const noite = chaveNoiteAtual();
+                const salvo = JSON.parse(localStorage.getItem(chaveLocal('conquistas')) || 'null');
+                const ids = salvo && salvo.noite === noite && Array.isArray(salvo.ids) ? salvo.ids : [];
+                ids.forEach(id => { if (id in resultado) resultado[id] = true; });
+                const desbloqueadas = Object.keys(resultado).filter(id => resultado[id]);
+                if (desbloqueadas.length !== ids.length) {
+                    localStorage.setItem(chaveLocal('conquistas'), JSON.stringify({ noite, ids: desbloqueadas }));
+                }
+            } catch (e) { /* localStorage indisponível: mostra só o que dá pra calcular agora */ }
+            return resultado;
+        }
+
+        function renderizarDestaquesDaNoite() {
+            const podioEl = document.getElementById('destaques-podio');
+            if (!podioEl) return;
+            const nomeForm = obterNomePedidoFormulario();
+            const mesaForm = normalizarMesaPedido((document.getElementById('input-mesa') || {}).value);
+            const dados = calcularDestaquesDaNoite({
+                historico, fila, apresentacaoAtual, contagem: contagemCantores,
+                uid: useFirebase ? currentUid() : null,
+                votanteId: getVotanteId(),
+                chaveFormulario: nomeForm ? obterChaveContagemCantor({ nome: nomeForm, mesa: mesaForm }) : null
+            });
+
+            const medalhas = ['🥇', '🥈', '🥉'];
+            podioEl.innerHTML = dados.podio.length
+                ? dados.podio.map((item, i) => `<li><b aria-hidden="true">${medalhas[i]}</b><span>${escaparHtml(item.nome)}</span><span class="ml-auto text-xs text-gray-500">${escaparHtml(t('destaques_vezes', { n: item.qtd }))}</span></li>`).join('')
+                : `<li class="live-empty">${escaparHtml(t('destaques_vazio_palco'))}</li>`;
+
+            const aplaudidaEl = document.getElementById('destaques-aplaudida');
+            const a = dados.aplaudida;
+            aplaudidaEl.innerHTML = a
+                ? `<strong>${escaparHtml(formatarNomeMesaPedido(a))}</strong><br>${escaparHtml(formatarMusicaArtista(a.musica || '', a.artista))} <span class="destaques-estrela">★ ${escaparHtml(a.mediaAvaliacao.toFixed(1))}</span> <span class="text-xs text-gray-500">(${escaparHtml(t('destaques_votos', { n: a.totalVotos }))})</span>`
+                : `<span class="live-empty">${escaparHtml(t('destaques_vazio_nota'))}</span>`;
+            const parcial = !historicoCompletoCarregado && historico.length > LIMITE_HISTORICO_CLIENTE;
+            document.getElementById('destaques-base-recente').classList.toggle('hidden', !parcial);
+
+            const conquistas = mesclarConquistasSalvas(dados.conquistas);
+            const feitas = CONQUISTAS_DA_NOITE.filter(c => conquistas[c.id]).length;
+            document.getElementById('conquistas-progresso').textContent = t('conquistas_progresso', { feitas, total: CONQUISTAS_DA_NOITE.length });
+            document.getElementById('lista-conquistas').innerHTML = CONQUISTAS_DA_NOITE.map(c => {
+                const ok = !!conquistas[c.id];
+                const estado = t(ok ? 'conquista_desbloqueada' : 'conquista_bloqueada');
+                const desc = t(`conquista_${c.id}_desc`);
+                return `<li class="conquista${ok ? '' : ' conquista--bloqueada'}" data-conquista="${c.id}" data-desbloqueada="${ok ? '1' : '0'}" title="${escaparHtml(desc)}" aria-label="${escaparHtml(`${t('conquista_' + c.id)}: ${desc} (${estado})`)}"><span class="conquista-icone" aria-hidden="true">${c.icone}</span>${escaparHtml(t('conquista_' + c.id))}</li>`;
+            }).join('');
+        }
+
         function atualizarUI() {
             // Ausente esquecido por tempo demais: trata como abandono e remove da
             // fila antes de mais nada (ver verificarTimeoutAusentes).
@@ -5652,6 +5872,7 @@
                     ? ranking.map(([musica, quantidade], indice) => `<li><b>${indice + 1}</b><span>${escaparHtml(musica)}</span><span class="ml-auto text-xs text-gray-500">${quantidade}x</span></li>`).join('')
                     : '<li class="live-empty">As favoritas da noite vão aparecer aqui.</li>';
             }
+            try { renderizarDestaquesDaNoite(); } catch (e) { console.warn('⚠️ Destaques da noite indisponíveis:', e); }
 
             // UI Admin
             // Mesma lógica de calcularTempoEstimado(): mostra só quem está ativo
