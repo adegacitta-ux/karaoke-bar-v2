@@ -2561,6 +2561,73 @@ def test_historico_permanente_limita_a_90_dias(browser, base_url):
     context.close()
 
 
+def test_painel_estatisticas_do_bar(browser, base_url):
+    """Painel de estatísticas (Histórico Permanente): público por noite (pedido de
+    madrugada conta na noite anterior), horário de pico, dias da semana, ranking de
+    artistas, filtro de período sem nova consulta e tradução para inglês."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    resultado = page.evaluate("""
+        () => {
+            const dia = 24 * 60 * 60 * 1000;
+            // Âncora: uma quinta-feira às 21h, 3 dias atrás (ou mais, até cair numa quinta)
+            const base = new Date(); base.setHours(21, 0, 0, 0);
+            base.setTime(base.getTime() - 3 * dia);
+            while (base.getDay() !== 4) base.setTime(base.getTime() - dia);
+            const q = base.getTime();
+            const h = 60 * 60 * 1000;
+            const registros = [
+                // Noite 1 (quinta recente): 3 pessoas, 4 músicas, uma depois da meia-noite
+                {nome: 'Ana', mesa: '1', musica: 'Evidências', artista: 'Chitãozinho & Xororó', timestamp: q},
+                {nome: 'Bia', mesa: '2', musica: 'evidências', artista: 'Chitãozinho & Xororó', timestamp: q + 10 * 60 * 1000},
+                {nome: 'Ana', mesa: '1', musica: 'Numb', artista: 'Linkin Park', timestamp: q + 2 * h + 5 * 60 * 1000},
+                {nome: 'Caio', mesa: '3', musica: 'Evidências', artista: 'chitãozinho & xororó', timestamp: q + 3 * h + 30 * 60 * 1000},
+                // Noite 2 (uma semana antes, 40 dias atrás não — fica dentro de 30 dias): 1 pessoa
+                {nome: 'Duda', mesa: '4', musica: 'Numb', artista: 'Linkin Park', timestamp: q - 7 * dia},
+                // Noite 3: 45 dias atrás, só aparece no filtro de 90 dias
+                {nome: 'Eva', mesa: '5', musica: 'Velha', artista: 'Antigo', timestamp: q - 45 * dia}
+            ];
+            renderizarEstatisticasPermanentes(registros);
+            const txt = (id) => document.getElementById(id).innerText;
+            const r90 = {
+                musicas: txt('perm-total-musicas'),
+                noites: txt('perm-total-noites'),
+                mediaPessoas: txt('perm-media-pessoas'),
+                publico: txt('perm-publico-noites'),
+                horas: txt('perm-grafico-horas'),
+                semana: txt('perm-grafico-semana'),
+                destaques: txt('perm-pico-texto'),
+                artistas: txt('perm-ranking-artistas'),
+                topMusica: document.querySelector('#perm-ranking-musicas li').innerText,
+                chip90: document.querySelector('.est-chip[data-periodo="90"]').getAttribute('aria-pressed')
+            };
+            mudarPeriodoEstatisticas(30);
+            const r30 = { musicas: txt('perm-total-musicas'), noites: txt('perm-total-noites'),
+                          chip30: document.querySelector('.est-chip[data-periodo="30"]').getAttribute('aria-pressed') };
+            aplicarIdioma('en');
+            const en = { titulo: document.querySelector('[data-i18n="est_publico_titulo"]').textContent,
+                         publico: txt('perm-publico-noites') };
+            aplicarIdioma('pt');
+            mudarPeriodoEstatisticas(90);
+            return { r90, r30, en };
+        }
+    """)
+    r90, r30, en = resultado["r90"], resultado["r30"], resultado["en"]
+    ok = (r90["musicas"] == "6" and r90["noites"] == "3"
+          and "3 pessoas · 4 músicas" in r90["publico"]
+          and "21h–22h" in r90["horas"]
+          and "Horário mais movimentado: 21h–22h (4 pedidos" in r90["destaques"]
+          and "quinta" in r90["semana"].lower() and "1 pessoa " in r90["publico"] and "1 música" in r90["publico"]
+          and r90["artistas"].lower().startswith("1. chit") and "3x" in r90["artistas"]
+          and r90["topMusica"].startswith("1. Evid") and r90["topMusica"].endswith("3x")
+          and r90["chip90"] == "true"
+          and r30["musicas"] == "5" and r30["noites"] == "2" and r30["chip30"] == "true"
+          and en["titulo"] == "Audience per night" and "3 people · 4 songs" in en["publico"]
+          and not erros)
+    registrar("Painel de estatísticas do bar (público por noite, pico, período, EN)", ok,
+              f"r90={r90}, r30={r30}, en={en}, erros={erros}")
+    context.close()
+
+
 def _contraste(cor1, cor2):
     """Calcula a taxa de contraste entre duas cores hex, seguindo a fórmula do
     WCAG. 4.5 é o mínimo recomendado pra texto normal ler bem."""
