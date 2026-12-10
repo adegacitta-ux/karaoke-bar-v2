@@ -2637,17 +2637,22 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
     b) cliente não pode gravar um voto em apresentacaoAtual/avaliacoes usando
        um $votanteId diferente do próprio auth.uid.
 
-    Também cobre os caminhos que deveriam continuar permitidos (dono editando
-    o próprio pedido, admin editando qualquer um, criar pedido novo com
-    criadoPor == auth.uid) e a validação de nota (1 a 5, numérica) — pra não
-    travar sozinho os fluxos normais enquanto fecha a brecha."""
+    c) cliente só cria pedido das 12:00 às 22:59 (Brasília), não cria com a
+       fila fechada pelo DJ, não edita o próprio pedido depois de criado (só
+       cancela) e não grava timestamp falso pra furar a fila.
+
+    Também cobre os caminhos que deveriam continuar permitidos (dono
+    cancelando o próprio pedido, admin editando ou criando a qualquer hora,
+    criar pedido novo com criadoPor == auth.uid) e a validação de nota (1 a
+    5, numérica) — pra não travar sozinho os fluxos normais."""
     if shutil.which("node") is None:
         registrar("Regras de ownership (fila/$pedidoId e avaliacoes/$votanteId) rejeitam dono errado", False,
                    "node não está disponível neste ambiente pra rodar o mini-interpretador das regras")
         return
 
     regras = json.loads(CAMINHO_REGRAS.read_text(encoding="utf-8"))
-    regra_write_fila = regras["rules"]["bares"]["$barId"]["karaoke"]["fila"]["$pedidoId"][".write"]
+    schema_fila = regras["rules"]["bares"]["$barId"]["karaoke"]["fila"]["$pedidoId"]
+    regra_write_fila = schema_fila[".write"]
     schema_avaliacoes = regras["rules"]["bares"]["$barId"]["karaoke"]["apresentacaoAtual"]["avaliacoes"]["$votanteId"]
     regra_write_avaliacoes = schema_avaliacoes[".write"]
     regra_validate_avaliacoes = schema_avaliacoes[".validate"]
@@ -2661,39 +2666,89 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
     dono_do_pedido_b = {"uid": "uid-b", "token": {}}
     root = {"bares": {"TESTE": {"config": {"adminEmail": "dj@bar.com"}}}}
     pedido_de_b = {"criadoPor": "uid-b", "nome": "Beto", "timestampFila": 1000}
+    # Horários de Brasília (UTC-3) em ms UTC, como o "now" do servidor.
+    AS_20H = 1796943600000    # 10/12/2026 20:00 BRT (23:00 UTC)
+    AS_23H30 = 1796956200000  # 10/12/2026 23:30 BRT (11/12 02:30 UTC)
+    AS_1H = 1796961600000     # 11/12/2026 01:00 BRT (04:00 UTC)
 
     cenarios = [
         # --- fila/$pedidoId ---
+        # "now" é a hora do servidor (ms UTC). Brasil = UTC-3 sem horário de
+        # verão: cliente só cria pedido das 12:00 às 22:59 de Brasília.
         ("admin_pode_editar_pedido_de_outro", "write_fila", True, {
-            "auth": admin, "root": root, "$barId": "TESTE",
+            "auth": admin, "root": root, "$barId": "TESTE", "now": AS_20H,
             "data": pedido_de_b,
             "newData": {**pedido_de_b, "timestampFila": 9999},
         }),
-        ("dono_pode_editar_o_proprio_pedido", "write_fila", True, {
-            "auth": dono_do_pedido_b, "root": root, "$barId": "TESTE",
+        ("dono_NAO_pode_editar_o_proprio_pedido_furar_fila", "write_fila", False, {
+            "auth": dono_do_pedido_b, "root": root, "$barId": "TESTE", "now": AS_20H,
             "data": pedido_de_b,
-            "newData": {**pedido_de_b, "timestampFila": 9999},
+            "newData": {**pedido_de_b, "timestampFila": 0},
+        }),
+        ("dono_pode_cancelar_o_proprio_pedido", "write_fila", True, {
+            "auth": dono_do_pedido_b, "root": root, "$barId": "TESTE", "now": AS_23H30,
+            "data": pedido_de_b, "newData": None,
+        }),
+        ("cliente_a_NAO_pode_cancelar_pedido_de_b", "write_fila", False, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": pedido_de_b, "newData": None,
         }),
         ("cliente_a_NAO_pode_editar_pedido_de_b_usando_o_pedidoId_de_b", "write_fila", False, {
-            "auth": cliente_a, "root": root, "$barId": "TESTE",
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_20H,
             "data": pedido_de_b,
             "newData": {**pedido_de_b, "timestampFila": 9999},
         }),
-        ("cliente_pode_criar_pedido_proprio_com_criadoPor_igual_ao_uid", "write_fila", True, {
-            "auth": cliente_a, "root": root, "$barId": "TESTE",
+        ("cliente_pode_criar_pedido_proprio_as_20h", "write_fila", True, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": None,
+            "newData": {"criadoPor": "uid-a", "nome": "Ana"},
+        }),
+        ("cliente_NAO_pode_criar_pedido_as_23h30", "write_fila", False, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_23H30,
+            "data": None,
+            "newData": {"criadoPor": "uid-a", "nome": "Ana"},
+        }),
+        ("cliente_NAO_pode_criar_pedido_a_1h_da_manha", "write_fila", False, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_1H,
+            "data": None,
+            "newData": {"criadoPor": "uid-a", "nome": "Ana"},
+        }),
+        ("admin_pode_criar_pedido_as_23h30", "write_fila", True, {
+            "auth": admin, "root": root, "$barId": "TESTE", "now": AS_23H30,
+            "data": None,
+            "newData": {"criadoPor": "uid-a", "nome": "Ana"},
+        }),
+        ("cliente_NAO_pode_criar_pedido_com_fila_fechada_pelo_dj", "write_fila", False, {
+            "auth": cliente_a, "$barId": "TESTE", "now": AS_20H,
+            "root": {"bares": {"TESTE": {"config": {"adminEmail": "dj@bar.com"}, "karaoke": {"manualFechada": True}}}},
             "data": None,
             "newData": {"criadoPor": "uid-a", "nome": "Ana"},
         }),
         ("cliente_NAO_pode_criar_pedido_com_criadoPor_de_outro_uid", "write_fila", False, {
-            "auth": cliente_a, "root": root, "$barId": "TESTE",
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_20H,
             "data": None,
             "newData": {"criadoPor": "uid-b", "nome": "Ana"},
         }),
         ("sem_autenticacao_NAO_pode_escrever_na_fila", "write_fila", False, {
-            "auth": None, "root": root, "$barId": "TESTE",
-            "data": pedido_de_b,
-            "newData": {**pedido_de_b, "timestampFila": 9999},
+            "auth": None, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": None,
+            "newData": {"criadoPor": "uid-b", "nome": "Ana"},
         }),
+        # --- fila/$pedidoId/timestampFila (mesma regra de timestamp) ---
+        ("timestampFila_perto_de_now_e_aceito", "validate_ts", True, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": None, "newData": AS_20H - 60000,
+        }),
+        ("timestampFila_antigo_pra_furar_fila_e_rejeitado", "validate_ts", False, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": None, "newData": 0,
+        }),
+        ("admin_pode_gravar_timestampFila_qualquer", "validate_ts", True, {
+            "auth": admin, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": None, "newData": 1000,
+        }),
+        ("vezesCantadas_negativo_e_rejeitado", "validate_vezes", False, {"newData": -5}),
+        ("vezesCantadas_normal_e_aceito", "validate_vezes", True, {"newData": 2}),
         # --- apresentacaoAtual/avaliacoes/$votanteId ---
         ("voto_com_votanteId_igual_ao_proprio_uid_e_permitido", "write_aval", True, {
             "auth": cliente_a, "$votanteId": "uid-a",
@@ -2713,6 +2768,8 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
     payload = {
         "regras": {
             "write_fila": regra_write_fila,
+            "validate_ts": schema_fila["timestampFila"][".validate"],
+            "validate_vezes": schema_fila["vezesCantadas"][".validate"],
             "write_aval": regra_write_avaliacoes,
             "validate_aval": regra_validate_avaliacoes,
         },
