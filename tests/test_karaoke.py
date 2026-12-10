@@ -3512,6 +3512,148 @@ def test_exportar_relatorio_csv_e_impressao(browser, base_url):
     context.close()
 
 
+# ---------------------------------------------------------------------------
+
+def test_estimativa_de_espera_usa_ordem_real_e_apresentacao(browser, base_url):
+    """A espera de um pedido novo segue a ordem real da fila (pedidos de 75 min
+    ou mais intercalados 1 a 1, mesmo tendo cantado mais) e soma a música que
+    está tocando agora. O texto do teto de 75 min não promete ir pra frente."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    resultado = page.evaluate("""() => {
+        const agora = Date.now();
+        const atrasado = agora - 80 * 60000;
+        fila = [
+            {id: 1, nome: 'Xavier', mesa: '1', musica: 'M1', deviceId: 'dx', timestamp: atrasado, timestampFila: atrasado, vezesCantadas: 2, ausenteDesde: null},
+            {id: 2, nome: 'Yara', mesa: '2', musica: 'M2', deviceId: 'dy', timestamp: atrasado + 1000, timestampFila: atrasado + 1000, vezesCantadas: 2, ausenteDesde: null},
+            {id: 3, nome: 'Ana', mesa: '3', musica: 'M3', deviceId: 'da', timestamp: agora - 60000, timestampFila: agora - 60000, vezesCantadas: 0, ausenteDesde: null},
+            {id: 4, nome: 'Bia', mesa: '4', musica: 'M4', deviceId: 'db', timestamp: agora - 30000, timestampFila: agora - 30000, vezesCantadas: 0, ausenteDesde: null}
+        ];
+        contagemCantores = {};
+        document.getElementById('input-mesa').value = '';
+        apresentacaoAtual = {id: 99, nome: 'Zé', mesa: '9', musica: 'Tocando', deviceId: 'dz'};
+        atualizarUI();
+        const comApresentacao = document.getElementById('cliente-tempo-espera').innerText;
+        apresentacaoAtual = null;
+        atualizarUI();
+        const semApresentacao = document.getElementById('cliente-tempo-espera').innerText;
+        apresentacaoAtual = {id: 99};
+        const meuPedido = minutosEstimadosDeEspera(2);
+        apresentacaoAtual = null;
+        IDIOMA_ATUAL = 'pt';
+        const tetoPt = t('meu_pedido_teto', {minutos: 10});
+        IDIOMA_ATUAL = 'en';
+        const tetoEn = t('meu_pedido_teto', {minutos: 10});
+        IDIOMA_ATUAL = 'pt';
+        return {comApresentacao, semApresentacao, meuPedido, tetoPt, tetoEn};
+    }""")
+    # Ordem real: Xavier, Ana, Yara, Bia, pedido novo -> 4 à frente.
+    ok = (
+        resultado["semApresentacao"].strip() == "20 min"
+        and resultado["comApresentacao"].strip() == "25 min"
+        and resultado["meuPedido"] == 15
+        and "frente" not in resultado["tetoPt"].lower()
+        and "intercalado" in resultado["tetoPt"]
+        and "front" not in resultado["tetoEn"].lower()
+        and not erros
+    )
+    registrar("Espera estimada segue a ordem real e soma a apresentação em andamento", ok, f"{resultado}, erros={erros}")
+    context.close()
+
+
+def test_config_sem_resposta_cai_para_modo_local(browser, base_url):
+    """Sem internet ao abrir, o .once() da config fica pendurado. Depois de ~5s
+    a página usa a config e a fila salvas neste aparelho, mostra o aviso de
+    modo local, não grava a fila velha no Firebase, e sai do modo local quando
+    a fila real chega."""
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 480, "height": 900})
+    context.add_init_script("""(() => {
+        const agora = Date.now();
+        localStorage.setItem('karaoke_teste2_config_bar', JSON.stringify({nome: 'Bar do Cache', adminEmail: 'dj@exemplo.com'}));
+        localStorage.setItem('karaoke_teste2_fila', JSON.stringify([
+            {id: 7, nome: 'Ana', mesa: '2', musica: 'Trem-Bala', deviceId: 'd1', timestamp: agora, timestampFila: agora, vezesCantadas: 0, ausenteDesde: null}
+        ]));
+        window.__listeners = {};
+        window.__escritas = 0;
+        function ref(caminho) {
+            const r = {
+                once: () => new Promise(() => {}),
+                on: (evento, cb) => { window.__listeners[caminho || ''] = cb; return cb; },
+                off: () => {},
+                limitToFirst: () => r, limitToLast: () => r, orderByChild: () => r, orderByKey: () => r,
+                startAt: () => r, endAt: () => r, equalTo: () => r, child: (c) => ref((caminho || '') + '/' + c),
+                update: () => { window.__escritas++; return Promise.resolve(); },
+                set: () => { window.__escritas++; return Promise.resolve(); },
+                remove: () => Promise.resolve(),
+                transaction: () => Promise.resolve({committed: false}),
+                onDisconnect: () => ({set: () => Promise.resolve(), remove: () => Promise.resolve(), cancel: () => Promise.resolve()})
+            };
+            return r;
+        }
+        const db = {ref, goOffline: () => {}, goOnline: () => {}};
+        const auth = {currentUser: null, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve(), signOut: () => Promise.resolve()};
+        const fb = {initializeApp: () => ({}), database: () => db, auth: () => auth};
+        fb.database.ServerValue = {TIMESTAMP: {'.sv': 'timestamp'}};
+        window.firebase = fb;
+    })();""")
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/{ARQUIVO_INDEX}?bar=teste2")
+    aguardar_tailwind(page)
+    antes = page.evaluate("""() => ({
+        aviso: !document.getElementById('aviso-modo-local').classList.contains('hidden'),
+        fila: fila.length
+    })""")
+    page.wait_for_timeout(5600)
+    depois = page.evaluate("""() => {
+        const r = {
+            aviso: !document.getElementById('aviso-modo-local').classList.contains('hidden'),
+            fila: fila.map(p => p.nome),
+            adminEmail: ADMIN_EMAIL,
+            titulo: document.title,
+            filaVeioDoCache
+        };
+        window.alert = () => {};
+        salvarNoFirebase();
+        r.escritasNoModoLocal = window.__escritas;
+        const chaveFila = Object.keys(window.__listeners).find(k => k.endsWith('/fila'));
+        r.temListenerFila = !!chaveFila;
+        if (chaveFila) {
+            window.__listeners[chaveFila]({val: () => ({'8': {nome: 'Bia', mesa: '3', musica: 'Evidências', deviceId: 'd2', timestamp: Date.now(), timestampFila: Date.now(), vezesCantadas: 0}})});
+        }
+        r.avisoDepoisDaFilaReal = !document.getElementById('aviso-modo-local').classList.contains('hidden');
+        r.filaReal = fila.map(p => p.nome);
+        r.filaVeioDoCacheDepois = filaVeioDoCache;
+        r.cacheAtualizado = JSON.parse(localStorage.getItem('karaoke_teste2_fila')).map(p => p.nome);
+        return r;
+    }""")
+    ok = (
+        not antes["aviso"] and antes["fila"] == 0
+        and depois["aviso"] and depois["fila"] == ["Ana"]
+        and depois["adminEmail"] == "dj@exemplo.com"
+        and "Bar do Cache" in depois["titulo"]
+        and depois["filaVeioDoCache"] is True
+        and depois["escritasNoModoLocal"] == 0
+        and depois["temListenerFila"]
+        and not depois["avisoDepoisDaFilaReal"]
+        and depois["filaReal"] == ["Bia"]
+        and depois["filaVeioDoCacheDepois"] is False
+        and depois["cacheAtualizado"] == ["Bia"]
+        and not erros
+    )
+    registrar("Sem resposta da config em 5s: modo local com a fila salva, sem sobrescrever o Firebase", ok,
+              f"antes={antes}, depois={depois}, erros={erros}")
+    context.close()
+
+
+def test_telao_inclui_pwa_e_nao_expoe_senha_wifi(browser, base_url):
+    """O telão registra o service worker (pwa.js) pra abrir sem rede e não
+    mostra a senha do Wi-Fi."""
+    html = (Path(CAMINHO_INDEX).parent / "display.html").read_text(encoding="utf-8")
+    ok = '<script src="pwa.js"' in html and "bemvinhos" not in html
+    registrar("Telão inclui pwa.js e não mostra a senha do Wi-Fi", ok, "")
+
+
 def main():
     global ARQUIVO_INDEX, CAMINHO_INDEX, CAMINHO_REGRAS
 

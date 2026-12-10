@@ -523,6 +523,7 @@
         body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
         #firebase-status:not(.hidden) { display: flex; }
         #firebase-status.hidden { display: none; }
+        #aviso-modo-local.hidden { display: none; }
         .citta-shell { width: 100%; min-width: 0; padding-bottom: clamp(2rem, 5vw, 3.5rem); }
         .client-layout, .client-primary, .live-aside, #admin { min-width: 0; }
         .live-name, .live-song, .song-ranking li { overflow-wrap: anywhere; }
@@ -818,6 +819,12 @@
          a conexão em tempo real cai de verdade (ver monitorarConexaoReal) -->
     <div id="aviso-sem-conexao" class="hidden bg-red-600 text-white text-sm font-medium text-center py-2 px-4" role="alert" aria-live="assertive">
         <i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i><span data-i18n="sem_conexao_aviso">Sem conexão no momento — seu pedido pode não salvar até a internet voltar. Aguarde um instante.</span>
+    </div>
+
+    <!-- Modo local: a config do bar não chegou (wifi caído ao abrir) e a tela
+         mostra a última fila salva neste aparelho (ver entrarEmModoLocalPorFaltaDeRede) -->
+    <div id="aviso-modo-local" class="hidden bg-amber-500 text-black text-sm font-medium text-center py-2 px-4" role="status" aria-live="polite">
+        <i class="fas fa-wifi mr-2" aria-hidden="true"></i><span data-i18n="modo_local_aviso">Sem internet: mostrando a última fila salva neste aparelho. Ela atualiza sozinha quando a conexão voltar.</span>
     </div>
 
     <!-- Banner "É a sua vez" -->
@@ -1647,6 +1654,7 @@
                 nav_pedir_musica: 'Pedir Música',
                 sem_conexao_aviso: 'Sem conexão no momento — seu pedido pode não salvar até a internet voltar. Aguarde um instante.',
                 conexao_restabelecida: 'Conexão restabelecida.',
+                modo_local_aviso: 'Sem internet: mostrando a última fila salva neste aparelho. Ela atualiza sozinha quando a conexão voltar.',
                 fechar_aviso: 'Fechar aviso',
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
@@ -1786,7 +1794,7 @@
                 meu_pedido_falta_singular: 'Falta {n} pessoa antes de você',
                 meu_pedido_falta_plural: 'Faltam {n} pessoas antes de você',
                 meu_pedido_estimativa: 'Estimativa: cerca de {minutos} min',
-                meu_pedido_teto: 'Sobe pra frente em {minutos} min se ninguém te chamar antes',
+                meu_pedido_teto: 'Em {minutos} min, se ainda estiver esperando, passa a ser chamado intercalado com os pedidos novos',
                 meu_pedido_aguardando_dj: 'Aguardando o DJ',
                 meu_pedido_ausente_info: 'Quando voltar, o DJ devolve seu pedido à fila normal.',
                 remover_pedido_pergunta: 'Remover esse pedido da fila?',
@@ -1867,6 +1875,7 @@
                 nav_pedir_musica: 'Order a Song',
                 sem_conexao_aviso: "No connection right now — your request may not save until the internet comes back. Please wait a moment.",
                 conexao_restabelecida: 'Connection restored.',
+                modo_local_aviso: 'No internet: showing the last queue saved on this device. It updates by itself when the connection comes back.',
                 fechar_aviso: 'Close notice',
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
@@ -2006,7 +2015,7 @@
                 meu_pedido_falta_singular: '{n} person ahead of you',
                 meu_pedido_falta_plural: '{n} people ahead of you',
                 meu_pedido_estimativa: 'Estimated wait: about {minutos} min',
-                meu_pedido_teto: 'Moves to the front in {minutos} min if not called before',
+                meu_pedido_teto: 'In {minutos} min, if still waiting, it starts being called alternately with newer requests',
                 meu_pedido_aguardando_dj: 'Waiting for the DJ',
                 meu_pedido_ausente_info: 'When you return, the DJ will place your request back in the regular queue.',
                 remover_pedido_pergunta: 'Remove this request from the queue?',
@@ -2218,6 +2227,71 @@
             executarLimpezaHistoricoSeAdmin();
         }
 
+        // --- MODO LOCAL QUANDO A CONFIG NÃO CHEGA (wifi caído ao abrir) ---
+        const TIMEOUT_CONFIG_BAR_MS = 5000;
+        // true enquanto a fila na tela veio do localStorage e o Firebase ainda
+        // não mandou a fila real. Nesse estado, salvarNoFirebase() não grava:
+        // gravar a fila inteira a partir de uma cópia velha apagaria pedidos
+        // feitos por outras pessoas enquanto este aparelho estava sem rede.
+        let filaVeioDoCache = false;
+        let sincronizacaoIniciada = false;
+
+        function iniciarSincronizacaoUmaVez() {
+            if (sincronizacaoIniciada) return;
+            sincronizacaoIniciada = true;
+            sincronizarComFirebase();
+        }
+
+        function salvarConfigDoBarNoCache(config) {
+            try {
+                localStorage.setItem(chaveLocal('config_bar'), JSON.stringify(config));
+            } catch (e) {
+                console.warn('⚠️ Não foi possível guardar a config do bar neste aparelho:', e);
+            }
+        }
+
+        function lerConfigDoBarDoCache() {
+            try {
+                return JSON.parse(localStorage.getItem(chaveLocal('config_bar'))) || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Guarda a última fila recebida do Firebase, pra ter o que mostrar se a
+        // página for aberta de novo sem internet.
+        function espelharFilaNoCache() {
+            try {
+                localStorage.setItem(chaveLocal('fila'), JSON.stringify(fila));
+                localStorage.setItem(chaveLocal('apresentacao_atual'), JSON.stringify(apresentacaoAtual));
+            } catch (e) {
+                // localStorage indisponível (ex: modo privado): só perde o cache.
+            }
+        }
+
+        function mostrarAvisoModoLocal(mostrar) {
+            const aviso = document.getElementById('aviso-modo-local');
+            if (aviso) aviso.classList.toggle('hidden', !mostrar);
+        }
+
+        function entrarEmModoLocalPorFaltaDeRede() {
+            const config = lerConfigDoBarDoCache();
+            if (!config) {
+                // Nunca abriu este bar neste aparelho: não há o que mostrar.
+                // Continua esperando a rede (o aviso vermelho de conexão já aparece).
+                console.warn('⚠️ Config do bar não chegou e não há cópia salva neste aparelho.');
+                return;
+            }
+            console.warn('⚠️ Config do bar não chegou em 5s — mostrando a última fila salva (modo local).');
+            aplicarConfigDoBar(config);
+            carregarDoLocalStorage();
+            filaVeioDoCache = true;
+            mostrarAvisoModoLocal(true);
+            atualizarUI();
+            // Os listeners ficam esperando a rede e trocam a fila salva pela real.
+            iniciarSincronizacaoUmaVez();
+        }
+
         let db = null;
         let firebaseConnected = false;
         let useFirebase = false;
@@ -2286,20 +2360,36 @@
 
                 // Carrega o nome/cor/e-mail do admin desse bar específico (config pública,
                 // só leitura) — sem isso não dá nem pra saber quem tem permissão de admin.
+                //
+                // Sem internet, o .once() do Firebase não falha: fica pendurado até a
+                // rede voltar, e a página ficava sem fila nenhuma. Depois de
+                // TIMEOUT_CONFIG_BAR_MS, usa a config e a última fila salvas neste
+                // aparelho (modo local) e segue esperando a resposta real.
+                let configRespondida = false;
+                const timerConfig = setTimeout(() => {
+                    if (!configRespondida) entrarEmModoLocalPorFaltaDeRede();
+                }, TIMEOUT_CONFIG_BAR_MS);
                 db.ref(`bares/${BAR_ID}/config`).once('value')
                     .then((snapshot) => {
+                        configRespondida = true;
+                        clearTimeout(timerConfig);
                         const config = snapshot.val();
                         if (!config) {
                             mostrarErroBarNaoEncontrado();
                             return;
                         }
+                        salvarConfigDoBarNoCache(config);
                         aplicarConfigDoBar(config);
                         // Só sincroniza a fila depois de saber quem é o admin desse bar —
                         // isAdminAuthenticated() depende de ADMIN_EMAIL já estar carregado.
-                        sincronizarComFirebase();
+                        iniciarSincronizacaoUmaVez();
                     })
                     .catch((error) => {
+                        configRespondida = true;
+                        clearTimeout(timerConfig);
                         console.error('❌ Erro ao carregar configuração do bar:', error);
+                        // Já está mostrando a fila salva: não apaga a tela por causa disso.
+                        if (filaVeioDoCache) return;
                         mostrarErroBarNaoEncontrado();
                     });
             } catch (error) {
@@ -3083,7 +3173,7 @@
                         : t(posicao === 1 ? 'meu_pedido_falta_singular' : 'meu_pedido_falta_plural', { n: posicao }));
                 const textoEstimativa = pedido.ausenteDesde
                     ? t('meu_pedido_ausente_info')
-                    : (posicao > 0 ? t('meu_pedido_estimativa', { minutos: posicao * TEMPO_MEDIO_MUSICA }) : '');
+                    : (minutosEstimadosDeEspera(posicao) > 0 ? t('meu_pedido_estimativa', { minutos: minutosEstimadosDeEspera(posicao) }) : '');
                 const _restoTeto = Math.ceil((MINUTOS_ESPERA_MAXIMA * 60000 - (Date.now() - obterChegadaParaAtraso(pedido, Date.now()))) / 60000);
                 const textoTeto = (!pedido.ausenteDesde && posicao > 0 && _restoTeto > 0)
                     ? t('meu_pedido_teto', { minutos: _restoTeto }) : '';
@@ -3887,12 +3977,18 @@
                 }
                 atualizarIndicadorNovosPedidos();
                 fila = filaRecebida;
+                if (filaVeioDoCache) {
+                    filaVeioDoCache = false;
+                    mostrarAvisoModoLocal(false);
+                }
+                espelharFilaNoCache();
                 atualizarUI();
             }, (error) => tratarErroDeSincronizacao(error));
 
             db.ref(caminhoBar('apresentacaoAtual')).on('value', (snapshot) => {
                 if (syncInProgress) return;
                 apresentacaoAtual = snapshot.val() || null;
+                espelharFilaNoCache();
                 atualizarUI();
             }, (error) => tratarErroDeSincronizacao(error));
 
@@ -4018,6 +4114,11 @@
         function salvarNoFirebase() {
             if (!useFirebase || !db) {
                 salvarNoLocalStorage();
+                return;
+            }
+            if (filaVeioDoCache) {
+                // Ver filaVeioDoCache: não sobrescreve a fila real com a cópia salva.
+                alert('⚠️ Sem internet: a fila na tela é a última salva neste aparelho. Espere a conexão voltar e repita a ação.');
                 return;
             }
 
@@ -5277,6 +5378,16 @@
             const ativos = fila.filter(p => !p.ausenteDesde);
             const ausentes = fila.filter(p => !!p.ausenteDesde);
 
+            const novaFila = ordenarPedidosAtivos(ativos, agora);
+
+            // Preserva a identidade do array global fila, usada por outras funções.
+            fila.splice(0, fila.length, ...novaFila, ...ausentes);
+        }
+
+        // Mesma regra de ordenarFila(), mas sem mexer no array global: recebe
+        // só pedidos ativos e devolve a ordem final. Usada também pra simular
+        // onde um pedido novo entraria (ver posicaoSimuladaDePedidoNovo).
+        function ordenarPedidosAtivos(ativos, agora) {
             const atrasados = intercalarPedidosPorPessoa(
                 ativos.filter(p => estourouEsperaMaxima(p, agora)).sort(compararPrioridadeDentroDoGrupo)
             );
@@ -5287,10 +5398,36 @@
             // O grupo que ocupa o topo é o dos atrasados quando existe algum.
             evitarRepeticaoDoUltimoCantor(atrasados.length > 0 ? atrasados : normais);
 
-            const novaFila = intercalarAtrasadosENormais(atrasados, normais);
+            return intercalarAtrasadosENormais(atrasados, normais);
+        }
 
-            // Preserva a identidade do array global fila, usada por outras funções.
-            fila.splice(0, fila.length, ...novaFila, ...ausentes);
+        // Quantos pedidos ativos ficariam à frente de um pedido novo feito agora
+        // por esta pessoa, aplicando a regra real da fila (incluindo os pedidos
+        // de 75 min ou mais intercalados 1 a 1).
+        function posicaoSimuladaDePedidoNovo(nome, mesa, vezesCantadas) {
+            const agora = Date.now();
+            const simulado = {
+                id: '__estimativa__',
+                nome: nome || '',
+                mesa: mesa || null,
+                deviceId: DEVICE_ID,
+                criadoPor: useFirebase ? currentUid() : null,
+                timestamp: agora,
+                timestampFila: agora,
+                vezesCantadas: vezesCantadas || 0,
+                ausenteDesde: null
+            };
+            const ordem = ordenarPedidosAtivos([...filaAtiva(), simulado], agora);
+            const indice = ordem.findIndex(p => p.id === '__estimativa__');
+            return indice < 0 ? filaAtiva().length : indice;
+        }
+
+        // Minutos estimados até a vez de quem tem "pessoasAFrente" pedidos antes
+        // na fila. Soma uma música a mais quando há apresentação em andamento,
+        // porque ela ainda precisa terminar antes de chamar o próximo.
+        function minutosEstimadosDeEspera(pessoasAFrente) {
+            const emAndamento = apresentacaoAtual ? 1 : 0;
+            return (pessoasAFrente + emAndamento) * TEMPO_MEDIO_MUSICA;
         }
 
         // Pedidos que participam da fila normal (visível/ordenada) — exclui quem
@@ -6853,8 +6990,10 @@
             // Um pedido novo chega agora: todos os pedidos com contagem menor ou
             // igual estão à frente. A espera longa só desempata pessoas com a mesma
             // contagem; nunca passa alguém com mais vezes cantadas à frente.
-            const _aFrente = filaAtiva().filter(p => (Number(p.vezesCantadas) || 0) <= _minhaContagem).length;
-            document.getElementById('cliente-tempo-espera').innerText = `${_aFrente * TEMPO_MEDIO_MUSICA} min`;
+            // Simula a ordem real (com os pedidos de 75 min ou mais intercalados)
+            // e soma a música que está tocando agora.
+            const _aFrente = posicaoSimuladaDePedidoNovo(_nomeParaEstimativa, _mesaParaEstimativa, _minhaContagem);
+            document.getElementById('cliente-tempo-espera').innerText = `${minutosEstimadosDeEspera(_aFrente)} min`;
             const form = document.getElementById('form-pedido');
             const msgEncerrado = document.getElementById('msg-encerrado');
             
