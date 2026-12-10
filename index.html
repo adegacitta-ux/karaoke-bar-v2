@@ -5024,7 +5024,7 @@
         // A primeira pressão abre uma confirmação inline; só o segundo toque remove.
         // acaoRemover permanece separada para preservar chamadas internas/testes.
         function pedirConfirmacaoRemover(id) {
-            const container = document.getElementById(`acoes-pedido-${id}`);
+            const container = document.getElementById(`acoes-admin-pedido-${id}`);
             if (!container) return;
             container.classList.add('confirming');
             container.innerHTML = `
@@ -5851,7 +5851,7 @@
                             </td>
                             <td class="px-6 py-4 text-gray-600"><div>${escaparHtml(pedido.musica)} ${pedido.artista ? `<br> <span class="text-xs text-gray-400">${escaparHtml(pedido.artista)}</span>` : ''} ${linkYoutubeSeguro(pedido.youtubeUrl)}</div><button type="button" onclick="copiarMusicaPedido(${pedido.id})" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800" title="Copiar música e artista"><i class="fas fa-copy" aria-hidden="true"></i> Copiar música</button></td>
                             <td class="px-6 py-4"><span class="queue-chip queue-chip--rounds" title="Vezes que cantou nesta noite; 0x significa que ainda não cantou" aria-label="${Number(pedido.vezesCantadas) || 0} vezes cantadas nesta noite"><span>Cantou</span><strong>${Number(pedido.vezesCantadas) || 0}x</strong></span></td>
-                            <td id="acoes-pedido-${pedido.id}" class="px-6 py-4 text-right admin-queue-actions">
+                            <td id="acoes-admin-pedido-${pedido.id}" class="px-6 py-4 text-right admin-queue-actions">
                                 <div class="queue-action-groups">
                                     <div class="queue-action-group" aria-label="Ações de reprodução e ordem">
                                         <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo"><i class="fas fa-play" aria-hidden="true"></i></button>
