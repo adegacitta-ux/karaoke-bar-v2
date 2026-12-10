@@ -195,7 +195,10 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     # os testes ficam "flaky": passam de dia e falham à noite, dependendo da hora
     # real de quem rodar. Neutraliza só pros testes, não é um bug do app.
     if bar is not None:
-        page.evaluate("window.isFilaBloqueada = () => false;")
+        # Se a página já carregou com a fila "fechada" (ex: CI rodando de manhã
+        # ou à noite), o botão de enviar ficou desabilitado; atualizarUI()
+        # reavalia com a função neutralizada e libera o botão.
+        page.evaluate("window.isFilaBloqueada = () => false; atualizarUI();")
 
     return context, page, erros
 
@@ -1901,6 +1904,34 @@ def test_meus_pedidos_posicao_e_cancelamento(browser, base_url):
                f"nao_removeu_no_1o_clique={ainda_la_apos_primeiro_clique}, "
                f"removido_apos_confirmar={not ainda_na_fila}, outra_pessoa_intacta={outra_pessoa_continua}")
     context.close()
+
+
+def test_fila_continua_fechada_depois_da_meia_noite(browser, base_url):
+    """Bug real: o limite era sempre "hoje às 23h", então às 00:05 o limite
+    pulava pras 23h do dia seguinte e a fila reabria pra qualquer cliente.
+    previsaoPassaDoHorarioLimite deve manter a fila fechada da 23h até
+    HORA_REABERTURA_FILA, e aberta à tarde/noite com fila curta."""
+    context, page, erros = nova_pagina(browser, base_url)
+    casos = {
+        "22:30 fila vazia": ([2026, 11, 3, 22, 30], 0, False),
+        "22:30 fila de 20": ([2026, 11, 3, 22, 30], 20, True),
+        "23:10 fila vazia": ([2026, 11, 3, 23, 10], 0, True),
+        "00:05 fila vazia": ([2026, 11, 4, 0, 5], 0, True),
+        "01:30 fila vazia": ([2026, 11, 4, 1, 30], 0, True),
+        "11:59 fila vazia": ([2026, 11, 4, 11, 59], 0, True),
+        "12:00 fila vazia": ([2026, 11, 4, 12, 0], 0, False),
+        "19:00 fila de 10": ([2026, 11, 4, 19, 0], 10, False),
+    }
+    falhas = []
+    for nome, (data, minutos_fila, esperado) in casos.items():
+        resultado = page.evaluate(
+            f"previsaoPassaDoHorarioLimite(new Date({','.join(map(str, data))}), {minutos_fila} * TEMPO_MEDIO_MUSICA)"
+        )
+        if resultado != esperado:
+            falhas.append(f"{nome}: esperado {esperado}, veio {resultado}")
+    context.close()
+    registrar("Fila continua fechada depois da meia-noite", not falhas and not erros,
+              "tudo certo" if not falhas and not erros else "; ".join(falhas + erros))
 
 
 def test_historico_paginado_no_cliente(browser, base_url):
