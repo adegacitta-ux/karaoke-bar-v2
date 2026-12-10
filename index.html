@@ -236,6 +236,13 @@
         .toggle-tema-btn { border: 1px solid #DBDBDB; border-radius: 999px; }
         button, input, textarea, select { accent-color: #5B2028; }
         .modo-escuro { color-scheme: dark; }
+        /* Botões de período do painel de estatísticas (Histórico Permanente) */
+        .est-chip { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 9999px; border: 1px solid #d1d5db; color: #374151; background: transparent; }
+        .est-chip:hover { background: #f3f4f6; }
+        .est-chip[aria-pressed="true"] { background: #5B2028; border-color: #5B2028; color: #ffffff; }
+        .modo-escuro .est-chip { border-color: #363636; color: #FAFAFA; }
+        .modo-escuro .est-chip:hover { background: #262626; }
+        .modo-escuro .est-chip[aria-pressed="true"] { background: #D4B875; border-color: #D4B875; color: #000000; }
         body.modo-escuro { background: #000000; color: #FAFAFA; }
         .modo-escuro::before { background: none; }
         .modo-escuro .citta-nav { background: #000000; border-bottom-color: #363636; }
@@ -1307,28 +1314,74 @@
                                 <i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Ver estatísticas dos últimos 90 dias
                             </button>
 
+                            <!-- Painel de estatísticas do bar: tudo calculado no navegador a partir
+                                 do historicoPermanente já baixado (ver renderizarEstatisticasPermanentes) -->
                             <div id="permanente-conteudo" class="hidden mt-4 space-y-6">
-                                <div class="grid grid-cols-2 gap-3 text-center">
-                                    <div class="bg-indigo-50 rounded-xl py-3">
+                                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Período" data-i18n-aria-label="est_periodo_label">
+                                    <span class="text-xs font-semibold text-gray-500" data-i18n="est_periodo_label">Período</span>
+                                    <button type="button" class="est-chip" data-periodo="7" onclick="mudarPeriodoEstatisticas(7)" aria-pressed="false" data-i18n="est_periodo_7">7 dias</button>
+                                    <button type="button" class="est-chip" data-periodo="30" onclick="mudarPeriodoEstatisticas(30)" aria-pressed="false" data-i18n="est_periodo_30">30 dias</button>
+                                    <button type="button" class="est-chip" data-periodo="90" onclick="mudarPeriodoEstatisticas(90)" aria-pressed="true" data-i18n="est_periodo_90">90 dias</button>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                                    <div class="bg-indigo-50 rounded-xl py-3 px-1">
                                         <div class="text-2xl font-bold text-indigo-600" id="perm-total-musicas">0</div>
-                                        <div class="text-xs text-gray-500">Músicas cantadas (últimos 90 dias)</div>
+                                        <div class="text-xs text-gray-500" data-i18n="est_total_musicas">Músicas cantadas</div>
                                     </div>
-                                    <div class="bg-indigo-50 rounded-xl py-3">
+                                    <div class="bg-indigo-50 rounded-xl py-3 px-1">
                                         <div class="text-2xl font-bold text-indigo-600" id="perm-total-noites">0</div>
-                                        <div class="text-xs text-gray-500">Dias diferentes com uso</div>
+                                        <div class="text-xs text-gray-500" data-i18n="est_total_noites">Noites com karaokê</div>
+                                    </div>
+                                    <div class="bg-indigo-50 rounded-xl py-3 px-1">
+                                        <div class="text-2xl font-bold text-indigo-600" id="perm-media-pessoas">-</div>
+                                        <div class="text-xs text-gray-500" data-i18n="est_media_pessoas">Pessoas por noite (média)</div>
+                                    </div>
+                                    <div class="bg-indigo-50 rounded-xl py-3 px-1">
+                                        <div class="text-2xl font-bold text-indigo-600" id="perm-media-musicas">-</div>
+                                        <div class="text-xs text-gray-500" data-i18n="est_media_musicas">Músicas por noite (média)</div>
                                     </div>
                                 </div>
 
+                                <div id="perm-pico-card" class="hidden bg-orange-50 border border-orange-200 rounded-xl p-4">
+                                    <div class="text-xs font-bold text-orange-700 uppercase tracking-wide mb-1"><i class="fas fa-fire mr-1" aria-hidden="true"></i><span data-i18n="est_destaques">Destaques do período</span></div>
+                                    <div id="perm-pico-texto" class="text-sm text-gray-700 space-y-1"></div>
+                                </div>
+
                                 <div>
-                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎵 Músicas mais cantadas (últimos 90 dias)</h4>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-1">🕐 <span data-i18n="est_horarios_titulo">Horários com mais pedidos</span></h4>
+                                    <p class="text-xs text-gray-400 mb-2" data-i18n="est_horarios_ajuda">Conta a hora em que cada pedido entrou na fila, somando todas as noites do período.</p>
+                                    <div id="perm-grafico-horas" class="space-y-1.5"></div>
+                                </div>
+
+                                <div>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-2">📅 <span data-i18n="est_semana_titulo">Dias da semana mais cheios</span></h4>
+                                    <div id="perm-grafico-semana" class="space-y-1.5"></div>
+                                </div>
+
+                                <div>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-1">👥 <span data-i18n="est_publico_titulo">Público por noite</span></h4>
+                                    <p class="text-xs text-gray-400 mb-2" data-i18n="est_publico_ajuda">Pessoas diferentes que cantaram (primeiro nome + mesa). Pedidos feitos de madrugada contam na noite anterior.</p>
+                                    <div id="perm-publico-noites" class="space-y-1.5"></div>
+                                </div>
+
+                                <div>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎵 <span data-i18n="est_top_musicas">Músicas mais pedidas</span></h4>
                                     <ol id="perm-ranking-musicas" class="space-y-1 text-sm text-gray-600">
                                         <!-- Inserido via JS -->
                                     </ol>
                                 </div>
 
                                 <div>
-                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎤 Quem mais cantou (últimos 90 dias)</h4>
-                                    <p class="text-xs text-gray-400 -mt-1 mb-2">Considera só o primeiro nome — duas pessoas diferentes com o mesmo primeiro nome em noites diferentes podem aparecer somadas aqui.</p>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎸 <span data-i18n="est_top_artistas">Artistas mais pedidos</span></h4>
+                                    <ol id="perm-ranking-artistas" class="space-y-1 text-sm text-gray-600">
+                                        <!-- Inserido via JS -->
+                                    </ol>
+                                </div>
+
+                                <div>
+                                    <h4 class="text-sm font-bold text-gray-700 mb-2">🎤 <span data-i18n="est_top_cantores">Quem mais cantou</span></h4>
+                                    <p class="text-xs text-gray-400 -mt-1 mb-2" data-i18n="est_top_cantores_ajuda">Considera só o primeiro nome — duas pessoas diferentes com o mesmo primeiro nome em noites diferentes podem aparecer somadas aqui.</p>
                                     <ol id="perm-ranking-cantores" class="space-y-1 text-sm text-gray-600">
                                         <!-- Inserido via JS -->
                                     </ol>
@@ -1718,7 +1771,36 @@
                 youtube_buscando: 'Buscando...',
                 youtube_erro_api: 'Não foi possível buscar agora. Tente digitar o nome da música direto no campo.',
                 youtube_sem_resultado: 'Nenhum resultado encontrado. Tente outro nome.',
-                youtube_erro_conexao: 'Erro de conexão. Tente digitar o nome da música direto no campo.'
+                youtube_erro_conexao: 'Erro de conexão. Tente digitar o nome da música direto no campo.',
+                // Painel de estatísticas (Histórico Permanente)
+                est_periodo_label: 'Período',
+                est_periodo_7: '7 dias',
+                est_periodo_30: '30 dias',
+                est_periodo_90: '90 dias',
+                est_total_musicas: 'Músicas cantadas',
+                est_total_noites: 'Noites com karaokê',
+                est_media_pessoas: 'Pessoas por noite (média)',
+                est_media_musicas: 'Músicas por noite (média)',
+                est_destaques: 'Destaques do período',
+                est_horarios_titulo: 'Horários com mais pedidos',
+                est_horarios_ajuda: 'Conta a hora em que cada pedido entrou na fila, somando todas as noites do período.',
+                est_semana_titulo: 'Dias da semana mais cheios',
+                est_publico_titulo: 'Público por noite',
+                est_publico_ajuda: 'Pessoas diferentes que cantaram (primeiro nome + mesa). Pedidos feitos de madrugada contam na noite anterior.',
+                est_top_musicas: 'Músicas mais pedidas',
+                est_top_artistas: 'Artistas mais pedidos',
+                est_top_cantores: 'Quem mais cantou',
+                est_top_cantores_ajuda: 'Considera só o primeiro nome — duas pessoas diferentes com o mesmo primeiro nome em noites diferentes podem aparecer somadas aqui.',
+                est_sem_dados: 'Ainda sem dados nesse período.',
+                est_pico_hora: 'Horário mais movimentado: {faixa} ({pedidos} no período).',
+                est_pico_semana: 'Dia da semana com mais público: {dia} (média de {pessoas} por noite).',
+                est_maior_noite: 'Noite mais cheia: {data}, com {pessoas} e {musicas}.',
+                est_semana_linha: '{pessoas} por noite · {noites}',
+                est_qtd_pessoa_1: '{n} pessoa', est_qtd_pessoa_n: '{n} pessoas',
+                est_qtd_musica_1: '{n} música', est_qtd_musica_n: '{n} músicas',
+                est_qtd_noite_1: '{n} noite', est_qtd_noite_n: '{n} noites',
+                est_qtd_pedido_1: '{n} pedido', est_qtd_pedido_n: '{n} pedidos',
+                est_mais_noites: 'Mostrando as {n} noites mais recentes.'
             },
             en: {
                 dark_mode_toggle_label: 'Toggle dark mode',
@@ -1877,7 +1959,36 @@
                 youtube_buscando: 'Searching...',
                 youtube_erro_api: "Couldn't search right now. Try typing the song name directly in the field.",
                 youtube_sem_resultado: 'No results found. Try another name.',
-                youtube_erro_conexao: "Connection error. Try typing the song name directly in the field."
+                youtube_erro_conexao: "Connection error. Try typing the song name directly in the field.",
+                // Stats panel (Permanent History)
+                est_periodo_label: 'Period',
+                est_periodo_7: '7 days',
+                est_periodo_30: '30 days',
+                est_periodo_90: '90 days',
+                est_total_musicas: 'Songs sung',
+                est_total_noites: 'Karaoke nights',
+                est_media_pessoas: 'People per night (avg.)',
+                est_media_musicas: 'Songs per night (avg.)',
+                est_destaques: 'Period highlights',
+                est_horarios_titulo: 'Busiest request hours',
+                est_horarios_ajuda: 'Counts the hour each request entered the queue, adding up every night in the period.',
+                est_semana_titulo: 'Busiest weekdays',
+                est_publico_titulo: 'Audience per night',
+                est_publico_ajuda: 'Different people who sang (first name + table). Requests made after midnight count toward the previous night.',
+                est_top_musicas: 'Most requested songs',
+                est_top_artistas: 'Most requested artists',
+                est_top_cantores: 'Who sang the most',
+                est_top_cantores_ajuda: 'Uses only the first name, so two different people with the same first name on different nights may be added together here.',
+                est_sem_dados: 'No data in this period yet.',
+                est_pico_hora: 'Busiest hour: {faixa} ({pedidos} in the period).',
+                est_pico_semana: 'Weekday with the biggest audience: {dia} (average of {pessoas} per night).',
+                est_maior_noite: 'Busiest night: {data}, with {pessoas} and {musicas}.',
+                est_semana_linha: '{pessoas} per night · {noites}',
+                est_qtd_pessoa_1: '{n} person', est_qtd_pessoa_n: '{n} people',
+                est_qtd_musica_1: '{n} song', est_qtd_musica_n: '{n} songs',
+                est_qtd_noite_1: '{n} night', est_qtd_noite_n: '{n} nights',
+                est_qtd_pedido_1: '{n} request', est_qtd_pedido_n: '{n} requests',
+                est_mais_noites: 'Showing the {n} most recent nights.'
             }
         };
 
@@ -1933,6 +2044,7 @@
             _ultimaFilaHash = null;
             _ultimoHistoricoHash = null;
             if (typeof atualizarUI === 'function') atualizarUI();
+            if (registrosEstatisticasPermanentes) renderizarEstatisticasPermanentes(registrosEstatisticasPermanentes);
         }
 
         function alternarIdioma() {
@@ -5226,58 +5338,226 @@
                 .catch((error) => console.error('❌ Erro ao limpar histórico permanente antigo:', error));
         }
 
-        function renderizarEstatisticasPermanentes(registros) {
+        // ===== Painel de estatísticas do bar (dentro do "Histórico Permanente") =====
+        // Tudo calculado no próprio navegador a partir dos registros que
+        // carregarEstatisticasPermanentes() já baixou (últimos 90 dias). Trocar o
+        // período (7/30/90 dias) só filtra o que já está em memória: não faz
+        // consulta nova ao Firebase nem grava nada.
+        // "var" (e não "let") porque aplicarIdioma(), definida mais acima no mesmo
+        // script, lê essa variável e pode rodar antes desta linha ser executada.
+        var registrosEstatisticasPermanentes = null;
+        var periodoEstatisticasDias = 90;
+
+        // Pedidos feitos de madrugada (antes das 6h) contam na noite anterior, pra
+        // uma noite que passa da meia-noite não virar duas.
+        const HORA_VIRADA_NOITE = 6;
+
+        function chaveNoiteDoRegistro(ts) {
+            const d = new Date(ts - HORA_VIRADA_NOITE * 60 * 60 * 1000);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function dataDaChaveNoite(chave) {
+            const [a, m, d] = chave.split('-').map(Number);
+            return new Date(a, m - 1, d, 12); // meio-dia, só pra formatar sem risco de fuso
+        }
+
+        function mudarPeriodoEstatisticas(dias) {
+            periodoEstatisticasDias = dias;
+            if (registrosEstatisticasPermanentes) renderizarEstatisticasPermanentes(registrosEstatisticasPermanentes);
+        }
+
+        // Linha de "barrinha" reaproveitada pelos gráficos do painel (mesmo visual
+        // do "Pedidos por horário" do Relatório da Noite, sem biblioteca externa).
+        function linhaBarraEstatistica(rotulo, valor, maximo, textoValor, destaque, larguraRotulo) {
+            const larguraPct = maximo > 0 ? Math.max(6, Math.round((valor / maximo) * 100)) : 0;
+            return `
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="${larguraRotulo || 'w-12'} flex-shrink-0 text-gray-500">${escaparHtml(rotulo)}</span>
+                    <div class="flex-1 bg-gray-100 rounded-full h-4 overflow-hidden">
+                        <div class="h-full rounded-full ${destaque ? 'bg-orange-500' : 'bg-indigo-300'}" style="width:${larguraPct}%"></div>
+                    </div>
+                    <span class="flex-shrink-0 text-right font-semibold text-gray-600 whitespace-nowrap">${escaparHtml(textoValor)}</span>
+                </div>`;
+        }
+
+        function renderizarRankingEstatistica(idLista, contagem, nomeOriginal, limite) {
+            const top = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, limite);
+            document.getElementById(idLista).innerHTML = top.length === 0
+                ? `<li class="text-gray-400 italic">${escaparHtml(t('est_sem_dados'))}</li>`
+                : top.map(([chave, qtd], i) =>
+                    `<li class="flex justify-between gap-2"><span>${i + 1}. ${escaparHtml(nomeOriginal[chave])}</span><span class="font-bold text-gray-800">${qtd}x</span></li>`
+                  ).join('');
+        }
+
+        function renderizarEstatisticasPermanentes(todosRegistros) {
+            registrosEstatisticasPermanentes = todosRegistros || [];
             document.getElementById('permanente-conteudo').classList.remove('hidden');
 
-            if (registros.length === 0) {
-                document.getElementById('perm-total-musicas').innerText = '0';
-                document.getElementById('perm-total-noites').innerText = '0';
-                document.getElementById('perm-ranking-musicas').innerHTML = '<li class="text-gray-400 italic">Ainda sem dados.</li>';
-                document.getElementById('perm-ranking-cantores').innerHTML = '<li class="text-gray-400 italic">Ainda sem dados.</li>';
-                return;
-            }
+            document.querySelectorAll('#permanente-conteudo .est-chip').forEach(btn => {
+                btn.setAttribute('aria-pressed', String(Number(btn.dataset.periodo) === periodoEstatisticasDias));
+            });
 
+            const locale = IDIOMA_ATUAL === 'en' ? 'en-US' : 'pt-BR';
+            const corte = Date.now() - periodoEstatisticasDias * 24 * 60 * 60 * 1000;
+            // Sem timestamp não dá pra saber o período: só entra na visão de 90 dias
+            // (que é o que a consulta ao Firebase já filtrou).
+            const registros = registrosEstatisticasPermanentes.filter(r =>
+                typeof r.timestamp === 'number' ? r.timestamp >= corte : periodoEstatisticasDias >= 90);
+            const comHorario = registros.filter(r => typeof r.timestamp === 'number');
+
+            const semDados = `<p class="text-xs text-gray-400 italic">${escaparHtml(t('est_sem_dados'))}</p>`;
             document.getElementById('perm-total-musicas').innerText = registros.length;
 
-            // "Dias diferentes com uso" — conta datas únicas a partir do timestamp de cada registro
-            const diasUnicos = new Set(
-                registros.filter(r => typeof r.timestamp === 'number')
-                         .map(r => new Date(r.timestamp).toDateString())
-            );
-            document.getElementById('perm-total-noites').innerText = diasUnicos.size;
+            // --- Público e músicas por noite ---
+            const noites = {}; // chave YYYY-MM-DD -> { pessoas: Set, musicas: n }
+            comHorario.forEach(r => {
+                const chave = chaveNoiteDoRegistro(r.timestamp);
+                if (!noites[chave]) noites[chave] = { pessoas: new Set(), musicas: 0 };
+                noites[chave].musicas += 1;
+                const pessoa = obterChaveNome(r.nome, r.mesa);
+                if (pessoa) noites[chave].pessoas.add(pessoa);
+            });
+            const chavesNoites = Object.keys(noites).sort(); // mais antiga -> mais recente
+            const totalNoites = chavesNoites.length;
+            document.getElementById('perm-total-noites').innerText = totalNoites;
 
-            // Ranking de músicas (mesma lógica do relatório da noite, só que com tudo)
+            const formatarMedia = (v) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
+            // "1 pessoa" / "3 pessoas" (e o mesmo pra música, noite e pedido)
+            const qtd = (tipo, n) => t(n === 1 ? `est_qtd_${tipo}_1` : `est_qtd_${tipo}_n`, { n: formatarMedia(n) });
+            const somaPessoas = chavesNoites.reduce((s, c) => s + noites[c].pessoas.size, 0);
+            const somaMusicas = chavesNoites.reduce((s, c) => s + noites[c].musicas, 0);
+            document.getElementById('perm-media-pessoas').innerText = totalNoites ? formatarMedia(somaPessoas / totalNoites) : '-';
+            document.getElementById('perm-media-musicas').innerText = totalNoites ? formatarMedia(somaMusicas / totalNoites) : '-';
+
+            const formatarNoite = (chave) => dataDaChaveNoite(chave)
+                .toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+            const publicoEl = document.getElementById('perm-publico-noites');
+            let maiorNoite = null;
+            if (totalNoites === 0) {
+                publicoEl.innerHTML = semDados;
+            } else {
+                maiorNoite = chavesNoites.reduce((melhor, c) =>
+                    (noites[c].pessoas.size > noites[melhor].pessoas.size
+                        || (noites[c].pessoas.size === noites[melhor].pessoas.size && noites[c].musicas > noites[melhor].musicas)) ? c : melhor
+                , chavesNoites[0]);
+                const LIMITE_NOITES = 12;
+                const recentes = chavesNoites.slice(-LIMITE_NOITES).reverse(); // mais recente primeiro
+                const maxPessoas = Math.max(...recentes.map(c => noites[c].pessoas.size));
+                publicoEl.innerHTML = recentes.map(c => linhaBarraEstatistica(
+                    formatarNoite(c),
+                    noites[c].pessoas.size,
+                    maxPessoas,
+                    `${qtd('pessoa', noites[c].pessoas.size)} · ${qtd('musica', noites[c].musicas)}`,
+                    c === maiorNoite,
+                    'w-24'
+                )).join('') + (totalNoites > LIMITE_NOITES
+                    ? `<p class="text-xs text-gray-400 mt-1">${escaparHtml(t('est_mais_noites', { n: LIMITE_NOITES }))}</p>`
+                    : '');
+            }
+
+            // --- Horários com mais pedidos (hora em que o pedido entrou na fila) ---
+            const horasEl = document.getElementById('perm-grafico-horas');
+            const porHora = {};
+            comHorario.forEach(r => {
+                const hora = new Date(r.timestamp).getHours();
+                porHora[hora] = (porHora[hora] || 0) + 1;
+            });
+            // Ordena começando na virada da noite (6h), pra 23h aparecer antes de 0h.
+            const horas = Object.keys(porHora).map(Number)
+                .sort((a, b) => ((a - HORA_VIRADA_NOITE + 24) % 24) - ((b - HORA_VIRADA_NOITE + 24) % 24));
+            const faixaHora = (h) => `${String(h).padStart(2, '0')}h–${String((h + 1) % 24).padStart(2, '0')}h`;
+            let horaPico = null;
+            if (horas.length === 0) {
+                horasEl.innerHTML = semDados;
+            } else {
+                const maxHora = Math.max(...Object.values(porHora));
+                horaPico = horas.find(h => porHora[h] === maxHora);
+                horasEl.innerHTML = horas.map(h =>
+                    linhaBarraEstatistica(faixaHora(h), porHora[h], maxHora, String(porHora[h]), h === horaPico)
+                ).join('');
+            }
+
+            // --- Dias da semana (média de pessoas por noite em cada dia) ---
+            const semanaEl = document.getElementById('perm-grafico-semana');
+            const porDia = {}; // 0-6 -> { noites, pessoas }
+            chavesNoites.forEach(c => {
+                const dia = dataDaChaveNoite(c).getDay();
+                if (!porDia[dia]) porDia[dia] = { noites: 0, pessoas: 0 };
+                porDia[dia].noites += 1;
+                porDia[dia].pessoas += noites[c].pessoas.size;
+            });
+            const nomeDia = (dia) => new Date(2024, 0, 7 + dia, 12).toLocaleDateString(locale, { weekday: 'long' }); // 7/1/2024 foi domingo
+            const dias = Object.keys(porDia).map(Number).sort((a, b) => a - b);
+            let diaPico = null;
+            if (dias.length === 0) {
+                semanaEl.innerHTML = semDados;
+            } else {
+                const mediaDia = (d) => porDia[d].pessoas / porDia[d].noites;
+                const maxMedia = Math.max(...dias.map(mediaDia));
+                diaPico = dias.find(d => mediaDia(d) === maxMedia);
+                semanaEl.innerHTML = dias.map(d => linhaBarraEstatistica(
+                    nomeDia(d),
+                    mediaDia(d),
+                    maxMedia,
+                    t('est_semana_linha', { pessoas: qtd('pessoa', mediaDia(d)), noites: qtd('noite', porDia[d].noites) }),
+                    d === diaPico,
+                    'w-24'
+                )).join('');
+            }
+
+            // --- Destaques ---
+            const picoCard = document.getElementById('perm-pico-card');
+            const destaques = [];
+            if (horaPico !== null) destaques.push(t('est_pico_hora', { faixa: faixaHora(horaPico), pedidos: qtd('pedido', porHora[horaPico]) }));
+            if (diaPico !== null && dias.length > 1) {
+                destaques.push(t('est_pico_semana', { dia: nomeDia(diaPico), pessoas: qtd('pessoa', porDia[diaPico].pessoas / porDia[diaPico].noites) }));
+            }
+            if (maiorNoite) {
+                destaques.push(t('est_maior_noite', {
+                    data: dataDaChaveNoite(maiorNoite).toLocaleDateString(locale, { weekday: 'long', day: '2-digit', month: '2-digit' }),
+                    pessoas: qtd('pessoa', noites[maiorNoite].pessoas.size),
+                    musicas: qtd('musica', noites[maiorNoite].musicas)
+                }));
+            }
+            document.getElementById('perm-pico-texto').innerHTML = destaques.map(d => `<p>${escaparHtml(d)}</p>`).join('');
+            picoCard.classList.toggle('hidden', destaques.length === 0);
+
+            // --- Rankings ---
+            // Músicas: agrupa por nome normalizado, mostra a grafia mais recente.
             const contagemMusicas = {};
             const nomeOriginalMusica = {};
-            registros.forEach(r => {
-                const chave = (r.musica || '').trim().toLowerCase();
-                if (!chave) return;
-                contagemMusicas[chave] = (contagemMusicas[chave] || 0) + 1;
-                nomeOriginalMusica[chave] = r.musica;
-            });
-            const topMusicas = Object.entries(contagemMusicas).sort((a, b) => b[1] - a[1]).slice(0, 10);
-            document.getElementById('perm-ranking-musicas').innerHTML = topMusicas.length === 0
-                ? '<li class="text-gray-400 italic">Sem dados.</li>'
-                : topMusicas.map(([chave, qtd], i) =>
-                    `<li class="flex justify-between"><span>${i + 1}. ${escaparHtml(nomeOriginalMusica[chave])}</span><span class="font-bold text-gray-800">${qtd}x</span></li>`
-                  ).join('');
-
-            // Ranking de cantores — aqui usamos só o PRIMEIRO NOME (sem a mesa, que muda
-            // de noite pra noite e não identifica a pessoa de verdade ao longo do tempo)
-            const contagemCantoresPermanente = {};
+            // Artistas: mesmo esquema.
+            const contagemArtistas = {};
+            const nomeOriginalArtista = {};
+            // Cantores: só o PRIMEIRO NOME (a mesa muda de noite pra noite e não
+            // identifica a pessoa de verdade ao longo do tempo).
+            const contagemCantores = {};
             const nomeOriginalCantor = {};
-            registros.forEach(r => {
-                const chave = normalizarTexto((r.nome || '').trim().split(/\s+/)[0]);
-                if (!chave) return;
-                contagemCantoresPermanente[chave] = (contagemCantoresPermanente[chave] || 0) + 1;
-                nomeOriginalCantor[chave] = capitalizarNomePedido((r.nome || '').trim().split(/\s+/)[0]);
+            // historicoPermanente é gravado com push() em ordem cronológica, mas o
+            // objeto pode vir em qualquer ordem — ordena pra "grafia mais recente" valer.
+            [...registros].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).forEach(r => {
+                const chaveMusica = (r.musica || '').trim().toLowerCase();
+                if (chaveMusica) {
+                    contagemMusicas[chaveMusica] = (contagemMusicas[chaveMusica] || 0) + 1;
+                    nomeOriginalMusica[chaveMusica] = r.musica;
+                }
+                const chaveArtista = normalizarTexto((r.artista || '').trim());
+                if (chaveArtista) {
+                    contagemArtistas[chaveArtista] = (contagemArtistas[chaveArtista] || 0) + 1;
+                    nomeOriginalArtista[chaveArtista] = (r.artista || '').trim();
+                }
+                const primeiroNome = (r.nome || '').trim().split(/\s+/)[0];
+                const chaveCantor = normalizarTexto(primeiroNome);
+                if (chaveCantor) {
+                    contagemCantores[chaveCantor] = (contagemCantores[chaveCantor] || 0) + 1;
+                    nomeOriginalCantor[chaveCantor] = capitalizarNomePedido(primeiroNome);
+                }
             });
-            const topCantores = Object.entries(contagemCantoresPermanente).sort((a, b) => b[1] - a[1]).slice(0, 10);
-            document.getElementById('perm-ranking-cantores').innerHTML = topCantores.length === 0
-                ? '<li class="text-gray-400 italic">Sem dados.</li>'
-                : topCantores.map(([chave, qtd], i) =>
-                    `<li class="flex justify-between"><span>${i + 1}. ${escaparHtml(nomeOriginalCantor[chave])}</span><span class="font-bold text-gray-800">${qtd}x</span></li>`
-                  ).join('');
+            renderizarRankingEstatistica('perm-ranking-musicas', contagemMusicas, nomeOriginalMusica, 10);
+            renderizarRankingEstatistica('perm-ranking-artistas', contagemArtistas, nomeOriginalArtista, 10);
+            renderizarRankingEstatistica('perm-ranking-cantores', contagemCantores, nomeOriginalCantor, 10);
         }
 
         // Registra (ou atualiza) o voto do dispositivo atual para a apresentação em andamento
