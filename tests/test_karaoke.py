@@ -416,9 +416,243 @@ def test_ordenar_fila_por_vezes_cantadas_e_ordem_de_chegada(browser, base_url):
     """)
 
     ids_ordem = page.evaluate("fila.map(p => p.id)")
-    ok = ids_ordem == [3, 2, 1, 4] and not erros
-    registrar("Fila ordena por vezes cantadas, chegada e mantém ausentes no final", ok,
+    # Veterana espera há 120 min (>= 75): entra no grupo dos atrasados e, pela
+    # alternância, vem antes dos normais (que seguem por cantadas e chegada).
+    ok = ids_ordem == [1, 3, 2, 4] and not erros
+    registrar("Fila ordena por vezes cantadas, chegada, alterna atrasados e mantém ausentes no final", ok,
                f"ids_ordem={ids_ordem}")
+    context.close()
+
+
+# --- Alternância atrasados (>= 75 min) x normais --------------------------
+# Todos os testes abaixo rodam com ?bar=teste2 (nunca ?bar=citta).
+
+_MIN = 60000
+
+
+def _pedido_js(id_, nome, device, minutos_atras, agora, vezes=0, extra=""):
+    ts = agora - int(minutos_atras * _MIN)
+    return (f"{{id: {id_}, nome: '{nome}', mesa: null, musica: 'M{id_}', artista: 'X', "
+            f"deviceId: '{device}', timestamp: {ts}, timestampFila: {ts}, "
+            f"vezesCantadas: {vezes}, youtubeUrl: null{extra}}}")
+
+
+def _montar_fila(page, pedidos_js, antes=""):
+    page.evaluate(f"""
+        {antes}
+        fila = [{', '.join(pedidos_js)}];
+        ordenarFila();
+        atualizarUI();
+    """)
+    return page.evaluate("fila.map(p => p.id)")
+
+
+def test_alternancia_atrasado_a_frente_de_tres_novos(browser, base_url):
+    """(a) 3 pessoas novas (0 cantadas, < 75 min) + 1 pessoa com 2 cantadas
+    esperando 80 min -> atrasado, novo, novo, novo. A lista pública mostra o
+    motivo de espera no atrasado que está à frente de quem cantou menos."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Nova1', 'dev-n1', 30, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 20, agora),
+        _pedido_js(3, 'Nova3', 'dev-n3', 10, agora),
+        _pedido_js(4, 'Veterana', 'dev-v', 80, agora, vezes=2),
+    ])
+    motivo = page.evaluate(
+        "document.querySelector('#proximos-list li')?.innerText || ''")
+    esperado_motivo = page.evaluate("t('proximos_motivo_atrasado', {minutos: 80})")
+    ok = ids == [4, 1, 2, 3] and esperado_motivo in motivo and not erros
+    registrar("Alternância: atrasado (2 cantadas, 80 min) vem antes de 3 novos, com motivo de espera",
+               ok, f"ids={ids}, motivo={motivo!r}, esperado={esperado_motivo!r}, erros={erros}")
+    context.close()
+
+
+def test_alternancia_dois_atrasados_dois_novos(browser, base_url):
+    """(b) 2 atrasados + 2 novos -> atrasado, novo, atrasado, novo."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Nova1', 'dev-n1', 10, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 5, agora),
+        _pedido_js(3, 'Atrasada1', 'dev-a1', 90, agora, vezes=1),
+        _pedido_js(4, 'Atrasada2', 'dev-a2', 80, agora, vezes=2),
+    ])
+    ok = ids == [3, 1, 4, 2] and not erros
+    registrar("Alternância: 2 atrasados + 2 novos ficam atrasado, novo, atrasado, novo", ok,
+               f"ids={ids}")
+    context.close()
+
+
+def test_sem_atrasados_ordem_igual_a_regra_anterior(browser, base_url):
+    """(c) Sem nenhum atrasado, a ordem é a de sempre: vezesCantadas e chegada.
+    Quando um grupo acaba (aqui, o dos atrasados nem existe), o outro segue
+    na própria ordem."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Duas', 'dev-1', 70, agora, vezes=2),
+        _pedido_js(2, 'Uma', 'dev-2', 60, agora, vezes=1),
+        _pedido_js(3, 'ZeroTarde', 'dev-3', 5, agora),
+        _pedido_js(4, 'ZeroCedo', 'dev-4', 40, agora),
+    ])
+    ok = ids == [4, 3, 2, 1] and not erros
+    registrar("Sem atrasados, a fila mantém a ordem por cantadas e chegada", ok, f"ids={ids}")
+
+    # Um grupo acaba: 1 atrasado + 3 normais -> atrasado e depois normais em ordem.
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'Duas', 'dev-1', 70, agora, vezes=2),
+        _pedido_js(2, 'Uma', 'dev-2', 60, agora, vezes=1),
+        _pedido_js(3, 'ZeroTarde', 'dev-3', 5, agora),
+        _pedido_js(5, 'Atrasada', 'dev-5', 100, agora, vezes=3),
+    ])
+    ok2 = ids2 == [5, 3, 2, 1] and not erros
+    registrar("Quando o grupo dos atrasados acaba, os normais seguem na própria ordem", ok2,
+               f"ids={ids2}")
+    context.close()
+
+
+def test_alternancia_nao_cola_mesma_pessoa_entre_grupos(browser, base_url):
+    """(d) Mesma pessoa com um pedido atrasado e um normal: os dois não
+    aparecem seguidos quando há outra pessoa no mesmo grupo da vez."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 80, agora, vezes=1),   # atrasado
+        _pedido_js(2, 'PessoaB', 'dev-b', 78, agora, vezes=1),   # atrasado
+        _pedido_js(3, 'PessoaA', 'dev-a', 5, agora, vezes=1),    # normal
+        _pedido_js(4, 'PessoaC', 'dev-c', 3, agora, vezes=1),    # normal
+    ])
+    ok = ids == [1, 4, 2, 3] and not erros
+    registrar("Alternância evita a mesma pessoa seguida usando outro pedido do mesmo grupo", ok,
+               f"ids={ids}")
+
+    # Sem alternativa no grupo da vez, aceita a repetição (não troca de grupo).
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 80, agora, vezes=1),   # atrasado
+        _pedido_js(2, 'PessoaB', 'dev-b', 78, agora, vezes=1),   # atrasado
+        _pedido_js(3, 'PessoaA', 'dev-a', 5, agora, vezes=1),    # único normal
+    ])
+    ok2 = ids2 == [1, 3, 2] and not erros
+    registrar("Sem alternativa no mesmo grupo, a repetição é aceita sem trocar de grupo", ok2,
+               f"ids={ids2}")
+    context.close()
+
+
+def test_ultimo_cantor_no_topo_troca_dentro_do_mesmo_grupo(browser, base_url):
+    """(e) Último cantor no topo é trocado por alguém do MESMO grupo; se não
+    houver ninguém elegível no grupo do topo, ele continua no topo (a
+    alternativa nunca vem do outro grupo)."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    chave_a = "ultimoCantorKey = obterChaveAntiSequencia({id: 1, deviceId: 'dev-a'});"
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 90, agora, vezes=1),   # atrasado
+        _pedido_js(2, 'PessoaB', 'dev-b', 80, agora, vezes=1),   # atrasado
+        _pedido_js(3, 'PessoaN', 'dev-n', 2, agora),             # normal
+    ], antes=chave_a)
+    ok = ids == [2, 3, 1] and not erros
+    registrar("Último cantor no topo é trocado por alguém do mesmo grupo (atrasados)", ok,
+               f"ids={ids}")
+
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 90, agora, vezes=1),   # único atrasado
+        _pedido_js(3, 'PessoaN', 'dev-n', 2, agora),             # normal
+    ], antes=chave_a)
+    ok2 = ids2 == [1, 3] and not erros
+    registrar("Último cantor no topo não é trocado por alguém de outro grupo", ok2,
+               f"ids={ids2}")
+    context.close()
+
+
+def test_telao_usa_a_mesma_alternancia_do_dj(browser, base_url):
+    """O telão (display.html) tem a própria cópia da ordenação; ela precisa
+    produzir a mesma ordem que ordenarFila() do DJ com atrasados e normais."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    pedidos = [
+        _pedido_js(1, 'Nova1', 'dev-n1', 10, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 5, agora),
+        _pedido_js(3, 'PessoaA', 'dev-a', 90, agora, vezes=1),
+        _pedido_js(4, 'PessoaB', 'dev-b', 80, agora, vezes=1),
+        _pedido_js(5, 'PessoaA', 'dev-a', 4, agora, vezes=1),
+        _pedido_js(6, 'Ausente', 'dev-x', 100, agora, extra=f", ausenteDesde: {agora}"),
+    ]
+    ultimo = "{id: 99, deviceId: 'dev-a'}"
+    ids_dj = _montar_fila(page, pedidos, antes=f"ultimoCantorKey = obterChaveAntiSequencia({ultimo});")
+    ids_dj_ativos = [i for i in ids_dj if i != 6]
+    context.close()
+
+    context2 = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 720})
+    page2 = context2.new_page()
+    erros2 = []
+    page2.on("pageerror", lambda exc: erros2.append(str(exc)))
+    page2.goto(f"{base_url}/display.html?bar=teste2")
+    page2.wait_for_timeout(300)
+    ids_telao = page2.evaluate(
+        f"ordenarFilaDoTelão([{', '.join(pedidos)}], {ultimo}).map(p => p.id)")
+    ok = ids_telao == ids_dj_ativos == [4, 1, 3, 2, 5] and not erros and not erros2
+    registrar("Telão usa a mesma alternância atrasados/normais do DJ", ok,
+               f"dj={ids_dj_ativos}, telao={ids_telao}, erros={erros}")
+    context2.close()
+
+
+def test_subir_descer_so_troca_dentro_do_mesmo_grupo(browser, base_url):
+    """(f) acaoSubir não coloca um normal à frente de um atrasado, nem
+    acaoPular (Descer) coloca um atrasado atrás de um normal. Dentro do mesmo
+    grupo a troca funciona com o vizinho mais próximo do grupo e o ajuste
+    manual não muda quem está no grupo dos atrasados."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    alertas = []
+    page.on("dialog", lambda d: (alertas.append(d.message), d.dismiss()))
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Atrasada', 'dev-a', 80, agora, vezes=2),
+        _pedido_js(2, 'Normal1', 'dev-n1', 20, agora),
+        _pedido_js(3, 'Normal2', 'dev-n2', 10, agora),
+    ])
+    # [1(A), 2(N), 3(N)]
+    page.evaluate("acaoSubir(2)")
+    page.wait_for_timeout(100)
+    apos_subir_normal = page.evaluate("fila.map(p => p.id)")
+    page.evaluate("acaoPular(1)")
+    page.wait_for_timeout(100)
+    apos_descer_atrasado = page.evaluate("fila.map(p => p.id)")
+    bloqueios = len(alertas)
+
+    page.evaluate("acaoSubir(3)")
+    page.wait_for_timeout(100)
+    apos_subir_no_grupo = page.evaluate("fila.map(p => p.id)")
+    grupos = page.evaluate(
+        "fila.map(p => [p.id, estourouEsperaMaxima(p, Date.now())])")
+
+    ok = (ids == [1, 2, 3]
+          and apos_subir_normal == [1, 2, 3]
+          and apos_descer_atrasado == [1, 2, 3]
+          and bloqueios == 2
+          and apos_subir_no_grupo == [1, 3, 2]
+          and grupos == [[1, True], [3, False], [2, False]]
+          and len(alertas) == 2
+          and not erros)
+    registrar("Subir/Descer só troca com vizinho do mesmo grupo (atrasado/normal)", ok,
+               f"inicial={ids}, subir_normal={apos_subir_normal}, descer_atrasado={apos_descer_atrasado}, "
+               f"subir_no_grupo={apos_subir_no_grupo}, grupos={grupos}, alertas={len(alertas)}, erros={erros}")
+
+    # Dois atrasados: Subir o segundo troca com o primeiro atrasado, pulando o
+    # normal do meio, e ele continua atrasado (calculado pelo horário original).
+    ids2 = _montar_fila(page, [
+        _pedido_js(11, 'Atr1', 'dev-a1', 100, agora, vezes=1),
+        _pedido_js(12, 'Atr2', 'dev-a2', 80, agora, vezes=1),
+        _pedido_js(13, 'Nor1', 'dev-n1', 10, agora),
+    ])
+    page.evaluate("acaoSubir(12)")
+    page.wait_for_timeout(100)
+    apos = page.evaluate("fila.map(p => [p.id, estourouEsperaMaxima(p, Date.now())])")
+    ok2 = (ids2 == [11, 13, 12]
+           and apos == [[12, True], [13, False], [11, True]]
+           and len(alertas) == 2 and not erros)
+    registrar("Subir entre atrasados pula o normal do meio e mantém a alternância", ok2,
+               f"inicial={ids2}, apos={apos}, alertas={len(alertas)}")
     context.close()
 
 def test_fila_evita_pedidos_consecutivos_da_mesma_pessoa(browser, base_url):

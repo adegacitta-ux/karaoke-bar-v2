@@ -137,39 +137,61 @@
       const mesa=normalizarMesa(pedido?.mesa);
       return mesa ? nome+' · Mesa '+mesa : nome;
     }
+    // Replica ordenarFila() do index.html: os ativos são divididos em atrasados
+    // (75 min ou mais de espera) e normais; cada grupo é ordenado por vezes
+    // cantadas e chegada e intercalado por pessoa; o último cantor só é trocado
+    // dentro do grupo do topo; a fila final alterna 1 atrasado, 1 normal,
+    // começando pelos atrasados, sem colar a mesma pessoa quando há outra no
+    // mesmo grupo. Quando um grupo acaba, o outro segue na própria ordem.
     function ordenarFilaDoTelão(fila, ultimoCantor){
       const agora=Date.now();
       const atrasado=p=>(agora-(p.timestampFila||p.timestamp||agora))>=75*60000;
       const ativos=fila.filter(p=>p && !p.ausenteDesde);
-      // Mesma hierarquia do DJ: menos vezes cantadas, depois prioridade de 75 min
-      // dentro da mesma contagem e, por fim, ordem de chegada.
-      const ordenados=[...ativos].sort((a,b)=>{
+      const comparar=(a,b)=>{
         const diff=(Number(a.vezesCantadas)||0)-(Number(b.vezesCantadas)||0);
         if(diff)return diff;
-        const aa=atrasado(a),ab=atrasado(b);
-        if(aa!==ab)return aa?-1:1;
         return (a.timestampFila||a.timestamp||0)-(b.timestampFila||b.timestamp||0);
-      });
-      const restantes=[...ordenados],resultado=[],vistos=new Set();
-      while(restantes.length){
-        let idx=restantes.findIndex(p=>!vistos.has(chaveCantor(p)));
-        if(idx<0){vistos.clear();idx=restantes.findIndex(p=>!vistos.has(chaveCantor(p)));}
-        if(idx<0)break;
-        const [pedido]=restantes.splice(idx,1);
-        resultado.push(pedido);
-        vistos.add(chaveCantor(pedido));
-      }
-      // Replica evitarRepeticaoDoUltimoCantor: só troca dentro da mesma faixa
-      // de vezes cantadas e do mesmo grupo de espera (>75 min / até 75 min).
-      if(ultimoCantor && resultado.length>1 && chaveCantor(resultado[0])===chaveCantor(ultimoCantor)){
-        const primeiro=resultado[0];
-        const alternativa=resultado.findIndex((pedido,indice)=>
+      };
+      const intercalarPorPessoa=ordenados=>{
+        const restantes=[...ordenados],resultado=[],vistos=new Set();
+        while(restantes.length){
+          let idx=restantes.findIndex(p=>!vistos.has(chaveCantor(p)));
+          if(idx<0){vistos.clear();idx=restantes.findIndex(p=>!vistos.has(chaveCantor(p)));}
+          if(idx<0)break;
+          const [pedido]=restantes.splice(idx,1);
+          resultado.push(pedido);
+          vistos.add(chaveCantor(pedido));
+        }
+        return resultado;
+      };
+      const atrasados=intercalarPorPessoa(ativos.filter(atrasado).sort(comparar));
+      const normais=intercalarPorPessoa(ativos.filter(p=>!atrasado(p)).sort(comparar));
+      // Replica evitarRepeticaoDoUltimoCantor: só no grupo do topo e só dentro
+      // da mesma faixa de vezes cantadas.
+      const topo=atrasados.length?atrasados:normais;
+      if(ultimoCantor && topo.length>1 && chaveCantor(topo[0])===chaveCantor(ultimoCantor)){
+        const primeiro=topo[0];
+        const alternativa=topo.findIndex((pedido,indice)=>
           indice>0 &&
           chaveCantor(pedido)!==chaveCantor(ultimoCantor) &&
-          (Number(pedido.vezesCantadas)||0)===(Number(primeiro.vezesCantadas)||0) &&
-          atrasado(pedido)===atrasado(primeiro)
+          (Number(pedido.vezesCantadas)||0)===(Number(primeiro.vezesCantadas)||0)
         );
-        if(alternativa>0)resultado.unshift(...resultado.splice(alternativa,1));
+        if(alternativa>0)topo.unshift(...topo.splice(alternativa,1));
+      }
+      const grupos=[atrasados,normais],resultado=[];
+      let vez=0,chaveAnterior=null;
+      while(grupos[0].length||grupos[1].length){
+        if(!grupos[vez].length)vez=1-vez;
+        const grupo=grupos[vez];
+        let idx=0;
+        if(chaveAnterior!==null && chaveCantor(grupo[0])===chaveAnterior){
+          const outra=grupo.findIndex(p=>chaveCantor(p)!==chaveAnterior);
+          if(outra>0)idx=outra;
+        }
+        const [pedido]=grupo.splice(idx,1);
+        resultado.push(pedido);
+        chaveAnterior=chaveCantor(pedido);
+        vez=1-vez;
       }
       // Ausentes não são próximos a cantar; ficam apenas na visão do DJ.
       return resultado;
