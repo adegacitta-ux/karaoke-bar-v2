@@ -745,6 +745,37 @@
         .modo-escuro .conquista--bloqueada { background: transparent; border-color: #4A4A4A; color: #8E8E8E; }
         @media (max-width: 900px) { .live-card--destaques { grid-column: 1 / -1; } }
         @media (max-width: 560px) { .live-card--destaques { grid-column: auto; } }
+        /* Sugestões de "Favoritas da casa" embaixo do campo da música — CSS próprio
+           (não depende do Tailwind via CDN) e com variante pro modo escuro. */
+        .musica-campo-wrap { position: relative; }
+        #sugestoes-musica {
+          position: absolute; left: 0; right: 0; z-index: 40;
+          margin: .25rem 0 0; padding: .25rem 0; list-style: none;
+          background: #ffffff; border: 1px solid #e5e7eb; border-radius: .5rem;
+          box-shadow: 0 10px 25px rgba(0,0,0,.12); max-height: 18rem; overflow-y: auto;
+        }
+        #sugestoes-musica.hidden { display: none; }
+        #sugestoes-musica .sugestao-titulo {
+          padding: .35rem .75rem; font-size: .7rem; font-weight: 700; text-transform: uppercase;
+          letter-spacing: .04em; color: #6366f1;
+        }
+        #sugestoes-musica .sugestao-item {
+          display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+          padding: .5rem .75rem; cursor: pointer; min-height: 2.75rem; outline: none;
+        }
+        #sugestoes-musica .sugestao-item[aria-selected="true"],
+        #sugestoes-musica .sugestao-item:hover { background: #eef2ff; }
+        #sugestoes-musica .sugestao-texto { min-width: 0; }
+        #sugestoes-musica .sugestao-musica { display: block; font-weight: 600; color: #1f2937; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #sugestoes-musica .sugestao-artista { display: block; font-size: .75rem; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #sugestoes-musica .sugestao-vezes { flex: 0 0 auto; font-size: .7rem; color: #b45309; background: #fef3c7; border-radius: 999px; padding: .1rem .5rem; white-space: nowrap; }
+        .modo-escuro #sugestoes-musica { background: #262626; border-color: #3f3f46; box-shadow: 0 10px 25px rgba(0,0,0,.6); }
+        .modo-escuro #sugestoes-musica .sugestao-item[aria-selected="true"],
+        .modo-escuro #sugestoes-musica .sugestao-item:hover { background: #3a3a3c; }
+        .modo-escuro #sugestoes-musica .sugestao-musica { color: #FAFAFA; }
+        .modo-escuro #sugestoes-musica .sugestao-artista { color: #A8A8A8; }
+        .modo-escuro #sugestoes-musica .sugestao-titulo { color: #a5b4fc; }
+        .modo-escuro #sugestoes-musica .sugestao-vezes { color: #fcd34d; background: #2a2312; }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -866,14 +897,15 @@
                                 <p id="erro-mesa" class="hidden text-xs text-red-600 mt-1" role="alert"></p>
                             </div>
 
-                            <div>
+                            <div class="musica-campo-wrap">
                                 <label for="input-musica" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="label_musica">Nome da Música</label>
                                 <div class="song-input-row">
-                                    <input type="text" id="input-musica" required maxlength="100" placeholder="Ex.: Evidências" aria-describedby="erro-musica" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                                    <input type="text" id="input-musica" required maxlength="100" placeholder="Ex.: Evidências" aria-describedby="erro-musica" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoes-musica" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
                                     <button type="button" id="btn-abrir-youtube" onclick="abrirModalYoutube()" aria-label="Buscar o karaokê dessa música no YouTube" data-i18n-aria-label="aria_buscar_youtube" class="flex items-center justify-center text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
                                         <i class="fab fa-youtube text-xl" aria-hidden="true"></i><span class="sr-only">YouTube</span>
                                     </button>
                                 </div>
+                                <ul id="sugestoes-musica" class="hidden" role="listbox" aria-labelledby="input-musica"></ul>
                                 <p id="erro-musica" class="hidden text-xs text-red-600 mt-1" role="alert"></p>
                                 <p class="text-xs text-gray-400 mt-1"><i class="fas fa-lightbulb mr-1" aria-hidden="true"></i><span data-i18n="dica_busca_youtube">Busque o karaokê da música no YouTube</span></p>
                             </div>
@@ -1583,6 +1615,8 @@
                 label_musica: 'Nome da Música',
                 aria_buscar_youtube: 'Buscar o karaokê dessa música no YouTube',
                 dica_busca_youtube: 'Busque o karaokê da música no YouTube',
+                sugestoes_favoritas_titulo: 'Favoritas da casa',
+                sugestoes_vezes: 'pedida {n}x',
                 label_artista: 'Artista',
                 artista_opcional_tag: '(opcional — já veio do YouTube)',
                 btn_enviar_pedido: 'ENVIAR PEDIDO',
@@ -1739,6 +1773,8 @@
                 label_musica: 'Song Name',
                 aria_buscar_youtube: "Search for this song's karaoke on YouTube",
                 dica_busca_youtube: "Search for the song's karaoke on YouTube",
+                sugestoes_favoritas_titulo: 'House favorites',
+                sugestoes_vezes: 'requested {n}x',
                 label_artista: 'Artist',
                 artista_opcional_tag: '(optional — already filled from YouTube)',
                 btn_enviar_pedido: 'SEND REQUEST',
@@ -3722,6 +3758,220 @@
             document.getElementById('input-artista').required = true;
             document.getElementById('artista-opcional-tag').classList.add('hidden');
         });
+
+        // --- FAVORITAS DA CASA (sugestões ao digitar a música) ---
+        // Mostra embaixo do campo da música as mais pedidas do bar, calculadas no
+        // próprio aparelho a partir do historicoPermanente (que já é público pra
+        // leitura). Nada é gravado no banco. A busca só acontece quando a pessoa
+        // foca o campo pela primeira vez, e o resultado fica guardado no aparelho
+        // por algumas horas pra não baixar o histórico de novo a cada visita.
+        // Escolher uma sugestão só preenche os campos: o pedido continua passando
+        // por VALIDADORES e pelo fluxo normal de envio.
+        const FAVORITAS_CACHE_MS = 6 * 60 * 60 * 1000;
+        const FAVORITAS_LIMITE_REGISTROS = 600; // últimos N registros do histórico permanente
+        const FAVORITAS_MAX = 40;
+        const FAVORITAS_MIN_PEDIDOS = 2;
+        const SUGESTOES_VISIVEIS = 5;
+        let favoritasDaCasa = null;
+        let carregandoFavoritas = null;
+        let sugestoesAtuais = [];
+        let sugestaoAtiva = -1;
+
+        function ehUrlYoutubeValida(url) {
+            return typeof url === 'string' && url.length <= 200 && /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\/.+/i.test(url);
+        }
+
+        function calcularFavoritasDaCasa(registros) {
+            const grupos = new Map();
+            (registros || []).forEach(r => {
+                if (!r || typeof r.musica !== 'string') return;
+                const musica = normalizarEspacosPedido(r.musica);
+                if (!musica || /^https?:\/\//i.test(musica)) return;
+                const artista = typeof r.artista === 'string' ? normalizarEspacosPedido(r.artista) : '';
+                const chave = normalizarTexto(musica) + '|' + normalizarTexto(artista);
+                const quando = Number(r.timestamp) || 0;
+                const atual = grupos.get(chave);
+                if (!atual) {
+                    grupos.set(chave, { musica, artista, youtubeUrl: ehUrlYoutubeValida(r.youtubeUrl) ? r.youtubeUrl : null, vezes: 1, ultimo: quando });
+                    return;
+                }
+                atual.vezes += 1;
+                if (quando >= atual.ultimo) {
+                    // Usa a grafia do pedido mais recente; guarda o último link válido do YouTube.
+                    atual.musica = musica;
+                    atual.artista = artista;
+                    atual.ultimo = quando;
+                    if (ehUrlYoutubeValida(r.youtubeUrl)) atual.youtubeUrl = r.youtubeUrl;
+                } else if (!atual.youtubeUrl && ehUrlYoutubeValida(r.youtubeUrl)) {
+                    atual.youtubeUrl = r.youtubeUrl;
+                }
+            });
+            return Array.from(grupos.values())
+                .filter(g => g.vezes >= FAVORITAS_MIN_PEDIDOS)
+                .sort((a, b) => (b.vezes - a.vezes) || (b.ultimo - a.ultimo))
+                .slice(0, FAVORITAS_MAX)
+                .map(({ musica, artista, youtubeUrl, vezes }) => ({ musica, artista, youtubeUrl, vezes }));
+        }
+
+        function carregarFavoritasDaCasa() {
+            if (favoritasDaCasa) return Promise.resolve(favoritasDaCasa);
+            if (carregandoFavoritas) return carregandoFavoritas;
+            try {
+                const cache = JSON.parse(localStorage.getItem(chaveLocal('favoritas_casa')) || 'null');
+                if (cache && Array.isArray(cache.lista) && (Date.now() - cache.em) < FAVORITAS_CACHE_MS) {
+                    favoritasDaCasa = cache.lista;
+                    return Promise.resolve(favoritasDaCasa);
+                }
+            } catch (e) { /* cache corrompido: ignora e busca de novo */ }
+            if (!useFirebase || !db) return Promise.resolve([]); // sem Firebase ainda: tenta de novo no próximo foco
+
+            carregandoFavoritas = db.ref(caminhoBar('historicoPermanente'))
+                .orderByChild('timestamp').limitToLast(FAVORITAS_LIMITE_REGISTROS).once('value')
+                .then(snapshot => {
+                    favoritasDaCasa = calcularFavoritasDaCasa(objetoParaArray(snapshot.val()));
+                    try {
+                        localStorage.setItem(chaveLocal('favoritas_casa'), JSON.stringify({ em: Date.now(), lista: favoritasDaCasa }));
+                    } catch (e) { /* armazenamento cheio ou bloqueado: segue só em memória */ }
+                    return favoritasDaCasa;
+                })
+                .catch(error => {
+                    console.warn('Não deu pra carregar as favoritas da casa:', error);
+                    return [];
+                })
+                .finally(() => { carregandoFavoritas = null; });
+            return carregandoFavoritas;
+        }
+
+        function filtrarFavoritas(lista, termo) {
+            const busca = normalizarTexto(normalizarEspacosPedido(termo || ''));
+            if (!busca) return lista.slice(0, SUGESTOES_VISIVEIS);
+            if (busca.length < 2) return [];
+            const palavras = busca.split(' ');
+            const pontuadas = [];
+            lista.forEach((fav, indice) => {
+                const musica = normalizarTexto(fav.musica);
+                const texto = musica + ' ' + normalizarTexto(fav.artista);
+                if (!palavras.every(p => texto.includes(p))) return;
+                // Começar pelo nome da música vem primeiro; depois, a ordem de popularidade.
+                const pontos = musica.startsWith(busca) ? 0 : 1;
+                pontuadas.push({ fav, pontos, indice });
+            });
+            return pontuadas
+                .sort((a, b) => (a.pontos - b.pontos) || (a.indice - b.indice))
+                .slice(0, SUGESTOES_VISIVEIS)
+                .map(p => p.fav);
+        }
+
+        function fecharSugestoesMusica() {
+            const lista = document.getElementById('sugestoes-musica');
+            const input = document.getElementById('input-musica');
+            if (!lista || !input) return;
+            lista.classList.add('hidden');
+            lista.innerHTML = '';
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+            sugestoesAtuais = [];
+            sugestaoAtiva = -1;
+        }
+
+        function renderizarSugestoesMusica() {
+            const lista = document.getElementById('sugestoes-musica');
+            const input = document.getElementById('input-musica');
+            if (!lista || !input || !favoritasDaCasa || document.activeElement !== input) return;
+            sugestoesAtuais = filtrarFavoritas(favoritasDaCasa, input.value);
+            if (sugestoesAtuais.length === 0) { fecharSugestoesMusica(); return; }
+            // Se o texto digitado já é exatamente a única sugestão, não precisa insistir.
+            if (sugestoesAtuais.length === 1 && normalizarTexto(sugestoesAtuais[0].musica) === normalizarTexto(normalizarEspacosPedido(input.value))) {
+                fecharSugestoesMusica();
+                return;
+            }
+            if (sugestaoAtiva >= sugestoesAtuais.length) sugestaoAtiva = -1;
+            lista.innerHTML = `<li class="sugestao-titulo" role="presentation"><i class="fas fa-fire mr-1" aria-hidden="true"></i>${escaparHtml(t('sugestoes_favoritas_titulo'))}</li>` +
+                sugestoesAtuais.map((fav, i) => `
+                    <li id="sugestao-musica-${i}" class="sugestao-item" role="option" tabindex="-1" aria-selected="${i === sugestaoAtiva}" data-indice="${i}">
+                        <span class="sugestao-texto">
+                            <span class="sugestao-musica">${escaparHtml(fav.musica)}</span>
+                            ${fav.artista ? `<span class="sugestao-artista">${escaparHtml(fav.artista)}</span>` : ''}
+                        </span>
+                        <span class="sugestao-vezes">${escaparHtml(t('sugestoes_vezes', { n: fav.vezes }))}</span>
+                    </li>`).join('');
+            lista.classList.remove('hidden');
+            input.setAttribute('aria-expanded', 'true');
+            if (sugestaoAtiva >= 0) input.setAttribute('aria-activedescendant', `sugestao-musica-${sugestaoAtiva}`);
+            else input.removeAttribute('aria-activedescendant');
+        }
+
+        function escolherSugestaoMusica(indice) {
+            const fav = sugestoesAtuais[indice];
+            if (!fav) return;
+            const inputMusica = document.getElementById('input-musica');
+            const inputArtista = document.getElementById('input-artista');
+            const tagOpcional = document.getElementById('artista-opcional-tag');
+            // Setar .value por JS não dispara o 'input' que desfaz a escolha do YouTube.
+            inputMusica.value = fav.musica.slice(0, 100);
+            inputArtista.value = (fav.artista || '').slice(0, 100);
+            if (fav.youtubeUrl) {
+                // Já foi pedida com um vídeo do YouTube: reaproveita o link, igual a escolher no modal.
+                youtubeUrlSelecionada = fav.youtubeUrl;
+                inputArtista.required = false;
+                tagOpcional.classList.remove('hidden');
+            } else {
+                youtubeUrlSelecionada = null;
+                inputArtista.required = true;
+                tagOpcional.classList.add('hidden');
+            }
+            fecharSugestoesMusica();
+            validarCampoMusica();
+            if (inputArtista.value || !inputArtista.required) validarCampoArtista();
+            else inputArtista.focus();
+        }
+
+        (function configurarSugestoesMusica() {
+            const input = document.getElementById('input-musica');
+            const lista = document.getElementById('sugestoes-musica');
+            if (!input || !lista) return;
+
+            input.addEventListener('focus', () => {
+                carregarFavoritasDaCasa().then(() => renderizarSugestoesMusica());
+            });
+            input.addEventListener('input', () => {
+                sugestaoAtiva = -1;
+                renderizarSugestoesMusica();
+            });
+            // As sugestões têm tabindex="-1": um toque nelas move o foco pra lista
+            // (relatedTarget), e aí não fechamos antes do click escolher.
+            const fecharSeFocoSaiu = (e) => {
+                const destino = e.relatedTarget;
+                if (destino && (destino === input || lista.contains(destino))) return;
+                fecharSugestoesMusica();
+            };
+            input.addEventListener('blur', fecharSeFocoSaiu);
+            lista.addEventListener('focusout', fecharSeFocoSaiu);
+            input.addEventListener('keydown', (e) => {
+                if (lista.classList.contains('hidden') || sugestoesAtuais.length === 0) return;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const passo = e.key === 'ArrowDown' ? 1 : -1;
+                    sugestaoAtiva = (sugestaoAtiva + passo + sugestoesAtuais.length + 1) % (sugestoesAtuais.length + 1);
+                    if (sugestaoAtiva === sugestoesAtuais.length) sugestaoAtiva = -1;
+                    renderizarSugestoesMusica();
+                } else if (e.key === 'Enter' && sugestaoAtiva >= 0) {
+                    e.preventDefault(); // escolhe a sugestão em vez de enviar o formulário
+                    escolherSugestaoMusica(sugestaoAtiva);
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    fecharSugestoesMusica();
+                }
+            });
+            // mousedown com preventDefault mantém o foco (e o teclado do celular) no campo;
+            // a escolha em si acontece no click, que não dispara ao rolar a lista com o dedo.
+            lista.addEventListener('mousedown', (e) => { if (e.target.closest('.sugestao-item')) e.preventDefault(); });
+            lista.addEventListener('click', (e) => {
+                const item = e.target.closest('.sugestao-item');
+                if (!item) return;
+                escolherSugestaoMusica(Number(item.dataset.indice));
+            });
+        })();
 
         // --- LÓGICA PRINCIPAL ---
 
