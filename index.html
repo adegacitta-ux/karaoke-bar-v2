@@ -784,7 +784,7 @@
                 <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
                         <h2 class="text-2xl font-bold" data-i18n="peca_sua_musica_titulo">Peça sua Música</h2>
-                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.</p>
+                        <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">A ordem é: menos vezes cantadas primeiro; no empate, vale a ordem de chegada. Pedidos com 75 min ou mais de espera entram intercalados, um a um, com os demais.</p>
                     </div>
 
                     <div class="p-6 client-form-body">
@@ -950,7 +950,7 @@
                             A lista atualiza sozinha.
                         </div>
                         <p class="mt-3 text-center text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2" data-i18n="proximos_regra_fila">
-                            Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 minutos ou mais têm prioridade; depois, vale a ordem de chegada. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.
+                            Primeiro, quem cantou menos vezes; no empate, vale a ordem de chegada. Pedidos com 75 min ou mais de espera são intercalados um a um com os demais. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.
                         </p>
                     </div>
                 </div>
@@ -981,12 +981,12 @@
                             <div class="px-3 pb-3 space-y-2">
                                 <ul class="pl-4 text-xs leading-relaxed list-disc space-y-1">
                                     <li data-i18n="fila_regra_menos">Quem cantou menos vezes nesta noite tem prioridade.</li>
-                                    <li data-i18n="fila_regra_atraso">Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.</li>
+                                    <li data-i18n="fila_regra_atraso">Pedidos com 75 minutos ou mais de espera são chamados intercalados, um a um, com os demais.</li>
                                     <li data-i18n="fila_regra_chegada">Se continuar empatado, vale a ordem de chegada.</li>
                                     <li data-i18n="fila_regra_repeticao">Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.</li>
                                 </ul>
                                 <p class="text-xs leading-relaxed text-gray-500" data-i18n="espera_estimativa_aviso">O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.</p>
-                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.</p>
+                                <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_ausencia_aviso">A partir de 75 min de espera, seu pedido passa a ser chamado de forma intercalada com os pedidos novos, mesmo que você já tenha cantado mais. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.</p>
                                 <p class="text-xs leading-relaxed text-gray-500" data-i18n="chamada_telao_aviso">Acompanhe o Telão e fique atento à chamada da equipe. Quando a chamada automática estiver ativa, o próximo é chamado 5 segundos após o fim da apresentação; o aviso por voz depende das opções do DJ e do volume do aparelho.</p>
                                 <p class="text-xs leading-relaxed text-center" data-i18n="conteudo_respeito">Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.</p>
                             </div>
@@ -1039,7 +1039,7 @@
 
                     <div class="admin-settings-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
                         <h3 class="text-lg font-bold mb-4 border-b border-gray-200 pb-2">Configurações</h3>
-                        <p class="admin-reading-copy text-xs mb-4">A fila prioriza primeiro quem cantou menos vezes. Dentro da mesma faixa, pedidos que passaram de 75 minutos têm prioridade; depois vale a ordem de chegada.</p>
+                        <p class="admin-reading-copy text-xs mb-4">A fila prioriza primeiro quem cantou menos vezes e, no empate, a ordem de chegada. Pedidos que passaram de 75 minutos formam um grupo à parte, intercalado 1 a 1 com os demais (começando por eles).</p>
                         <p class="admin-reading-copy text-xs mb-4">Mantenha uma aba do DJ autenticada aberta a noite toda. Ausentes com mais de 60 min só são removidos da fila por ela.</p>
                         <label class="mb-4 flex items-center justify-between bg-gray-700 border border-gray-600 p-3 rounded-lg text-sm cursor-pointer select-none">
                             <span><i class="fas fa-forward mr-2 text-indigo-400" aria-hidden="true"></i><span data-i18n="auto_proximo_label">Chamar próximo automaticamente</span></span>
@@ -1500,9 +1500,9 @@
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
                 peca_sua_musica_titulo: 'Peça sua Música',
-                peca_sua_musica_subtitulo: 'A ordem é: menos vezes cantadas primeiro; entre pessoas com a mesma contagem, pedidos com 75 min ou mais têm prioridade; no empate, vale a ordem de chegada.',
+                peca_sua_musica_subtitulo: 'A ordem é: menos vezes cantadas primeiro; no empate, vale a ordem de chegada. Pedidos com 75 min ou mais de espera entram intercalados, um a um, com os demais.',
                 espera_estimativa_aviso: 'O tempo é uma estimativa. Pode variar conforme a duração das músicas, os pedidos da mesma mesa e o ritmo da noite.',
-                chamada_ausencia_aviso: 'A partir de 75 min, seu pedido ganha prioridade entre pessoas com a mesma contagem. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.',
+                chamada_ausencia_aviso: 'A partir de 75 min de espera, seu pedido passa a ser chamado de forma intercalada com os pedidos novos, mesmo que você já tenha cantado mais. Os 60 min são outra regra: só começam quando o DJ chama e marca você como ausente; ao atingir esse prazo, o pedido pode ser removido.',
                 live_now_label: 'Cantando agora',
                 live_next_label: 'Próximo da fila',
                 live_queue_label: 'Pessoas na fila',
@@ -1537,7 +1537,7 @@
                 pedido_duplicado_confirmar: 'Já existe um pedido de {musica} na Mesa {mesa}. Quer enviar outro mesmo assim?',
                 chamada_telao_aviso: 'Acompanhe o Telão e fique atento à chamada da equipe. Quando a chamada automática estiver ativa, o próximo é chamado 5 segundos após o fim da apresentação; o aviso por voz depende das opções do DJ e do volume do aparelho.',
                 fila_regra_menos: 'Quem cantou menos vezes nesta noite tem prioridade.',
-                fila_regra_atraso: 'Entre pessoas com a mesma contagem, pedidos com 75 minutos ou mais passam à frente.',
+                fila_regra_atraso: 'Pedidos com 75 minutos ou mais de espera são chamados intercalados, um a um, com os demais.',
                 fila_regra_chegada: 'Se continuar empatado, vale a ordem de chegada.',
                 fila_regra_repeticao: 'Quando a prioridade é equivalente, evitamos a mesma pessoa em apresentações seguidas se houver outra opção.',
                 conteudo_respeito: 'Escolha músicas com respeito a todos. Não são permitidos conteúdos políticos, de torcida, religiosos ou com palavrões.',
@@ -1562,8 +1562,9 @@
                 proximos_mostrando: 'Mostrando até 10 próximos.',
                 proximos_vazio: 'Nenhuma música na fila no momento.',
                 proximos_nota_realtime: 'A lista atualiza sozinha.',
-                proximos_regra_fila: 'Primeiro, quem cantou menos vezes. Com a mesma contagem, pedidos com 75 min ou mais passam à frente; no empate, vale a ordem de chegada. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.',
+                proximos_regra_fila: 'Primeiro, quem cantou menos vezes; no empate, vale a ordem de chegada. Pedidos com 75 min ou mais de espera são intercalados um a um com os demais. Também evitamos repetir a mesma pessoa em apresentações seguidas quando há outra opção equivalente.',
                 proximos_motivo_espera: 'esperando há {minutos} min',
+                proximos_motivo_atrasado: 'esperando há {minutos} min (prioridade de 75 min)',
                 proximos_motivo_nunca_cantou: 'ainda não cantou hoje',
                 proximos_motivo_empate: 'pediu primeiro no empate',
                 proximos_motivo_menos_cantou: 'cantou menos hoje',
@@ -1633,9 +1634,9 @@
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
                 peca_sua_musica_titulo: 'Request Your Song',
-                peca_sua_musica_subtitulo: 'Order: fewer songs sung first; among people with the same count, requests waiting 75 minutes or more get priority; if still tied, the earlier request goes first.',
+                peca_sua_musica_subtitulo: 'Order: fewer songs sung first; if tied, the earlier request goes first. Requests waiting 75 minutes or more are interleaved one by one with the others.',
                 espera_estimativa_aviso: 'This is an estimate. It may change with song lengths, requests from the same table, and the pace of the night.',
-                chamada_ausencia_aviso: 'At 75 minutes or more, your request gets priority among people with the same count. The 60-minute rule is separate: it starts only after the DJ calls you and marks you absent; when that period ends, your request may be removed.',
+                chamada_ausencia_aviso: 'After waiting 75 minutes, your request is called alternately with newer requests, even if you have sung more. The 60-minute rule is separate: it starts only after the DJ calls you and marks you absent; when that period ends, your request may be removed.',
                 live_now_label: 'Singing now',
                 live_next_label: 'Next in queue',
                 live_queue_label: 'People in queue',
@@ -1670,7 +1671,7 @@
                 pedido_duplicado_confirmar: 'There is already a {musica} request at Table {mesa}. Send another one anyway?',
                 chamada_telao_aviso: 'Watch the screen and listen for the team. When automatic calling is enabled, the next singer is called 5 seconds after a performance ends; voice announcements depend on the DJ settings and device volume.',
                 fila_regra_menos: 'People who have sung fewer times tonight have priority.',
-                fila_regra_atraso: 'Among people with the same count, requests waiting 75 minutes or more move ahead.',
+                fila_regra_atraso: 'Requests waiting 75 minutes or more are called alternately, one by one, with the others.',
                 fila_regra_chegada: 'If still tied, the earlier request goes first.',
                 fila_regra_repeticao: 'When priority is equivalent, we avoid back-to-back performances by the same person if another option is available.',
                 conteudo_respeito: 'Choose songs respectfully. Political, team-support, religious, or profane content is not allowed.',
@@ -1695,8 +1696,9 @@
                 proximos_mostrando: 'Showing up to 10 next.',
                 proximos_vazio: 'No songs in the queue right now.',
                 proximos_nota_realtime: 'The list updates automatically.',
-                proximos_regra_fila: 'First, whoever has sung fewer times. With the same count, requests waiting 75 minutes or more move ahead; then the earlier request goes first. We also avoid back-to-back performances by the same person when an equivalent alternative is available.',
+                proximos_regra_fila: 'First, whoever has sung fewer times; if tied, the earlier request goes first. Requests waiting 75 minutes or more are interleaved one by one with the others. We also avoid back-to-back performances by the same person when an equivalent alternative is available.',
                 proximos_motivo_espera: 'waiting {minutos} min',
+                proximos_motivo_atrasado: 'waiting {minutos} min (75-minute priority)',
                 proximos_motivo_nunca_cantou: "hasn't sung today",
                 proximos_motivo_empate: 'requested first in the tie',
                 proximos_motivo_menos_cantou: 'has sung less today',
@@ -2724,7 +2726,7 @@
                 const textoEstimativa = pedido.ausenteDesde
                     ? t('meu_pedido_ausente_info')
                     : (posicao > 0 ? t('meu_pedido_estimativa', { minutos: posicao * TEMPO_MEDIO_MUSICA }) : '');
-                const _restoTeto = Math.ceil((MINUTOS_ESPERA_MAXIMA * 60000 - (Date.now() - (pedido.timestampFila || pedido.timestamp))) / 60000);
+                const _restoTeto = Math.ceil((MINUTOS_ESPERA_MAXIMA * 60000 - (Date.now() - obterChegadaParaAtraso(pedido, Date.now()))) / 60000);
                 const textoTeto = (!pedido.ausenteDesde && posicao > 0 && _restoTeto > 0)
                     ? t('meu_pedido_teto', { minutos: _restoTeto }) : '';
                 const corFundo = (!pedido.ausenteDesde && posicao === 0) ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-gray-200';
@@ -4185,13 +4187,39 @@
         // só pra evitar dois pedidos seguidos da mesma pessoa.
         // A proteção anti-sequência pode adiar o pedido repetido uma posição para intercalar outro cantor.
 
-        // Teto de espera de 75 minutos. Os pedidos que atingiram esse limite
-        // ficam à frente dos demais; a rotação entre pessoas acontece dentro de
-        // cada grupo para não permitir que pedidos normais ultrapassem os atrasados.
+        // Teto de espera de 75 minutos. Divide os pedidos ativos em dois grupos:
+        // "atrasados" (esperando há 75 min ou mais) e "normais" (o restante).
+        // ordenarFila() INTERCALA os dois grupos 1 a 1, começando pelos atrasados
+        // quando os dois têm pedidos; quando um grupo acaba, o outro segue na
+        // sua própria ordem. Assim, quem já cantou não espera indefinidamente
+        // enquanto continua chegando gente nova, e quem acabou de chegar também
+        // não fica parado atrás de uma fila inteira de atrasados.
         const MINUTOS_ESPERA_MAXIMA = 75;
 
+        // Ajustes do DJ (Subir/Descer) são temporários: o horário original é
+        // restaurado antes da próxima atualização automática da fila (10s).
+        // Assim, o DJ consegue intercalar uma rodada sem transformar a escolha
+        // manual em prioridade permanente. Ver agendarRestauracaoAjusteFila().
+        // Declarado aqui (antes de estourouEsperaMaxima) porque o cálculo de
+        // atraso consulta o horário original guardado no ajuste.
+        const ajustesTemporariosFila = new Map();
+
+        // Horário que conta para o teto de 75 min. Enquanto um ajuste manual do
+        // DJ estiver ativo, usa o horário ORIGINAL guardado no ajuste: mexer na
+        // ordem com Subir/Descer altera timestampFila, mas não pode fazer um
+        // pedido entrar ou sair do grupo dos atrasados sem querer.
+        function obterChegadaParaAtraso(pedido, agora) {
+            const atual = pedido.timestampFila || pedido.timestamp || agora;
+            const ajuste = ajustesTemporariosFila.get(String(pedido.id));
+            if (ajuste && Number(atual) === Number(ajuste.timestampAjustado)
+                && ajuste.timestampOriginal) {
+                return ajuste.timestampOriginal;
+            }
+            return atual;
+        }
+
         function estourouEsperaMaxima(pedido, agora) {
-            const chegada = pedido.timestampFila || pedido.timestamp || agora;
+            const chegada = obterChegadaParaAtraso(pedido, agora);
             return (agora - chegada) >= MINUTOS_ESPERA_MAXIMA * 60000;
         }
 
@@ -4229,63 +4257,109 @@
         }
 
         // A pessoa que acabou de cantar não volta imediatamente ao topo quando
-        // há outra pessoa elegível dentro do mesmo grupo de espera.
-        function evitarRepeticaoDoUltimoCantor(pedidos, agora) {
-            if (!ultimoCantorKey || pedidos.length < 2) return pedidos;
+        // há outra pessoa elegível. Recebe só o grupo (atrasados OU normais) que
+        // vai ocupar o topo da fila, já na ordem desse grupo: a alternativa vem
+        // sempre do MESMO grupo do primeiro item, é a primeira elegível na ordem
+        // do grupo e precisa estar na mesma faixa de vezesCantadas. Como a troca
+        // acontece dentro do grupo, a alternância atrasado/normal não é afetada.
+        function evitarRepeticaoDoUltimoCantor(grupo) {
+            if (!ultimoCantorKey || grupo.length < 2) return grupo;
 
-            const primeiro = pedidos[0];
-            const primeiroEhAtrasado = estourouEsperaMaxima(primeiro, agora);
-            const primeiraFaixaDeCantadas = primeiro.vezesCantadas || 0;
+            const primeiro = grupo[0];
             if (obterChaveAntiSequencia(primeiro) !== ultimoCantorKey) {
-                return pedidos;
+                return grupo;
             }
 
-            // A troca para evitar repetição só pode acontecer dentro da mesma
-            // faixa de vezes cantadas. Assim, esta proteção nunca promove alguém
-            // que já cantou acima de quem ainda não cantou.
-            const alternativa = pedidos.findIndex((pedido, indice) =>
+            // A troca só pode acontecer dentro da mesma faixa de vezes cantadas.
+            // Assim, esta proteção nunca promove alguém que já cantou acima de
+            // quem ainda não cantou dentro do grupo.
+            const primeiraFaixaDeCantadas = primeiro.vezesCantadas || 0;
+            const alternativa = grupo.findIndex((pedido, indice) =>
                 indice > 0 &&
                 obterChaveAntiSequencia(pedido) !== ultimoCantorKey &&
-                (pedido.vezesCantadas || 0) === primeiraFaixaDeCantadas &&
-                estourouEsperaMaxima(pedido, agora) === primeiroEhAtrasado
+                (pedido.vezesCantadas || 0) === primeiraFaixaDeCantadas
             );
 
             if (alternativa > 0) {
-                const [pedidoAlternativo] = pedidos.splice(alternativa, 1);
-                pedidos.unshift(pedidoAlternativo);
+                const [pedidoAlternativo] = grupo.splice(alternativa, 1);
+                grupo.unshift(pedidoAlternativo);
             }
 
-            return pedidos;
+            return grupo;
         }
 
+        // Ordem interna de cada grupo (atrasados ou normais): quem cantou menos
+        // vezes primeiro; no empate, quem chegou antes (timestampFila || timestamp).
+        function compararPrioridadeDentroDoGrupo(a, b) {
+            const diferencaVezes = (a.vezesCantadas || 0) - (b.vezesCantadas || 0);
+            if (diferencaVezes !== 0) return diferencaVezes;
+            return (a.timestampFila || a.timestamp || 0) -
+                   (b.timestampFila || b.timestamp || 0);
+        }
+
+        // Junta os dois grupos alternando 1 a 1: atrasado, normal, atrasado,
+        // normal... Começa pelos atrasados quando os dois grupos têm pedidos.
+        // Quando um grupo acaba, o restante do outro vem em sequência, na ordem
+        // dele. Ao juntar, evita a mesma pessoa duas vezes seguidas: se o próximo
+        // item do grupo da vez é da mesma pessoa do item anterior, pega o próximo
+        // item do MESMO grupo que seja de outra pessoa; se não existir, aceita a
+        // repetição. Nunca troca de grupo para resolver isso.
+        function intercalarAtrasadosENormais(atrasados, normais) {
+            const grupos = [[...atrasados], [...normais]];
+            const resultado = [];
+            let vez = 0; // 0 = atrasados, 1 = normais
+            let chaveAnterior = null;
+
+            while (grupos[0].length > 0 || grupos[1].length > 0) {
+                if (grupos[vez].length === 0) vez = 1 - vez;
+                const grupo = grupos[vez];
+
+                let indice = 0;
+                if (chaveAnterior !== null && obterChaveAntiSequencia(grupo[0]) === chaveAnterior) {
+                    const outraPessoa = grupo.findIndex(pedido =>
+                        obterChaveAntiSequencia(pedido) !== chaveAnterior
+                    );
+                    if (outraPessoa > 0) indice = outraPessoa;
+                }
+
+                const [pedido] = grupo.splice(indice, 1);
+                resultado.push(pedido);
+                chaveAnterior = obterChaveAntiSequencia(pedido);
+                vez = 1 - vez;
+            }
+
+            return resultado;
+        }
+
+        // Regra da fila:
+        // 1. Ausentes ficam fora da ordenação e permanecem ao final, preservados.
+        // 2. Os ativos são divididos em "atrasados" (75 min ou mais de espera,
+        //    ver estourouEsperaMaxima) e "normais".
+        // 3. Cada grupo é ordenado por vezesCantadas e, no empate, por chegada;
+        //    depois intercalarPedidosPorPessoa() dá uma oportunidade a cada pessoa
+        //    por rodada, dentro do grupo.
+        // 4. evitarRepeticaoDoUltimoCantor() é aplicada ao grupo que ocupa o topo.
+        // 5. intercalarAtrasadosENormais() monta a fila final alternando 1 a 1,
+        //    começando pelos atrasados, sem colar a mesma pessoa quando houver
+        //    alternativa no mesmo grupo.
+        // Sem nenhum atrasado, a ordem é a mesma de antes: vezesCantadas e chegada.
         function ordenarFila() {
             const agora = Date.now();
 
-            // Ausentes ficam fora da ordenação e permanecem ao final, preservados.
             const ativos = fila.filter(p => !p.ausenteDesde);
             const ausentes = fila.filter(p => !!p.ausenteDesde);
 
-            // A quantidade de vezes que a pessoa já cantou é o critério principal:
-            // quem ainda não cantou fica à frente de quem já cantou uma ou mais vezes.
-            // O teto de 75 minutos funciona como desempate DENTRO da mesma faixa,
-            // nunca permitindo que alguém que já cantou ultrapasse quem ainda não cantou.
-            // A intercalação abaixo continua dando uma oportunidade a pessoas diferentes
-            // antes de repetir pedidos da mesma pessoa.
-            const ordenadosPorPrioridade = [...ativos].sort((a, b) => {
-                const diferencaVezes = (a.vezesCantadas || 0) - (b.vezesCantadas || 0);
-                if (diferencaVezes !== 0) return diferencaVezes;
+            const atrasados = intercalarPedidosPorPessoa(
+                ativos.filter(p => estourouEsperaMaxima(p, agora)).sort(compararPrioridadeDentroDoGrupo)
+            );
+            const normais = intercalarPedidosPorPessoa(
+                ativos.filter(p => !estourouEsperaMaxima(p, agora)).sort(compararPrioridadeDentroDoGrupo)
+            );
 
-                const aEstourou = estourouEsperaMaxima(a, agora);
-                const bEstourou = estourouEsperaMaxima(b, agora);
-                if (aEstourou !== bEstourou) return aEstourou ? -1 : 1;
+            // O grupo que ocupa o topo é o dos atrasados quando existe algum.
+            evitarRepeticaoDoUltimoCantor(atrasados.length > 0 ? atrasados : normais);
 
-                return (a.timestampFila || a.timestamp || 0) -
-                       (b.timestampFila || b.timestamp || 0);
-            });
-
-            const novaFila = intercalarPedidosPorPessoa(ordenadosPorPrioridade);
-
-            evitarRepeticaoDoUltimoCantor(novaFila, agora);
+            const novaFila = intercalarAtrasadosENormais(atrasados, normais);
 
             // Preserva a identidade do array global fila, usada por outras funções.
             fila.splice(0, fila.length, ...novaFila, ...ausentes);
@@ -5064,11 +5138,6 @@
             }).join('');
         }
 
-        // Ajustes do DJ são temporários: o horário original é restaurado antes
-        // da próxima atualização automática da fila (10s). Assim, o DJ consegue
-        // intercalar uma rodada sem transformar a escolha manual em prioridade permanente.
-        const ajustesTemporariosFila = new Map();
-
         function agendarRestauracaoAjusteFila(id, timestampOriginal, timestampAjustado) {
             const chave = String(id);
             const ajusteAnterior = ajustesTemporariosFila.get(chave);
@@ -5105,21 +5174,45 @@
             ajustesTemporariosFila.set(chave, { timestampOriginal, timestampAjustado, timeout });
         }
 
+        // Com a alternância atrasado/normal, vizinhos na fila costumam ser de
+        // grupos diferentes. Subir/Descer só troca com o vizinho mais próximo do
+        // MESMO grupo (atrasados ou normais), e a mesma faixa de vezesCantadas
+        // continua valendo dentro do grupo. Retorna o índice em "ativos" desse
+        // vizinho, ou -1 se não existir.
+        function encontrarVizinhoDoMesmoGrupo(ativos, index, passo, agora) {
+            const atrasado = estourouEsperaMaxima(ativos[index], agora);
+            for (let i = index + passo; i >= 0 && i < ativos.length; i += passo) {
+                if (estourouEsperaMaxima(ativos[i], agora) === atrasado) return i;
+            }
+            return -1;
+        }
+
+        // O ajuste manual muda timestampFila por alguns segundos. Neste aparelho,
+        // o atraso é calculado pelo horário original guardado no ajuste (ver
+        // obterChegadaParaAtraso). Outros aparelhos só veem o horário ajustado,
+        // então um pedido normal não pode ganhar um horário que já passaria dos
+        // 75 min antes da restauração automática (9s + margem).
+        function ajusteFariaPedidoVirarAtrasado(pedido, novoTimestampFila, agora) {
+            if (estourouEsperaMaxima(pedido, agora)) return false;
+            return (agora + 15000 - novoTimestampFila) >= MINUTOS_ESPERA_MAXIMA * 60000;
+        }
+
         function acaoSubir(id) {
-            // Move o pedido uma posição para cima, sem ultrapassar outra faixa
-            // de prioridade (cantadas ou espera normal/estourada).
+            // Move o pedido uma posição para cima dentro do seu grupo
+            // (atrasados ou normais), sem ultrapassar outra faixa de cantadas.
             const ativos = filaAtiva();
             const index = ativos.findIndex(p => String(p.id) === String(id));
             if (index <= 0) return;
 
             const pedido = ativos[index];
-            const anterior = ativos[index - 1];
             const agora = Date.now();
-            const mesmaPrioridade = (pedido.vezesCantadas || 0) === (anterior.vezesCantadas || 0)
-                && estourouEsperaMaxima(pedido, agora) === estourouEsperaMaxima(anterior, agora);
+            const indiceAnterior = encontrarVizinhoDoMesmoGrupo(ativos, index, -1, agora);
+            const anterior = indiceAnterior >= 0 ? ativos[indiceAnterior] : null;
+            const mesmaPrioridade = anterior
+                && (pedido.vezesCantadas || 0) === (anterior.vezesCantadas || 0);
 
             if (!mesmaPrioridade) {
-                alert('Este pedido não pode ultrapassar a rodada de prioridade anterior. Só é possível subir dentro do mesmo nível de prioridade.');
+                alert('Este pedido não pode subir mais. Só é possível trocar com o pedido anterior do mesmo grupo (75 min ou mais / normal) e com a mesma quantidade de músicas cantadas.');
                 return;
             }
 
@@ -5129,6 +5222,11 @@
                 ?? agora;
             const timestampAnterior = anterior.timestampFila || anterior.timestamp || agora;
             const novoTimestampFila = timestampAnterior - 1;
+
+            if (ajusteFariaPedidoVirarAtrasado(pedido, novoTimestampFila, agora)) {
+                alert('Este pedido não pode subir agora: o pedido anterior está quase completando 75 minutos de espera.');
+                return;
+            }
 
             const aplicarAjusteLocal = () => {
                 const local = fila.find(p => String(p.id) === String(id));
@@ -5156,22 +5254,22 @@
         }
 
         function acaoPular(id) {
-            // Move o pedido apenas uma posição para baixo, sem mandá-lo ao fim
-            // da fila. A troca respeita a rodada de prioridade: só atravessa
-            // o próximo pedido quando ambos têm a mesma contagem de cantadas
-            // e estão na mesma faixa de espera (normal/estourada).
+            // "Descer": move o pedido uma posição para baixo dentro do seu grupo
+            // (atrasados ou normais), sem mandá-lo ao fim da fila. Só troca com
+            // o próximo pedido do MESMO grupo e com a mesma contagem de cantadas.
             const ativos = filaAtiva();
             const index = ativos.findIndex(p => String(p.id) === String(id));
             if (index < 0 || index >= ativos.length - 1) return;
 
             const pedido = ativos[index];
-            const proximo = ativos[index + 1];
             const agora = Date.now();
-            const mesmaPrioridade = (pedido.vezesCantadas || 0) === (proximo.vezesCantadas || 0)
-                && estourouEsperaMaxima(pedido, agora) === estourouEsperaMaxima(proximo, agora);
+            const indiceProximo = encontrarVizinhoDoMesmoGrupo(ativos, index, 1, agora);
+            const proximo = indiceProximo >= 0 ? ativos[indiceProximo] : null;
+            const mesmaPrioridade = proximo
+                && (pedido.vezesCantadas || 0) === (proximo.vezesCantadas || 0);
 
             if (!mesmaPrioridade) {
-                alert('Este pedido não pode ultrapassar a próxima rodada de prioridade. Tente novamente quando estiver no mesmo nível de prioridade.');
+                alert('Este pedido não pode descer mais. Só é possível trocar com o próximo pedido do mesmo grupo (75 min ou mais / normal) e com a mesma quantidade de músicas cantadas.');
                 return;
             }
 
@@ -5676,7 +5774,12 @@
                                 const proxChegada = proximo.timestampFila || proximo.timestamp || 0;
                                 let chaveMotivo = null;
 
-                                if (cantadas < proxCantadas) {
+                                // Com a alternância atrasado/normal, o motivo depende
+                                // de os dois pedidos estarem ou não no mesmo grupo.
+                                if (atrasado && !proxAtrasado && cantadas > proxCantadas) {
+                                    // Atrasado à frente de alguém que cantou menos.
+                                    chaveMotivo = 'proximos_motivo_atrasado';
+                                } else if (cantadas < proxCantadas) {
                                     chaveMotivo = cantadas === 0
                                         ? 'proximos_motivo_nunca_cantou'
                                         : 'proximos_motivo_menos_cantou';
@@ -5687,8 +5790,9 @@
                                 }
 
                                 if (chaveMotivo) {
-                                    const minutosEspera = Math.floor(Math.max(0, agoraMotivosFila - chegada) / 60000);
-                                    const motivo = chaveMotivo === 'proximos_motivo_espera'
+                                    const chegadaAtraso = obterChegadaParaAtraso(p, agoraMotivosFila);
+                                    const minutosEspera = Math.floor(Math.max(0, agoraMotivosFila - chegadaAtraso) / 60000);
+                                    const motivo = (chaveMotivo === 'proximos_motivo_espera' || chaveMotivo === 'proximos_motivo_atrasado')
                                         ? t(chaveMotivo, { minutos: minutosEspera })
                                         : t(chaveMotivo);
                                     motivoHtml = `<span class="inline-flex mt-1 px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">${escaparHtml(motivo)}</span>`;
