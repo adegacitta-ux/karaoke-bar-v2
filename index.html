@@ -3825,8 +3825,11 @@
             } catch (e) { /* cache corrompido: ignora e busca de novo */ }
             if (!useFirebase || !db) return Promise.resolve([]); // sem Firebase ainda: tenta de novo no próximo foco
 
-            carregandoFavoritas = db.ref(caminhoBar('historicoPermanente'))
-                .orderByChild('timestamp').limitToLast(FAVORITAS_LIMITE_REGISTROS).once('value')
+            // Monta a consulta dentro do .then: qualquer erro síncrono do SDK (ou de um
+            // db incompleto) vira rejeição tratada abaixo, nunca um erro solto na página.
+            carregandoFavoritas = Promise.resolve()
+                .then(() => db.ref(caminhoBar('historicoPermanente'))
+                    .orderByChild('timestamp').limitToLast(FAVORITAS_LIMITE_REGISTROS).once('value'))
                 .then(snapshot => {
                     favoritasDaCasa = calcularFavoritasDaCasa(objetoParaArray(snapshot.val()));
                     try {
