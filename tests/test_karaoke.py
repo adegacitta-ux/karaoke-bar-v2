@@ -2023,6 +2023,75 @@ def test_resetar_noite_exige_digitar_palavra_de_confirmacao(browser, base_url):
     context.close()
 
 
+def test_aviso_previo_quando_a_vez_esta_chegando(browser, base_url):
+    """Com o toggle 'Avisar quando minha vez estiver chegando' ligado, o cliente
+    recebe um aviso prévio quando faltam 2 pessoas antes dele (uma vez só por
+    pedido) e o aviso completo quando vira o próximo. Sem o toggle, não há
+    aviso prévio. A notificação do sistema passa por mostrarNotificacaoSistema
+    (service worker no Android/PWA)."""
+    def montar_fila(page, toggle):
+        page.evaluate("""(toggle) => {
+            localStorage.setItem(chaveLocal('notif_ativo'), toggle ? '1' : '0');
+            window.__avisos = [];
+            window.mostrarNotificacaoSistema = (titulo, corpo, tag) => window.__avisos.push({titulo, corpo, tag});
+            const agora = Date.now();
+            fila.length = 0;
+            ['Ana', 'Bia', 'Caio'].forEach((nome, i) => fila.push({
+                id: 'outro' + i, nome, mesa: String(i + 1), musica: 'Musica' + nome, artista: 'X',
+                timestamp: agora - (40 - i) * 1000, vezesCantadas: 0, youtubeUrl: null
+            }));
+            fila.push({id: 'meu1', nome: 'Euzinho', mesa: '9', musica: 'MinhaMusica', artista: 'Y',
+                timestamp: agora - 1000, vezesCantadas: 0, youtubeUrl: null});
+            registrarMeuPedido('meu1');
+            atualizarUI();
+        }""", toggle)
+
+    def estado(page):
+        return page.evaluate("""({
+            banner: !document.getElementById('minha-vez-banner').classList.contains('hidden'),
+            texto: document.getElementById('minha-vez-texto').innerText,
+            avisos: window.__avisos.map(a => a.titulo),
+            posicao: filaAtiva().findIndex(p => p.id === 'meu1')
+        })""")
+
+    def tirar_primeiro(page):
+        page.evaluate("""
+            document.getElementById('minha-vez-banner').classList.add('hidden');
+            fila.splice(fila.indexOf(filaAtiva()[0]), 1);
+            atualizarUI();
+        """)
+
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    montar_fila(page, True)
+    com_3_na_frente = estado(page)
+    tirar_primeiro(page)
+    com_2_na_frente = estado(page)
+    tirar_primeiro(page)
+    com_1_na_frente = estado(page)
+    tirar_primeiro(page)
+    proximo = estado(page)
+    context.close()
+
+    context2, page2, erros2 = nova_pagina(browser, base_url, bar="teste2")
+    montar_fila(page2, False)
+    tirar_primeiro(page2)
+    sem_toggle = estado(page2)
+    context2.close()
+
+    ok = (com_3_na_frente["posicao"] == 3 and not com_3_na_frente["banner"] and com_3_na_frente["avisos"] == []
+          and com_2_na_frente["banner"] and "2 pessoas antes de você" in com_2_na_frente["texto"]
+          and len(com_2_na_frente["avisos"]) == 1 and "chegando" in com_2_na_frente["avisos"][0]
+          and not com_1_na_frente["banner"] and len(com_1_na_frente["avisos"]) == 1
+          and proximo["posicao"] == 0 and proximo["banner"] and "próximo a cantar" in proximo["texto"]
+          and len(proximo["avisos"]) == 2
+          and sem_toggle["posicao"] == 2 and not sem_toggle["banner"] and sem_toggle["avisos"] == []
+          and not erros and not erros2)
+    registrar("Aviso prévio quando faltam 2 pessoas (opt-in) e aviso completo ao virar o próximo", ok,
+               f"3_na_frente={com_3_na_frente}, 2_na_frente={com_2_na_frente}, "
+               f"1_na_frente={com_1_na_frente}, proximo={proximo}, sem_toggle={sem_toggle}, "
+               f"erros={erros + erros2}")
+
+
 def test_aviso_iphone_aparece_so_no_iphone(browser, base_url):
     """O aviso sobre a limitação de notificação no iPhone só aparece pra quem
     está realmente usando Safari em iPhone/iPad — não deve poluir a tela de

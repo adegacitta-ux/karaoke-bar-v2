@@ -881,7 +881,7 @@
 
                         <!-- Toggle de Notificação -->
                         <label class="mb-3 flex items-center justify-between bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg text-xs cursor-pointer select-none client-notification-toggle">
-                            <span class="text-gray-700"><i class="fas fa-bell mr-2 text-yellow-600" aria-hidden="true"></i><span data-i18n="avisar_minha_vez">Avisar quando for minha vez</span></span>
+                            <span class="text-gray-700"><i class="fas fa-bell mr-2 text-yellow-600" aria-hidden="true"></i><span data-i18n="avisar_minha_vez">Avisar quando minha vez estiver chegando</span></span>
                             <input type="checkbox" id="notif-toggle" class="w-5 h-5 accent-indigo-600" />
                         </label>
                         <p id="aviso-iphone" class="hidden -mt-1 mb-4 text-xs text-gray-400 px-1">
@@ -1688,7 +1688,7 @@
                 live_next_empty_song: 'Escolha uma música e inaugure a fila.',
                 fila_encerrada_msg: 'Fila encerrada para esta noite. Já atingimos o limite de músicas que conseguimos tocar até as 23h! Obrigado.',
                 espera_estimada_label: 'Se pedir agora, você canta em cerca de:',
-                avisar_minha_vez: 'Avisar quando for minha vez',
+                avisar_minha_vez: 'Avisar quando minha vez estiver chegando',
                 aviso_iphone_texto: 'No iPhone, esse aviso funciona melhor com a aba aberta e a tela ligada — a notificação do sistema só chega direitinho se você adicionar este site à tela de início (compartilhar → "Adicionar à Tela de Início").',
                 label_nome: 'Seu Nome / Apelido',
                 nao_e_voce: 'Não é você? Trocar',
@@ -1801,6 +1801,11 @@
                 notif_ativadas: '🔔 Notificações ativadas.',
                 notif_bloqueadas: 'Notificações bloqueadas no navegador — o aviso vai aparecer só na tela do site.',
                 notif_sem_problema: 'Sem problemas — o aviso ainda vai aparecer na tela do site enquanto estiver aberto.',
+                minha_vez_quase_1: 'Falta pouco, {nome}! Só 1 pessoa antes de você — {musica}',
+                minha_vez_quase_n: 'Falta pouco, {nome}! {n} pessoas antes de você — {musica}',
+                notif_quase_titulo: '⏳ Sua vez está chegando!',
+                notif_quase_corpo_1: '{nome}, só 1 pessoa antes de você. Vá se aproximando para cantar "{musica}".',
+                notif_quase_corpo_n: '{nome}, {n} pessoas antes de você. Vá se aproximando para cantar "{musica}".',
                 erro_nome_vazio: 'Digite seu nome ou apelido.',
                 erro_nome_longo: 'Nome muito longo (máximo 50 caracteres).',
                 erro_mesa_vazia: 'Digite o número da sua mesa.',
@@ -1903,7 +1908,7 @@
                 live_next_empty_song: 'Choose a song and start the queue.',
                 fila_encerrada_msg: "The queue is closed for tonight. We've reached the limit of songs we can play before 11 PM! Thank you.",
                 espera_estimada_label: 'If you request now, you sing in about:',
-                avisar_minha_vez: "Notify me when it's my turn",
+                avisar_minha_vez: 'Notify me when my turn is coming up',
                 aviso_iphone_texto: 'On iPhone, this works best with the tab open and the screen on — the system notification only arrives reliably if you add this site to your Home Screen (Share → "Add to Home Screen").',
                 label_nome: 'Your Name / Nickname',
                 nao_e_voce: 'Not you? Switch',
@@ -2016,6 +2021,11 @@
                 notif_ativadas: '🔔 Notifications enabled.',
                 notif_bloqueadas: "Notifications are blocked in the browser — the alert will only appear on the site's screen.",
                 notif_sem_problema: "No problem — the alert will still appear on the site's screen while it's open.",
+                minha_vez_quase_1: 'Almost there, {nome}! Just 1 person ahead of you — {musica}',
+                minha_vez_quase_n: 'Almost there, {nome}! {n} people ahead of you — {musica}',
+                notif_quase_titulo: '⏳ Your turn is coming up!',
+                notif_quase_corpo_1: '{nome}, just 1 person ahead of you. Start heading over to sing "{musica}".',
+                notif_quase_corpo_n: '{nome}, {n} people ahead of you. Start heading over to sing "{musica}".',
                 erro_nome_vazio: 'Enter your name or nickname.',
                 erro_nome_longo: 'Name too long (maximum 50 characters).',
                 erro_mesa_vazia: 'Enter your table number.',
@@ -2881,6 +2891,9 @@
         // Não depende de servidor/API paga: funciona enquanto o cliente mantiver
         // a aba do site aberta no celular/computador.
 
+        // Quantas pessoas antes de você disparam o aviso prévio "sua vez está chegando".
+        const PESSOAS_ANTES_AVISO_PREVIO = 2;
+
         function notifAtiva() {
             try {
                 return localStorage.getItem(chaveLocal('notif_ativo')) === '1';
@@ -2986,17 +2999,41 @@
             // conta como "próximo da vez" mesmo se sobrar sozinho no topo do array.
             const ativos = filaAtiva();
             if (ativos.length === 0) return;
-            const proximoId = ativos[0].id;
-            if (!meus.includes(proximoId)) return;
 
             let notificados = getNotificados();
-            if (notificados.includes(proximoId)) return; // já avisamos para este pedido
+            const notificadosAntes = notificados.length;
+            // Esquece avisos de pedidos que já saíram da lista deste aparelho,
+            // pra a lista no localStorage não crescer a noite inteira.
+            const meusComoTexto = meus.map(String);
+            notificados = notificados.filter(chave => meusComoTexto.includes(String(chave).replace(/^quase:/, '')));
+            let mudou = notificados.length !== notificadosAntes;
 
-            const pedido = ativos[0];
-            dispararAvisoDeVez(pedido);
+            // 1) Próximo a cantar: aviso completo (banner + som + vibração + notificação).
+            const proximo = ativos[0];
+            if (meus.includes(proximo.id) && !notificados.includes(proximo.id)) {
+                dispararAvisoDeVez(proximo);
+                notificados.push(proximo.id);
+                // Já avisou que é o próximo: não faz sentido mandar "está chegando"
+                // depois, caso a ordem mude e o pedido volte uma posição.
+                if (!notificados.includes('quase:' + proximo.id)) notificados.push('quase:' + proximo.id);
+                mudou = true;
+            }
 
-            notificados.push(proximoId);
-            salvarNotificados(notificados);
+            // 2) Aviso prévio (opt-in pelo toggle): quando faltam até
+            // PESSOAS_ANTES_AVISO_PREVIO pessoas antes de um pedido deste aparelho.
+            if (notifAtiva()) {
+                for (let i = 1; i <= PESSOAS_ANTES_AVISO_PREVIO && i < ativos.length; i++) {
+                    const pedido = ativos[i];
+                    const chave = 'quase:' + pedido.id;
+                    if (!meus.includes(pedido.id) || notificados.includes(chave)) continue;
+                    dispararAvisoVezChegando(pedido, i);
+                    notificados.push(chave);
+                    mudou = true;
+                    break; // um aviso por vez é suficiente
+                }
+            }
+
+            if (mudou) salvarNotificados(notificados);
         }
 
         // Mostra pro cliente onde os pedidos DELE estão na fila, com opção de cancelar.
@@ -3559,12 +3596,52 @@
             banner.classList.remove('hidden');
 
             // 3) Notificação do navegador (se permitido)
-            if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                    new Notification(t('notif_titulo'), {
-                        body: t('notif_corpo', { nome: pedido.nome, musica: pedido.musica }),
-                    });
-                } catch (e) { console.warn('Não foi possível exibir a notificação:', e); }
+            mostrarNotificacaoSistema(t('notif_titulo'),
+                t('notif_corpo', { nome: pedido.nome, musica: pedido.musica }),
+                'cantoke-vez-' + pedido.id);
+        }
+
+        // Aviso mais leve, antes de ser o próximo: dá tempo de a pessoa voltar
+        // da área de fumantes, do banheiro etc. Só para quem ativou o toggle.
+        function dispararAvisoVezChegando(pedido, pessoasNaFrente) {
+            const sufixo = pessoasNaFrente === 1 ? '1' : 'n';
+            const vars = { nome: pedido.nome, musica: pedido.musica, n: pessoasNaFrente };
+            tocarBipe();
+            try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+
+            const banner = document.getElementById('minha-vez-banner');
+            document.getElementById('minha-vez-texto').innerText = t('minha_vez_quase_' + sufixo, vars);
+            banner.classList.remove('hidden');
+
+            mostrarNotificacaoSistema(t('notif_quase_titulo'), t('notif_quase_corpo_' + sufixo, vars),
+                'cantoke-vez-' + pedido.id);
+        }
+
+        // Mostra a notificação do sistema. No Android (Chrome) e no app instalado,
+        // `new Notification()` não funciona dentro da página — é preciso pedir pro
+        // service worker mostrar (registration.showNotification). Sem service worker,
+        // cai no construtor clássico (desktop). Tudo gratuito, sem servidor de push.
+        function mostrarNotificacaoSistema(titulo, corpo, tag) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            const opcoes = {
+                body: corpo,
+                tag: tag,
+                renotify: true,
+                icon: 'icons/icon-192.png',
+                badge: 'icons/icon-192.png',
+                vibrate: [300, 150, 300],
+                data: { url: window.location.href },
+            };
+            const viaConstrutor = () => {
+                try { new Notification(titulo, opcoes); }
+                catch (e) { console.warn('Não foi possível exibir a notificação:', e); }
+            };
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistration()
+                    .then(reg => reg ? reg.showNotification(titulo, opcoes) : viaConstrutor())
+                    .catch(e => { console.warn('Service worker não mostrou a notificação, tentando direto:', e); viaConstrutor(); });
+            } else {
+                viaConstrutor();
             }
         }
 

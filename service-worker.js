@@ -186,3 +186,18 @@ async function cacheFirst(request) {
         return Response.error();
     }
 }
+
+// Toque na notificação "sua vez está chegando": volta pra aba do Cantokê que
+// já estava aberta (ou abre uma nova no endereço do bar, se ela foi fechada).
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const destino = (event.notification.data && event.notification.data.url) || './index.html';
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abas) => {
+            const aba = abas.find((c) => c.url.split('#')[0] === destino.split('#')[0]) || abas[0];
+            if (aba && 'focus' in aba) return aba.focus();
+            if (self.clients.openWindow) return self.clients.openWindow(destino);
+            return undefined;
+        })
+    );
+});
