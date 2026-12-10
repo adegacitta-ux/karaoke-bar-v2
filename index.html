@@ -729,6 +729,26 @@
             #admin .dj-queue-table tbody td:nth-child(5).confirming { flex-wrap:wrap !important; white-space:normal !important; justify-content:flex-end !important; }
             .admin-queue-actions.confirming .queue-remove-confirm { width:100%; }
         }
+        /* Impressão do "Relatório da Noite" (ver imprimirRelatorio) */
+        #relatorio-impressao { display: none; }
+        @media print {
+            body.imprimindo-relatorio > *:not(#relatorio-impressao) { display: none !important; }
+            body.imprimindo-relatorio { background: #fff !important; color: #000 !important; }
+            body.imprimindo-relatorio #relatorio-impressao { display: block !important; font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 11pt; }
+            #relatorio-impressao h1 { font-size: 18pt; margin: 0 0 4pt; }
+            #relatorio-impressao h2 { font-size: 13pt; margin: 14pt 0 6pt; }
+            #relatorio-impressao .rel-print-meta { color: #555; margin: 0 0 10pt; }
+            #relatorio-impressao .rel-print-resumo { display: flex; gap: 10pt; margin-bottom: 8pt; }
+            #relatorio-impressao .rel-print-resumo div { flex: 1; border: 1px solid #999; border-radius: 6pt; padding: 6pt; text-align: center; }
+            #relatorio-impressao .rel-print-resumo strong { display: block; font-size: 16pt; }
+            #relatorio-impressao .rel-print-colunas { display: flex; gap: 20pt; }
+            #relatorio-impressao .rel-print-colunas > div { flex: 1; }
+            #relatorio-impressao ol { margin: 0; padding-left: 18pt; }
+            #relatorio-impressao table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+            #relatorio-impressao th, #relatorio-impressao td { border: 1px solid #999; padding: 3pt 5pt; text-align: left; }
+            #relatorio-impressao th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #relatorio-impressao tr { page-break-inside: avoid; }
+        }
 </style>
     <style>
         /* Destaques da noite (ranking + conquistas) — só leitura de dados já carregados. */
@@ -1233,9 +1253,17 @@
 
                     <!-- Relatórios da Noite -->
                     <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-                        <div class="bg-gray-50 px-6 py-4 border-b flex justify-between items-center">
+                        <div class="bg-gray-50 px-6 py-4 border-b flex flex-wrap justify-between items-center gap-2">
                             <h3 class="font-bold text-gray-800"><i class="fas fa-chart-simple mr-2" aria-hidden="true"></i>Relatórios da Noite <span class="text-xs font-medium text-gray-400">· noite atual</span></h3>
-                            <span class="text-xs text-gray-400">Considera tudo já cantado hoje</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs text-gray-400">Considera tudo já cantado hoje</span>
+                                <button type="button" id="btn-exportar-relatorio-csv" onclick="exportarRelatorioCSV()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 whitespace-nowrap">
+                                    <i class="fas fa-file-csv mr-1" aria-hidden="true"></i><span data-i18n="rel_exportar_csv">Exportar CSV</span>
+                                </button>
+                                <button type="button" id="btn-imprimir-relatorio" onclick="imprimirRelatorio()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 whitespace-nowrap">
+                                    <i class="fas fa-print mr-1" aria-hidden="true"></i><span data-i18n="rel_imprimir_pdf">Imprimir / PDF</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="p-6">
                             <div id="relatorio-vazio" class="text-center text-gray-400 py-6">
@@ -1691,6 +1719,32 @@
                 auto_proximo_label: 'Chamar próximo automaticamente',
                 auto_proximo_aviso: 'Ao finalizar uma apresentação, o painel aguarda 5 segundos e chama automaticamente o próximo. O anúncio por voz é separado e precisa estar ligado em “Anunciar por voz”.',
                 reset_noite_aviso: 'Apaga fila, contagem e relatórios da noite atual. O Histórico Permanente de 90 dias é preservado.',
+                rel_exportar_csv: 'Exportar CSV',
+                rel_imprimir_pdf: 'Imprimir / PDF',
+                rel_titulo: 'Relatório da Noite',
+                rel_gerado_em: 'Gerado em {data}',
+                rel_sem_dados: 'Ainda não tem nenhuma música cantada pra gerar relatório.',
+                rel_erro_historico: 'Não foi possível carregar o histórico completo (verifique a internet). Tente novamente.',
+                rel_col_ordem: 'Ordem',
+                rel_col_pedido: 'Horário do pedido',
+                rel_col_cantou: 'Horário que cantou',
+                rel_col_nome: 'Nome',
+                rel_col_mesa: 'Mesa',
+                rel_col_musica: 'Música',
+                rel_col_nota: 'Nota média',
+                rel_col_votos: 'Votos',
+                rel_col_vezes: 'Vezes',
+                rel_total_musicas: 'Músicas cantadas',
+                rel_total_pessoas: 'Pessoas diferentes',
+                rel_media_geral: 'Nota média da noite',
+                rel_melhor_avaliada: 'Apresentação mais bem avaliada',
+                rel_pico: 'Horário de pico',
+                rel_pedidos_por_hora: 'Pedidos por horário',
+                rel_top_musicas: 'Músicas mais cantadas',
+                rel_top_cantores: 'Quem mais cantou',
+                rel_todas_apresentacoes: 'Todas as apresentações',
+                rel_col_horario: 'Horário',
+                rel_col_pedidos: 'Pedidos',
                 link_catalogo: 'Não sabe o que cantar? Ver catálogo ↓',
                 link_proximos: 'Ver a ordem e próximos cantores ↓',
                 link_ja_cantou: 'Ver quem já cantou ↓',
@@ -1879,6 +1933,32 @@
                 auto_proximo_label: 'Automatically call the next singer',
                 auto_proximo_aviso: 'After a performance ends, the panel waits 5 seconds and automatically calls the next person. Voice announcements are separate and must be enabled under “Announce by voice”.',
                 reset_noite_aviso: 'Clears the queue, counts, and reports for the current night. The 90-day Permanent History is preserved.',
+                rel_exportar_csv: 'Export CSV',
+                rel_imprimir_pdf: 'Print / PDF',
+                rel_titulo: 'Night Report',
+                rel_gerado_em: 'Generated on {data}',
+                rel_sem_dados: 'No songs have been sung yet, so there is nothing to report.',
+                rel_erro_historico: "Couldn't load the full history (check the internet connection). Please try again.",
+                rel_col_ordem: 'Order',
+                rel_col_pedido: 'Request time',
+                rel_col_cantou: 'Sung at',
+                rel_col_nome: 'Name',
+                rel_col_mesa: 'Table',
+                rel_col_musica: 'Song',
+                rel_col_nota: 'Average rating',
+                rel_col_votos: 'Votes',
+                rel_col_vezes: 'Times',
+                rel_total_musicas: 'Songs sung',
+                rel_total_pessoas: 'Different people',
+                rel_media_geral: 'Average rating of the night',
+                rel_melhor_avaliada: 'Best-rated performance',
+                rel_pico: 'Peak hour',
+                rel_pedidos_por_hora: 'Requests by hour',
+                rel_top_musicas: 'Most sung songs',
+                rel_top_cantores: 'Who sang the most',
+                rel_todas_apresentacoes: 'All performances',
+                rel_col_horario: 'Hour',
+                rel_col_pedidos: 'Requests',
                 link_catalogo: "Don't know what to sing? See the catalog ↓",
                 link_proximos: 'See the order and next singers ↓',
                 link_ja_cantou: 'See who has already sung ↓',
@@ -3170,6 +3250,225 @@
                 : topCantores.map(([chave, qtd], i) =>
                     `<li class="flex justify-between"><span>${i + 1}. ${escaparHtml(nomeOriginalPorChave[chave] || chave)}</span><span class="font-bold text-gray-800">${qtd}x</span></li>`
                   ).join('');
+        }
+
+        // ===== Exportar "Relatórios da Noite" (CSV e impressão/PDF) =====
+        // Tudo gerado no próprio navegador, a partir dos mesmos dados em memória
+        // que o painel usa (historico + contagemCantores). Não grava nada no
+        // Firebase nem chama serviço externo. O "PDF" é o "Salvar como PDF" da
+        // janela de impressão do próprio navegador.
+
+        // Monta os dados do relatório num objeto simples, reaproveitado pelo CSV e
+        // pela impressão. Apresentações em ordem cronológica (historico é guardado
+        // do mais recente pro mais antigo).
+        function montarDadosRelatorio() {
+            const lista = (historico || []).slice().reverse();
+            const formatarHora = (ts) => typeof ts === 'number'
+                ? new Date(ts).toLocaleTimeString(IDIOMA_ATUAL === 'en' ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit' })
+                : '';
+            const apresentacoes = lista.map((h, i) => ({
+                ordem: i + 1,
+                pedido: formatarHora(h.timestamp),
+                cantou: h.horario || '',
+                nome: capitalizarNomePedido(h.nome) || '',
+                mesa: normalizarMesaPedido(h.mesa) || '',
+                musica: h.musica || '',
+                nota: typeof h.mediaAvaliacao === 'number' ? h.mediaAvaliacao : null,
+                votos: typeof h.totalVotos === 'number' ? h.totalVotos : 0
+            }));
+
+            const comNota = apresentacoes.filter(a => a.nota !== null);
+            const mediaGeral = comNota.length > 0
+                ? comNota.reduce((s, a) => s + a.nota, 0) / comNota.length
+                : null;
+            const melhor = comNota.length > 0
+                ? [...comNota].sort((a, b) => (b.nota - a.nota) || (b.votos - a.votos))[0]
+                : null;
+
+            const porHora = {};
+            lista.forEach(h => {
+                if (typeof h.timestamp !== 'number') return;
+                const hora = new Date(h.timestamp).getHours();
+                porHora[hora] = (porHora[hora] || 0) + 1;
+            });
+            const horas = Object.keys(porHora).map(Number).sort((a, b) => a - b)
+                .map(hora => ({ hora, qtd: porHora[hora] }));
+            const pico = horas.reduce((m, x) => (!m || x.qtd > m.qtd) ? x : m, null);
+
+            const contagemMusicas = {};
+            const nomeMusica = {};
+            lista.forEach(h => {
+                const chave = (h.musica || '').trim().toLowerCase();
+                if (!chave) return;
+                contagemMusicas[chave] = (contagemMusicas[chave] || 0) + 1;
+                nomeMusica[chave] = h.musica;
+            });
+            const topMusicas = Object.entries(contagemMusicas)
+                .sort((a, b) => b[1] - a[1]).slice(0, 5)
+                .map(([chave, qtd]) => ({ nome: nomeMusica[chave], qtd }));
+
+            // Mesma fonte de verdade do ranking do painel (contagemCantores).
+            const nomePorChave = {};
+            [...(historico || []), ...(fila || []), ...(apresentacaoAtual ? [apresentacaoAtual] : [])].forEach(p => {
+                const chave = obterChaveIdentidade(p);
+                if (!nomePorChave[chave]) nomePorChave[chave] = formatarNomeMesaPedido(p);
+            });
+            const topCantores = Object.entries(contagemCantores || {})
+                .filter(([, qtd]) => qtd > 0)
+                .sort((a, b) => b[1] - a[1]).slice(0, 5)
+                .map(([chave, qtd]) => ({ nome: nomePorChave[chave] || chave, qtd }));
+
+            return {
+                geradoEm: new Date(),
+                apresentacoes,
+                totalMusicas: apresentacoes.length,
+                totalPessoas: new Set(lista.map(h => obterChaveNome(h.nome, h.mesa))).size,
+                mediaGeral,
+                melhor,
+                horas,
+                pico,
+                topMusicas,
+                topCantores
+            };
+        }
+
+        const formatarFaixaHoraRelatorio = (h) => `${String(h).padStart(2, '0')}h–${String((h + 1) % 24).padStart(2, '0')}h`;
+
+        function formatarNumeroRelatorio(n) {
+            if (n === null || n === undefined) return '';
+            return IDIOMA_ATUAL === 'en' ? n.toFixed(1) : n.toFixed(1).replace('.', ',');
+        }
+
+        // Escapa uma célula de CSV. Nomes e músicas são digitados pelos clientes,
+        // então também neutraliza "fórmulas" (células começando com = + - @ ou
+        // tab/CR) pra que o Excel/Sheets não execute nada ao abrir o arquivo.
+        function celulaCSV(valor, separador) {
+            let texto = (valor === null || valor === undefined) ? '' : String(valor);
+            if (/^[=+\-@\t\r]/.test(texto)) texto = "'" + texto;
+            if (texto.includes('"') || texto.includes(separador) || /[\r\n]/.test(texto)) {
+                texto = '"' + texto.replace(/"/g, '""') + '"';
+            }
+            return texto;
+        }
+
+        function gerarCSVRelatorio(dados) {
+            // Excel em português usa ";" como separador (vírgula é decimal);
+            // em inglês, ",". Google Sheets detecta os dois.
+            const sep = IDIOMA_ATUAL === 'en' ? ',' : ';';
+            const linha = (cols) => cols.map(c => celulaCSV(c, sep)).join(sep);
+            const linhas = [linha([
+                t('rel_col_ordem'), t('rel_col_pedido'), t('rel_col_cantou'), t('rel_col_nome'),
+                t('rel_col_mesa'), t('rel_col_musica'), t('rel_col_nota'), t('rel_col_votos')
+            ])];
+            dados.apresentacoes.forEach(a => {
+                linhas.push(linha([
+                    a.ordem, a.pedido, a.cantou, a.nome, a.mesa, a.musica,
+                    formatarNumeroRelatorio(a.nota), a.votos
+                ]));
+            });
+            // BOM pro Excel reconhecer UTF-8 (acentos) ao abrir com dois cliques.
+            return '﻿' + linhas.join('\r\n') + '\r\n';
+        }
+
+        function nomeArquivoRelatorio(extensao) {
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const barSeguro = String(BAR_ID || 'bar').replace(/[^a-z0-9_-]/gi, '');
+            return `relatorio-${barSeguro}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.${extensao}`;
+        }
+
+        // Garante o histórico completo antes de exportar (antes disso o painel
+        // pode ter só as últimas músicas — ver atualizarRelatorios).
+        async function prepararDadosRelatorio() {
+            const ok = await carregarHistoricoCompleto();
+            if (!ok) {
+                alert(t('rel_erro_historico'));
+                return null;
+            }
+            if (!historico || historico.length === 0) {
+                alert(t('rel_sem_dados'));
+                return null;
+            }
+            return montarDadosRelatorio();
+        }
+
+        async function exportarRelatorioCSV() {
+            const dados = await prepararDadosRelatorio();
+            if (!dados) return;
+            const blob = new Blob([gerarCSVRelatorio(dados)], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = nomeArquivoRelatorio('csv');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // HTML da versão para impressão. Todo texto vindo dos clientes passa por
+        // escaparHtml.
+        function gerarHtmlImpressaoRelatorio(dados) {
+            const e = escaparHtml;
+            const dataTexto = dados.geradoEm.toLocaleString(IDIOMA_ATUAL === 'en' ? 'en-US' : 'pt-BR');
+            const ranking = (itens) => itens.length === 0
+                ? '<p>-</p>'
+                : '<ol>' + itens.map(x => `<li>${e(x.nome)} — ${x.qtd}x</li>`).join('') + '</ol>';
+            const melhor = dados.melhor
+                ? `<p><strong>${e(t('rel_melhor_avaliada'))}:</strong> ${e(dados.melhor.nome)} — ${e(dados.melhor.musica)} (${e(formatarNumeroRelatorio(dados.melhor.nota))} ⭐, ${dados.melhor.votos} ${e(t('rel_col_votos').toLowerCase())})</p>`
+                : '';
+            const pico = dados.pico
+                ? `<p><strong>${e(t('rel_pico'))}:</strong> ${e(formatarFaixaHoraRelatorio(dados.pico.hora))} (${dados.pico.qtd} ${e(t('rel_col_pedidos').toLowerCase())})</p>`
+                : '';
+            const tabelaHoras = dados.horas.length === 0 ? '' : `
+                <h2>${e(t('rel_pedidos_por_hora'))}</h2>
+                <table><thead><tr><th>${e(t('rel_col_horario'))}</th><th>${e(t('rel_col_pedidos'))}</th></tr></thead>
+                <tbody>${dados.horas.map(x => `<tr><td>${e(formatarFaixaHoraRelatorio(x.hora))}</td><td>${x.qtd}</td></tr>`).join('')}</tbody></table>`;
+            const linhas = dados.apresentacoes.map(a => `
+                <tr><td>${a.ordem}</td><td>${e(a.pedido)}</td><td>${e(a.cantou)}</td><td>${e(a.nome)}</td>
+                <td>${e(a.mesa)}</td><td>${e(a.musica)}</td><td>${e(formatarNumeroRelatorio(a.nota))}</td><td>${a.votos}</td></tr>`).join('');
+            return `
+                <h1>${e(t('rel_titulo'))} — ${e(BAR_ID || '')}</h1>
+                <p class="rel-print-meta">${e(t('rel_gerado_em', { data: dataTexto }))}</p>
+                <div class="rel-print-resumo">
+                    <div><strong>${dados.totalMusicas}</strong><span>${e(t('rel_total_musicas'))}</span></div>
+                    <div><strong>${dados.totalPessoas}</strong><span>${e(t('rel_total_pessoas'))}</span></div>
+                    <div><strong>${dados.mediaGeral === null ? '-' : e(formatarNumeroRelatorio(dados.mediaGeral))}</strong><span>${e(t('rel_media_geral'))}</span></div>
+                </div>
+                ${melhor}${pico}
+                <div class="rel-print-colunas">
+                    <div><h2>${e(t('rel_top_musicas'))}</h2>${ranking(dados.topMusicas)}</div>
+                    <div><h2>${e(t('rel_top_cantores'))}</h2>${ranking(dados.topCantores)}</div>
+                </div>
+                ${tabelaHoras}
+                <h2>${e(t('rel_todas_apresentacoes'))}</h2>
+                <table><thead><tr>
+                    <th>#</th><th>${e(t('rel_col_pedido'))}</th><th>${e(t('rel_col_cantou'))}</th><th>${e(t('rel_col_nome'))}</th>
+                    <th>${e(t('rel_col_mesa'))}</th><th>${e(t('rel_col_musica'))}</th><th>${e(t('rel_col_nota'))}</th><th>${e(t('rel_col_votos'))}</th>
+                </tr></thead><tbody>${linhas}</tbody></table>`;
+        }
+
+        // Imprime só o relatório: coloca um bloco dedicado no <body> e uma classe
+        // que, via @media print, esconde o resto da página. Usa a janela de
+        // impressão do próprio navegador (dá pra escolher "Salvar como PDF").
+        async function imprimirRelatorio() {
+            const dados = await prepararDadosRelatorio();
+            if (!dados) return;
+            let bloco = document.getElementById('relatorio-impressao');
+            if (!bloco) {
+                bloco = document.createElement('div');
+                bloco.id = 'relatorio-impressao';
+                document.body.appendChild(bloco);
+            }
+            bloco.innerHTML = gerarHtmlImpressaoRelatorio(dados);
+            document.body.classList.add('imprimindo-relatorio');
+            const limpar = () => {
+                document.body.classList.remove('imprimindo-relatorio');
+                bloco.innerHTML = '';
+                window.removeEventListener('afterprint', limpar);
+            };
+            window.addEventListener('afterprint', limpar);
+            window.print();
         }
 
         function botaoCancelarHtml(id) {

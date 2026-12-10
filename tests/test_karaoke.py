@@ -3204,6 +3204,56 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
 
 # ---------------------------------------------------------------------------
 
+def test_exportar_relatorio_csv_e_impressao(browser, base_url):
+    """Exportação do Relatório da Noite: CSV em ordem cronológica, com BOM,
+    separador por idioma, células de fórmula neutralizadas, e versão de
+    impressão com texto dos clientes escapado."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    resultado = page.evaluate("""() => {
+        historico = [
+            {id: 2, deviceId: 'd2', nome: '=HYPERLINK("x")', mesa: '5', musica: 'Evidências; "ao vivo"', timestamp: new Date(2026, 0, 1, 22, 10).getTime(), horario: '22:30', mediaAvaliacao: 4.5, totalVotos: 2},
+            {id: 1, deviceId: 'd1', nome: '<img src=x onerror=alert(1)>', mesa: '3', musica: 'Trem-Bala', timestamp: new Date(2026, 0, 1, 21, 5).getTime(), horario: '21:20', mediaAvaliacao: null, totalVotos: 0}
+        ];
+        contagemCantores = {};
+        IDIOMA_ATUAL = 'pt';
+        const dados = montarDadosRelatorio();
+        const csvPt = gerarCSVRelatorio(dados);
+        IDIOMA_ATUAL = 'en';
+        const csvEn = gerarCSVRelatorio(dados);
+        const html = gerarHtmlImpressaoRelatorio(dados);
+        IDIOMA_ATUAL = 'pt';
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        return {
+            csvPt, csvEn,
+            temImg: !!div.querySelector('img'),
+            temPico: html.includes('22h–23h') || html.includes('21h–22h'),
+            linhasTabela: div.querySelectorAll('table:last-of-type tbody tr').length,
+            nome: nomeArquivoRelatorio('csv')
+        };
+    }""")
+    csv_pt = resultado["csvPt"]
+    linhas = csv_pt.lstrip("﻿").strip().split("\r\n")
+    ok = (
+        csv_pt.startswith("﻿")
+        and len(linhas) == 3
+        and linhas[0].startswith("Ordem;")
+        and "Trem-Bala" in linhas[1]                       # mais antiga primeiro
+        and ';"\'=hyperlink(""x"")";' in linhas[2]          # fórmula neutralizada e aspas escapadas
+        and '"Evidências; ""ao vivo"""' in linhas[2]          # separador dentro da célula vai entre aspas
+        and "4,5" in linhas[2]
+        and resultado["csvEn"].lstrip("﻿").startswith("Order,")
+        and "4.5" in resultado["csvEn"]
+        and not resultado["temImg"]
+        and resultado["temPico"]
+        and resultado["linhasTabela"] == 2
+        and re.match(r"^relatorio-teste2-\d{4}-\d{2}-\d{2}\.csv$", resultado["nome"])
+        and not erros
+    )
+    registrar("Exportar relatório: CSV seguro e versão de impressão escapada", ok, f"linhas={linhas}, extra={ {k: v for k, v in resultado.items() if k not in ('csvPt', 'csvEn')} }, erros={erros}")
+    context.close()
+
+
 def main():
     global ARQUIVO_INDEX, CAMINHO_INDEX, CAMINHO_REGRAS
 
