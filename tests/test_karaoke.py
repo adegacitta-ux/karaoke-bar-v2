@@ -1757,6 +1757,107 @@ def test_aviso_de_conexao_perdida_existe(browser, base_url):
     context.close()
 
 
+def test_banner_sem_conexao_tem_tolerancia_e_avisa_reconexao(browser, base_url):
+    """O banner vermelho só aparece depois de alguns segundos sem conexão (o
+    ".info/connected" começa false em todo carregamento e o wifi oscila), e ao
+    reconectar mostra "Conexão restabelecida" por um instante antes de sumir.
+    O selo do DJ acompanha a conexão real."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    page.evaluate("aoMudarConexaoReal(false)")
+    page.wait_for_timeout(500)
+    escondido_logo_apos_queda = page.evaluate("document.getElementById('aviso-sem-conexao').classList.contains('hidden')")
+    page.wait_for_timeout(3000)
+    visivel_apos_tolerancia = page.evaluate("!document.getElementById('aviso-sem-conexao').classList.contains('hidden')")
+    selo_reconectando = page.evaluate("document.getElementById('status-text').innerText")
+
+    page.evaluate("aoMudarConexaoReal(true)")
+    texto_reconectado = page.evaluate("document.getElementById('aviso-sem-conexao').innerText")
+    verde = page.evaluate("document.getElementById('aviso-sem-conexao').classList.contains('bg-green-600')")
+    selo_conectado = page.evaluate("document.getElementById('status-text').innerText")
+    page.wait_for_timeout(3300)
+    some_depois = page.evaluate("document.getElementById('aviso-sem-conexao').classList.contains('hidden')")
+
+    # Queda curta (menor que a tolerância) não deve mostrar nada.
+    page.evaluate("aoMudarConexaoReal(false)")
+    page.wait_for_timeout(800)
+    page.evaluate("aoMudarConexaoReal(true)")
+    page.wait_for_timeout(3000)
+    queda_curta_escondida = page.evaluate("document.getElementById('aviso-sem-conexao').classList.contains('hidden')")
+
+    ok = (escondido_logo_apos_queda and visivel_apos_tolerancia and "reconectando" in selo_reconectando
+          and "restabelecida" in texto_reconectado and verde and "Conectado" in selo_conectado
+          and some_depois and queda_curta_escondida and not erros)
+    registrar("Banner sem conexão tem tolerância, avisa reconexão e selo do DJ é honesto", ok,
+               f"escondido_logo={escondido_logo_apos_queda}, visivel_apos={visivel_apos_tolerancia}, "
+               f"selo_reconectando='{selo_reconectando}', texto_reconectado='{texto_reconectado}', "
+               f"verde={verde}, selo_conectado='{selo_conectado}', some_depois={some_depois}, "
+               f"queda_curta_escondida={queda_curta_escondida}, erros={erros}")
+    context.close()
+
+
+def test_reload_do_dj_fica_adiado_sem_internet(browser, base_url):
+    """Voltar de segundo plano sem internet NÃO recarrega o painel do DJ (a fila
+    não carregaria e a tela ficaria vazia) — o reload fica pendente até a
+    internet voltar."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    page.evaluate("""() => {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById('admin').classList.add('active');
+        window.__marcadorSemReload = true;
+    }""")
+    simular = """(estado) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => estado });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }"""
+    page.evaluate(simular, "hidden")
+    page.evaluate("telaFicouOcultaEm = Date.now() - 60000")  # 1 min em segundo plano
+    context.set_offline(True)
+    page.evaluate(simular, "visible")
+    page.wait_for_timeout(300)
+    nao_recarregou = page.evaluate("window.__marcadorSemReload === true")
+    pendente = page.evaluate("recarregarQuandoReconectar === true")
+
+    context.set_offline(False)
+    page.wait_for_timeout(2500)
+    recarregou_ao_voltar = page.evaluate("window.__marcadorSemReload !== true")
+
+    ok = nao_recarregou and pendente and recarregou_ao_voltar and not erros
+    registrar("Reload do DJ ao voltar de segundo plano fica adiado sem internet", ok,
+               f"nao_recarregou={nao_recarregou}, pendente={pendente}, "
+               f"recarregou_ao_voltar={recarregou_ao_voltar}, erros={erros}")
+    context.close()
+
+
+def test_service_worker_abre_pagina_offline_pelo_cache(browser, base_url):
+    """Com o service worker ativo, recarregar a página sem internet ainda abre
+    o app (do cache), mesmo com ?bar= na URL."""
+    context = novo_contexto_sem_firebase(browser, service_workers="allow",
+                                          viewport={"width": 480, "height": 900})
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/{ARQUIVO_INDEX}?bar=teste2")
+    try:
+        page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller !== null", timeout=10000)
+        controlado = True
+    except Exception:
+        controlado = False
+
+    context.set_offline(True)
+    try:
+        page.reload(timeout=15000)
+        abriu_offline = page.evaluate("!!document.getElementById('aviso-sem-conexao') && !!document.getElementById('admin')")
+    except Exception as exc:
+        abriu_offline = False
+        erros.append(f"reload offline falhou: {exc}")
+    context.set_offline(False)
+
+    ok = controlado and abriu_offline
+    registrar("Service worker abre o app offline pelo cache (com ?bar=)", ok,
+               f"controlado={controlado}, abriu_offline={abriu_offline}, erros={erros}")
+    context.close()
+
+
 def test_modo_escuro_alterna_e_persiste(browser, base_url):
     """O botão de modo escuro alterna a classe no <body>, muda o ícone (lua/sol),
     e a escolha continua valendo depois de recarregar a página."""

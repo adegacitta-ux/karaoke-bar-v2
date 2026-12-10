@@ -1496,6 +1496,7 @@
                 dark_mode_toggle_label: 'Alternar modo escuro',
                 nav_pedir_musica: 'Pedir Música',
                 sem_conexao_aviso: 'Sem conexão no momento — seu pedido pode não salvar até a internet voltar. Aguarde um instante.',
+                conexao_restabelecida: 'Conexão restabelecida.',
                 fechar_aviso: 'Fechar aviso',
                 minha_vez_padrao: 'Prepare-se! Você é o próximo a cantar.',
                 seus_pedidos_titulo: 'Seus Pedidos',
@@ -1629,6 +1630,7 @@
                 dark_mode_toggle_label: 'Toggle dark mode',
                 nav_pedir_musica: 'Order a Song',
                 sem_conexao_aviso: "No connection right now — your request may not save until the internet comes back. Please wait a moment.",
+                conexao_restabelecida: 'Connection restored.',
                 fechar_aviso: 'Close notice',
                 minha_vez_padrao: "Get ready! You're next to sing.",
                 seus_pedidos_titulo: 'Your Requests',
@@ -1912,6 +1914,10 @@
                 useFirebase = true;
                 updateFirebaseStatus(true);
                 console.log('✅ Firebase inicializado com sucesso');
+                // Começa a vigiar a conexão real JÁ — antes ficava só depois da config
+                // do bar carregar, e se a página abrisse sem internet (ex: reload do
+                // tablet com wifi caído) a config nunca chegava e o banner nunca aparecia.
+                monitorarConexaoReal();
 
                 // Mantém "usuarioAtual" sempre atualizado — usado por isAdminAuthenticated().
                 // Isso cobre tanto o DJ logando com e-mail/senha quanto os clientes comuns
@@ -1968,7 +1974,6 @@
                         // Só sincroniza a fila depois de saber quem é o admin desse bar —
                         // isAdminAuthenticated() depende de ADMIN_EMAIL já estar carregado.
                         sincronizarComFirebase();
-                        monitorarConexaoReal();
                     })
                     .catch((error) => {
                         console.error('❌ Erro ao carregar configuração do bar:', error);
@@ -2018,7 +2023,12 @@
             const statusText = document.getElementById('status-text');
             const estavaEscondido = statusEl.classList.contains('hidden');
 
-            if (connected) {
+            if (connected === 'reconectando') {
+                // Firebase inicializado, mas a conexão em tempo real caiu (ver
+                // monitorarConexaoReal) — o SDK continua tentando sozinho.
+                statusEl.className = 'firebase-status firebase-disconnected';
+                statusText.innerText = 'Sem conexão — reconectando...';
+            } else if (connected) {
                 statusEl.className = 'firebase-status firebase-connected';
                 statusText.innerText = 'Conectado ao Firebase';
             } else {
@@ -3141,13 +3151,102 @@
         // de "useFirebase", que só indica se o Firebase foi inicializado com sucesso).
         // Sem isso, se o wifi cair no meio da noite, a pessoa não teria como saber que
         // o pedido dela pode não estar salvando de verdade.
+        //
+        // Detalhes que importam na noite ao vivo:
+        //   - Tolerância: o ".info/connected" começa "false" em TODO carregamento (e
+        //     em todo reload do tablet do DJ ao voltar de segundo plano) até o socket
+        //     abrir, e o wifi do bar oscila por 1–2s. Mostrar o banner vermelho na
+        //     hora piscaria à toa — só mostra depois de TOLERANCIA_SEM_CONEXAO_MS
+        //     seguidos sem conexão.
+        //   - Reconexão rápida: quando o sistema avisa que a internet voltou
+        //     (evento "online"), o SDK pode ainda estar esperando o próprio backoff
+        //     (até ~30s) pra tentar de novo. goOffline()+goOnline() força a tentativa
+        //     imediata. Gravações pendentes ficam na fila local do SDK e são
+        //     reenviadas sozinhas — nada se perde.
+        //   - Indicador do DJ: o selo "Conectado" agora reflete a conexão REAL, não
+        //     só "o Firebase inicializou".
+        //   - Ao reconectar depois de uma queda visível, mostra "Conexão
+        //     restabelecida" por alguns segundos, pra ninguém ficar na dúvida.
+        const TOLERANCIA_SEM_CONEXAO_MS = 3000;
+        const DURACAO_AVISO_RECONECTADO_MS = 3000;
+        let conectadoTempoReal = false;
+        let jaConectouAlgumaVez = false;
+        let timerAvisoSemConexao = null;
+        let timerAvisoReconectado = null;
+        let monitorConexaoIniciado = false;
+
+        function mostrarAvisoSemConexao(mostrar) {
+            const aviso = document.getElementById('aviso-sem-conexao');
+            if (!aviso) return;
+            const estavaVisivel = !aviso.classList.contains('hidden');
+            if (mostrar) {
+                clearTimeout(timerAvisoReconectado);
+                aviso.classList.remove('bg-green-600');
+                aviso.classList.add('bg-red-600');
+                const texto = aviso.querySelector('[data-i18n]');
+                if (texto) {
+                    texto.setAttribute('data-i18n', 'sem_conexao_aviso');
+                    texto.textContent = t('sem_conexao_aviso');
+                }
+                aviso.classList.remove('hidden');
+            } else if (estavaVisivel && aviso.classList.contains('bg-red-600')) {
+                // Estava mostrando a queda — troca por "restabelecida" e some sozinho.
+                aviso.classList.remove('bg-red-600');
+                aviso.classList.add('bg-green-600');
+                const texto = aviso.querySelector('[data-i18n]');
+                if (texto) {
+                    texto.setAttribute('data-i18n', 'conexao_restabelecida');
+                    texto.textContent = t('conexao_restabelecida');
+                }
+                clearTimeout(timerAvisoReconectado);
+                timerAvisoReconectado = setTimeout(() => {
+                    aviso.classList.add('hidden');
+                    aviso.classList.remove('bg-green-600');
+                    aviso.classList.add('bg-red-600');
+                    if (texto) {
+                        texto.setAttribute('data-i18n', 'sem_conexao_aviso');
+                        texto.textContent = t('sem_conexao_aviso');
+                    }
+                }, DURACAO_AVISO_RECONECTADO_MS);
+            }
+        }
+
+        function aoMudarConexaoReal(conectado) {
+            conectadoTempoReal = conectado;
+            clearTimeout(timerAvisoSemConexao);
+            if (conectado) {
+                jaConectouAlgumaVez = true;
+                mostrarAvisoSemConexao(false);
+                updateFirebaseStatus(true);
+                recarregarSePendente();
+            } else {
+                timerAvisoSemConexao = setTimeout(() => {
+                    if (conectadoTempoReal) return;
+                    mostrarAvisoSemConexao(true);
+                    updateFirebaseStatus('reconectando');
+                }, TOLERANCIA_SEM_CONEXAO_MS);
+            }
+        }
+
+        function forcarReconexaoImediata() {
+            if (!db || conectadoTempoReal) return;
+            try {
+                db.goOffline();
+                db.goOnline();
+                console.log('🔄 Internet voltou — forçando reconexão imediata do Firebase');
+            } catch (erro) {
+                console.warn('⚠️ Não foi possível forçar a reconexão:', erro);
+            }
+        }
+
         function monitorarConexaoReal() {
-            if (!db) return;
+            if (!db || monitorConexaoIniciado) return;
+            monitorConexaoIniciado = true;
             db.ref('.info/connected').on('value', (snapshot) => {
-                const conectado = snapshot.val() === true;
-                const aviso = document.getElementById('aviso-sem-conexao');
-                if (aviso) aviso.classList.toggle('hidden', conectado);
+                aoMudarConexaoReal(snapshot.val() === true);
             });
+            window.addEventListener('online', forcarReconexaoImediata);
+            window.addEventListener('offline', () => aoMudarConexaoReal(false));
         }
 
         // Em vez de um listener só no nó inteiro do bar (que reenviava fila +
@@ -3226,8 +3325,7 @@
             // algo parou de sincronizar — o cliente comum ficaria olhando uma fila
             // desatualizada sem nenhum aviso. Reaproveita o mesmo banner vermelho já
             // usado quando a conexão em tempo real cai (ver monitorarConexaoReal).
-            const aviso = document.getElementById('aviso-sem-conexao');
-            if (aviso) aviso.classList.remove('hidden');
+            mostrarAvisoSemConexao(true);
         }
 
         // O histórico é salvo como array (ver salvarNoFirebase), mas o Firebase entrega
@@ -3475,6 +3573,8 @@
             // pro DJ (pra saber se pode confiar na fila em tempo real), não pro cliente.
             const statusEl = document.getElementById('firebase-status');
             if (statusEl) statusEl.classList.toggle('hidden', tabId !== 'admin');
+
+            atualizarTelaSempreLigada();
 
             // O DJ costuma precisar ver a noite inteira, não só as últimas 12 — busca
             // a lista completa do histórico assim que ele abre o painel.
@@ -5898,15 +5998,78 @@
             const LIMIAR_RELOAD_MS = 5000;
             if (ficouOcultaPorMs < LIMIAR_RELOAD_MS) return;
 
-            const painelAdmin = document.getElementById('admin');
-            if (painelAdmin && painelAdmin.classList.contains('active')) {
-                // Sem isso, o reload abaixo sempre volta pra aba "cliente" (a aba padrão)
-                // e o DJ precisa reabrir manualmente o painel Admin/DJ — ver
-                // restaurarAbaAdminSeNecessario().
-                sessionStorage.setItem(chaveLocal('reabrir_admin_apos_reload'), '1');
-                location.reload();
+            if (painelAdminAtivo()) {
+                // Sem internet, recarregar seria pior: a página volta do cache do
+                // service worker, mas a fila do Firebase não carrega e o DJ fica
+                // olhando uma tela vazia. Então adia o reload até a conexão voltar
+                // (ver aoMudarConexaoReal → recarregarSePendente). Enquanto isso o
+                // painel continua mostrando a última fila que tinha.
+                if (navigator.onLine === false) {
+                    recarregarQuandoReconectar = true;
+                    console.log('📴 Voltou de segundo plano sem internet — reload adiado até reconectar');
+                    return;
+                }
+                recarregarPainelDJ();
             }
         });
+
+        let recarregarQuandoReconectar = false;
+
+        // Tela sempre ligada no painel do DJ (Screen Wake Lock API): se o tablet não
+        // apaga a tela sozinho, o navegador não joga a página pra segundo plano, os
+        // timers não são congelados e o reload de "voltou de segundo plano" quase
+        // nunca precisa acontecer. Só vale com a aba Admin/DJ aberta (cliente não
+        // precisa gastar bateria). O navegador solta a trava sozinho quando a página
+        // fica oculta, então reativamos ao voltar a ficar visível. Navegadores sem
+        // suporte simplesmente ignoram — nada muda pra eles.
+        let travaTelaLigada = null;
+        async function atualizarTelaSempreLigada() {
+            if (!('wakeLock' in navigator)) return;
+            const querTrava = painelAdminAtivo() && document.visibilityState === 'visible';
+            try {
+                if (querTrava && !travaTelaLigada) {
+                    travaTelaLigada = await navigator.wakeLock.request('screen');
+                    travaTelaLigada.addEventListener('release', () => { travaTelaLigada = null; });
+                } else if (!querTrava && travaTelaLigada) {
+                    const trava = travaTelaLigada;
+                    travaTelaLigada = null;
+                    await trava.release();
+                }
+            } catch (erro) {
+                // Ex: bateria fraca/economia de energia — não é erro do app, só não deu.
+                travaTelaLigada = null;
+                console.warn('⚠️ Não foi possível manter a tela ligada:', erro && erro.message);
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') atualizarTelaSempreLigada();
+        });
+
+        function painelAdminAtivo() {
+            const painelAdmin = document.getElementById('admin');
+            return !!(painelAdmin && painelAdmin.classList.contains('active'));
+        }
+
+        function recarregarPainelDJ() {
+            // Sem isso, o reload abaixo sempre volta pra aba "cliente" (a aba padrão)
+            // e o DJ precisa reabrir manualmente o painel Admin/DJ — ver
+            // restaurarAbaAdminSeNecessario().
+            sessionStorage.setItem(chaveLocal('reabrir_admin_apos_reload'), '1');
+            location.reload();
+        }
+
+        function recarregarSePendente() {
+            if (!recarregarQuandoReconectar) return;
+            recarregarQuandoReconectar = false;
+            if (painelAdminAtivo() && document.visibilityState === 'visible') {
+                recarregarPainelDJ();
+            }
+        }
+
+        // Se o reload foi adiado por falta de internet e a internet voltou, mas o
+        // Firebase ainda nem tinha caído (".info/connected" continuou true), o
+        // aoMudarConexaoReal não dispararia — o evento "online" cobre esse caso.
+        window.addEventListener('online', () => setTimeout(recarregarSePendente, 1500));
 
         // Inicializar
         window.addEventListener('load', () => {

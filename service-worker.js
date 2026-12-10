@@ -7,7 +7,7 @@
 // Versionamento: mude SW_VERSION a cada deploy que altere HTML/CSS/JS do
 // shell. Isso troca o nome do cache, então o cache antigo fica órfão e é
 // apagado no `activate` — nenhuma página fica presa numa versão velha.
-const SW_VERSION = 'v1';
+const SW_VERSION = 'v2';
 const CACHE_NAME = `cantoke-shell-${SW_VERSION}`;
 
 // HTML "casca" do app — cacheados com estratégia network-first (ver fetch).
@@ -72,22 +72,63 @@ self.addEventListener('fetch', (event) => {
 
     if (ehNavegacaoHTML) {
         event.respondWith(networkFirst(request));
+    } else if (url.origin === self.location.origin) {
+        // Arquivos do próprio site (pwa.js, manifest, ícones): antes eram
+        // cache-first, o que deixava uma versão velha do pwa.js presa no tablet
+        // até alguém lembrar de trocar o SW_VERSION. Agora serve do cache (rápido,
+        // funciona offline) e atualiza em segundo plano pra próxima vez.
+        event.respondWith(staleWhileRevalidate(event, request));
     } else {
         event.respondWith(cacheFirst(request));
     }
 });
 
-// network-first: tenta buscar a versão mais nova da página; só usa cache
-// se a rede falhar (ex: wifi caiu no meio da sessão ao vivo do bar).
+// Quanto tempo esperar a rede antes de cair pro cache numa navegação. O wifi do
+// bar às vezes não "cai" de vez: fica pendurado, e o fetch demora dezenas de
+// segundos pra falhar — o tablet do DJ ficaria em tela branca nesse meio-tempo
+// (ex: no reload ao voltar de segundo plano). Só usa o atalho se houver versão
+// salva; sem cache, espera a rede normalmente.
+const TIMEOUT_NAVEGACAO_MS = 5000;
+
+// Busca a página no cache. Primeiro a URL exata (com ?bar=...); se não tiver,
+// a mesma página sem a query — o install só salva "./index.html" puro, e o
+// BAR_ID é lido da URL no navegador, então o HTML serve pra qualquer bar.
+async function buscarPaginaNoCache(request) {
+    const cache = await caches.open(CACHE_NAME);
+    return (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true }));
+}
+
+// network-first: tenta buscar a versão mais nova da página; usa o cache se a
+// rede falhar OU demorar demais (ex: wifi caiu/travou no meio da sessão ao vivo).
 async function networkFirst(request) {
+    const buscaNaRede = fetch(request).then(async (resposta) => {
+        // Só salva resposta boa — um 404/500 momentâneo do GitHub Pages não pode
+        // substituir a última versão boa que estava no cache.
+        if (resposta.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, resposta.clone());
+        }
+        return resposta;
+    });
+
     try {
-        const resposta = await fetch(request);
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, resposta.clone());
+        const cacheado = await buscarPaginaNoCache(request);
+        if (!cacheado) return await buscaNaRede;
+
+        let timer;
+        const timeout = new Promise((resolve) => {
+            timer = setTimeout(() => resolve(cacheado), TIMEOUT_NAVEGACAO_MS);
+        });
+        const resposta = await Promise.race([
+            buscaNaRede.catch(() => cacheado),
+            timeout,
+        ]);
+        clearTimeout(timer);
+        // Rede respondeu com erro (ex: 503) mas temos versão boa salva: usa ela.
+        if (!resposta.ok && resposta !== cacheado) return cacheado;
         return resposta;
     } catch (erro) {
-        const cache = await caches.open(CACHE_NAME);
-        const cacheado = await cache.match(request);
+        const cacheado = await buscarPaginaNoCache(request);
         if (cacheado) return cacheado;
         return new Response(
             '<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8">' +
@@ -95,9 +136,35 @@ async function networkFirst(request) {
             '<body style="font-family:sans-serif;background:#150a0f;color:#f7ecd9;' +
             'display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:24px;">' +
             '<div><h1>Sem conexão</h1><p>Não foi possível carregar esta página e não há uma versão salva no celular.<br>' +
-            'Verifique o wifi/dados e tente novamente.</p></div></body></html>',
+            'Verifique o wifi/dados — a página recarrega sozinha quando a internet voltar.</p>' +
+            '<button onclick="location.reload()" style="margin-top:16px;padding:12px 24px;font-size:16px;' +
+            'border:0;border-radius:8px;background:#f7ecd9;color:#150a0f;cursor:pointer;">Tentar de novo</button></div>' +
+            '<script>window.addEventListener("online",function(){setTimeout(function(){location.reload();},1000);});' +
+            'setInterval(function(){if(navigator.onLine)location.reload();},30000);</script></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } }
         );
+    }
+}
+
+// stale-while-revalidate: responde na hora com o que tem no cache e, em paralelo,
+// busca a versão nova pra atualizar o cache (event.waitUntil mantém o SW vivo
+// até terminar). Sem cache ainda, espera a rede.
+async function staleWhileRevalidate(event, request) {
+    const cache = await caches.open(CACHE_NAME);
+    const cacheado = await cache.match(request);
+    const atualizacao = fetch(request)
+        .then((resposta) => {
+            if (resposta.ok) return cache.put(request, resposta.clone()).then(() => resposta);
+            return resposta;
+        });
+    if (cacheado) {
+        event.waitUntil(atualizacao.catch(() => {}));
+        return cacheado;
+    }
+    try {
+        return await atualizacao;
+    } catch (erro) {
+        return Response.error();
     }
 }
 
