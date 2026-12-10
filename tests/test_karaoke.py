@@ -596,6 +596,48 @@ def test_telao_usa_a_mesma_alternancia_do_dj(browser, base_url):
                f"dj={ids_dj_ativos}, telao={ids_telao}, erros={erros}")
     context2.close()
 
+def test_anti_sequencia_continua_ativa_com_pedidos_atrasados(browser, base_url):
+    """Regressão do bug conhecido: na versão com prioridade numérica, um pedido
+    que passava de MINUTOS_ESPERA_MAXIMA ganhava prioridade -Infinity, a
+    diferença de prioridade ficava sempre acima do limiar da troca
+    anti-sequência e a proteção era desligada na prática. Com os grupos
+    atrasados/normais não existe mais esse cálculo: a mesma pessoa continua
+    separada quando há pedidos atrasados, tanto dentro do grupo quanto no topo
+    logo após ela cantar."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+
+    # Dois pedidos atrasados da mesma pessoa + um atrasado de outra pessoa.
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 120, agora, vezes=1),
+        _pedido_js(2, 'PessoaA', 'dev-a', 110, agora, vezes=1),
+        _pedido_js(3, 'PessoaB', 'dev-b', 90, agora, vezes=1),
+    ])
+    ok = ids == [1, 3, 2] and not erros
+    registrar("Anti-sequência separa a mesma pessoa entre pedidos atrasados", ok, f"ids={ids}")
+
+    # Só atrasados: um da mesma pessoa que acabou de cantar e outro de outra
+    # pessoa, com espera muito maior para quem repetiria (o caso que antes
+    # caía no -Infinity).
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 300, agora, vezes=1),
+        _pedido_js(3, 'PessoaB', 'dev-b', 76, agora, vezes=1),
+    ], antes="ultimoCantorKey = obterChaveAntiSequencia({id: 1, deviceId: 'dev-a'});")
+    ok2 = ids2 == [3, 1] and not erros
+    registrar("Último cantor atrasado há muito tempo não volta ao topo se há outro atrasado", ok2,
+               f"ids={ids2}")
+
+    # Pedido atrasado da mesma pessoa do topo vs. normal de outra pessoa.
+    ids3 = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 200, agora, vezes=1),
+        _pedido_js(2, 'PessoaA', 'dev-a', 100, agora, vezes=1),
+        _pedido_js(4, 'PessoaC', 'dev-c', 5, agora),
+    ])
+    ok3 = ids3 == [1, 4, 2] and not erros
+    registrar("Pedidos atrasados da mesma pessoa não ficam colados quando há um normal", ok3,
+               f"ids={ids3}")
+    context.close()
+
 
 def test_subir_descer_so_troca_dentro_do_mesmo_grupo(browser, base_url):
     """(f) acaoSubir não coloca um normal à frente de um atrasado, nem
