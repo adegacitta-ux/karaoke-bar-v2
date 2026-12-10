@@ -125,3 +125,20 @@ comportamento ao vivo.
   ficar em cache** — se algum resultado de busca ou tela de login parecer
   "grudado"/desatualizado depois de uma atualização de rede, é bug, não
   comportamento esperado do cache.
+
+---
+
+## Teste no tablet do DJ — queda de internet e segundo plano (sempre com `?bar=teste2`)
+
+1. Abra `index.html?bar=teste2`, entre no painel Admin/DJ e confirme o selo
+   "Conectado ao Firebase". A tela não deve apagar sozinha enquanto o painel
+   estiver aberto (trava de tela ligada, em navegadores que suportam).
+2. Desligue o wifi. Em ~3s aparece o banner vermelho e o selo muda para
+   "Sem conexão — reconectando...". Quedas de 1–2s não devem mostrar nada.
+3. Religue o wifi. O banner fica verde ("Conexão restabelecida") por ~3s e
+   some; o selo volta para "Conectado ao Firebase" quase na hora.
+4. Com o wifi desligado, mande o app pra segundo plano por mais de 5s e volte:
+   a página **não** recarrega (continua mostrando a última fila). Ao religar o
+   wifi, ela recarrega sozinha e volta no painel do DJ.
+5. Com o wifi ligado, segundo plano por mais de 5s e volta: recarrega na hora
+   e volta no painel do DJ (comportamento de antes, mantido).
