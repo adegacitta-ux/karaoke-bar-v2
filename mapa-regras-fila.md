@@ -36,6 +36,7 @@ Essa separação evita tratar duas pessoas autenticadas diferentes como a mesma 
    - Sem nenhum atrasado, a fila fica idêntica à regra anterior (cantadas e depois chegada).
    - Consequência prática: quem já cantou e está esperando há 75 min ou mais não fica parado atrás de um fluxo infinito de gente nova; ele entra a cada 2 posições.
 6. Subir/Descer do DJ (`acaoSubir`/`acaoPular`) só troca com o vizinho mais próximo do **mesmo grupo** (pulando os pedidos do outro grupo que estão intercalados), e só se os dois tiverem a mesma contagem de cantadas. Um normal nunca passa à frente de um atrasado por esse caminho, nem o contrário. Subir é recusado se o horário ajustado faria um pedido normal virar atrasado em outros aparelhos antes da restauração automática.
+   - O telão (`display.html`, `ordenarFilaDoTelão()`) replica essa mesma regra; `test_telao_usa_a_mesma_alternancia_do_dj` garante que as duas ordens batem.
 7. A lista pública "Próximos" mostra `proximos_motivo_atrasado` ("esperando há X min (prioridade de 75 min)") quando um atrasado aparece à frente de alguém que cantou menos.
 8. `podeAdicionarPedido()` (regras 3+4) só decide se um pedido NOVO entra — não reordena o que já está na fila.
 9. Ausência (regra 5) tira o pedido da fila ativa até `acaoVoltouAusencia`, ajustando `timestampFila` pra compensar o tempo fora.

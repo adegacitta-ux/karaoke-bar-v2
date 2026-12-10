@@ -563,6 +563,38 @@ def test_ultimo_cantor_no_topo_troca_dentro_do_mesmo_grupo(browser, base_url):
     context.close()
 
 
+def test_telao_usa_a_mesma_alternancia_do_dj(browser, base_url):
+    """O telão (display.html) tem a própria cópia da ordenação; ela precisa
+    produzir a mesma ordem que ordenarFila() do DJ com atrasados e normais."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    pedidos = [
+        _pedido_js(1, 'Nova1', 'dev-n1', 10, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 5, agora),
+        _pedido_js(3, 'PessoaA', 'dev-a', 90, agora, vezes=1),
+        _pedido_js(4, 'PessoaB', 'dev-b', 80, agora, vezes=1),
+        _pedido_js(5, 'PessoaA', 'dev-a', 4, agora, vezes=1),
+        _pedido_js(6, 'Ausente', 'dev-x', 100, agora, extra=f", ausenteDesde: {agora}"),
+    ]
+    ultimo = "{id: 99, deviceId: 'dev-a'}"
+    ids_dj = _montar_fila(page, pedidos, antes=f"ultimoCantorKey = obterChaveAntiSequencia({ultimo});")
+    ids_dj_ativos = [i for i in ids_dj if i != 6]
+    context.close()
+
+    context2 = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 720})
+    page2 = context2.new_page()
+    erros2 = []
+    page2.on("pageerror", lambda exc: erros2.append(str(exc)))
+    page2.goto(f"{base_url}/display.html?bar=teste2")
+    page2.wait_for_timeout(300)
+    ids_telao = page2.evaluate(
+        f"ordenarFilaDoTelão([{', '.join(pedidos)}], {ultimo}).map(p => p.id)")
+    ok = ids_telao == ids_dj_ativos == [4, 1, 3, 2, 5] and not erros and not erros2
+    registrar("Telão usa a mesma alternância atrasados/normais do DJ", ok,
+               f"dj={ids_dj_ativos}, telao={ids_telao}, erros={erros}")
+    context2.close()
+
+
 def test_subir_descer_so_troca_dentro_do_mesmo_grupo(browser, base_url):
     """(f) acaoSubir não coloca um normal à frente de um atrasado, nem
     acaoPular (Descer) coloca um atrasado atrás de um normal. Dentro do mesmo
