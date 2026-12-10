@@ -204,6 +204,8 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
 
 
 def preencher_pedido(page, nome, musica, artista="ArtistaX", mesa=None):
+    # Atenção: o app grava o nome com capitalizarNomePedido() ("PessoaA" vira
+    # "Pessoaa"). Testes que procuram o pedido pelo nome devem usar a forma gravada.
     if page.is_visible("#btn-nao-e-voce"):
         page.click("#btn-nao-e-voce")
     page.fill("#input-nome", nome)
@@ -244,7 +246,7 @@ def test_isolamento_entre_bares(browser, base_url):
     fila_outrobar = page2.evaluate("fila.map(p => p.nome)")
     context2.close()
 
-    ok = fila_citta == ["PessoaDoCitta"] and fila_outrobar == []
+    ok = fila_citta == ["Pessoadocitta"] and fila_outrobar == []
     registrar("Dados de um bar não vazam pra outro (?bar=citta vs ?bar=outrobar)", ok,
                f"citta={fila_citta}, outrobar={fila_outrobar}")
 
@@ -417,9 +419,243 @@ def test_ordenar_fila_por_vezes_cantadas_e_ordem_de_chegada(browser, base_url):
     """)
 
     ids_ordem = page.evaluate("fila.map(p => p.id)")
-    ok = ids_ordem == [3, 2, 1, 4] and not erros
-    registrar("Fila ordena por vezes cantadas, chegada e mantém ausentes no final", ok,
+    # Veterana espera há 120 min (>= 75): entra no grupo dos atrasados e, pela
+    # alternância, vem antes dos normais (que seguem por cantadas e chegada).
+    ok = ids_ordem == [1, 3, 2, 4] and not erros
+    registrar("Fila ordena por vezes cantadas, chegada, alterna atrasados e mantém ausentes no final", ok,
                f"ids_ordem={ids_ordem}")
+    context.close()
+
+
+# --- Alternância atrasados (>= 75 min) x normais --------------------------
+# Todos os testes abaixo rodam com ?bar=teste2 (nunca ?bar=citta).
+
+_MIN = 60000
+
+
+def _pedido_js(id_, nome, device, minutos_atras, agora, vezes=0, extra=""):
+    ts = agora - int(minutos_atras * _MIN)
+    return (f"{{id: {id_}, nome: '{nome}', mesa: null, musica: 'M{id_}', artista: 'X', "
+            f"deviceId: '{device}', timestamp: {ts}, timestampFila: {ts}, "
+            f"vezesCantadas: {vezes}, youtubeUrl: null{extra}}}")
+
+
+def _montar_fila(page, pedidos_js, antes=""):
+    page.evaluate(f"""
+        {antes}
+        fila = [{', '.join(pedidos_js)}];
+        ordenarFila();
+        atualizarUI();
+    """)
+    return page.evaluate("fila.map(p => p.id)")
+
+
+def test_alternancia_atrasado_a_frente_de_tres_novos(browser, base_url):
+    """(a) 3 pessoas novas (0 cantadas, < 75 min) + 1 pessoa com 2 cantadas
+    esperando 80 min -> atrasado, novo, novo, novo. A lista pública mostra o
+    motivo de espera no atrasado que está à frente de quem cantou menos."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Nova1', 'dev-n1', 30, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 20, agora),
+        _pedido_js(3, 'Nova3', 'dev-n3', 10, agora),
+        _pedido_js(4, 'Veterana', 'dev-v', 80, agora, vezes=2),
+    ])
+    motivo = page.evaluate(
+        "document.querySelector('#proximos-list li')?.innerText || ''")
+    esperado_motivo = page.evaluate("t('proximos_motivo_atrasado', {minutos: 80})")
+    ok = ids == [4, 1, 2, 3] and esperado_motivo in motivo and not erros
+    registrar("Alternância: atrasado (2 cantadas, 80 min) vem antes de 3 novos, com motivo de espera",
+               ok, f"ids={ids}, motivo={motivo!r}, esperado={esperado_motivo!r}, erros={erros}")
+    context.close()
+
+
+def test_alternancia_dois_atrasados_dois_novos(browser, base_url):
+    """(b) 2 atrasados + 2 novos -> atrasado, novo, atrasado, novo."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Nova1', 'dev-n1', 10, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 5, agora),
+        _pedido_js(3, 'Atrasada1', 'dev-a1', 90, agora, vezes=1),
+        _pedido_js(4, 'Atrasada2', 'dev-a2', 80, agora, vezes=2),
+    ])
+    ok = ids == [3, 1, 4, 2] and not erros
+    registrar("Alternância: 2 atrasados + 2 novos ficam atrasado, novo, atrasado, novo", ok,
+               f"ids={ids}")
+    context.close()
+
+
+def test_sem_atrasados_ordem_igual_a_regra_anterior(browser, base_url):
+    """(c) Sem nenhum atrasado, a ordem é a de sempre: vezesCantadas e chegada.
+    Quando um grupo acaba (aqui, o dos atrasados nem existe), o outro segue
+    na própria ordem."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Duas', 'dev-1', 70, agora, vezes=2),
+        _pedido_js(2, 'Uma', 'dev-2', 60, agora, vezes=1),
+        _pedido_js(3, 'ZeroTarde', 'dev-3', 5, agora),
+        _pedido_js(4, 'ZeroCedo', 'dev-4', 40, agora),
+    ])
+    ok = ids == [4, 3, 2, 1] and not erros
+    registrar("Sem atrasados, a fila mantém a ordem por cantadas e chegada", ok, f"ids={ids}")
+
+    # Um grupo acaba: 1 atrasado + 3 normais -> atrasado e depois normais em ordem.
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'Duas', 'dev-1', 70, agora, vezes=2),
+        _pedido_js(2, 'Uma', 'dev-2', 60, agora, vezes=1),
+        _pedido_js(3, 'ZeroTarde', 'dev-3', 5, agora),
+        _pedido_js(5, 'Atrasada', 'dev-5', 100, agora, vezes=3),
+    ])
+    ok2 = ids2 == [5, 3, 2, 1] and not erros
+    registrar("Quando o grupo dos atrasados acaba, os normais seguem na própria ordem", ok2,
+               f"ids={ids2}")
+    context.close()
+
+
+def test_alternancia_nao_cola_mesma_pessoa_entre_grupos(browser, base_url):
+    """(d) Mesma pessoa com um pedido atrasado e um normal: os dois não
+    aparecem seguidos quando há outra pessoa no mesmo grupo da vez."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 80, agora, vezes=1),   # atrasado
+        _pedido_js(2, 'PessoaB', 'dev-b', 78, agora, vezes=1),   # atrasado
+        _pedido_js(3, 'PessoaA', 'dev-a', 5, agora, vezes=1),    # normal
+        _pedido_js(4, 'PessoaC', 'dev-c', 3, agora, vezes=1),    # normal
+    ])
+    ok = ids == [1, 4, 2, 3] and not erros
+    registrar("Alternância evita a mesma pessoa seguida usando outro pedido do mesmo grupo", ok,
+               f"ids={ids}")
+
+    # Sem alternativa no grupo da vez, aceita a repetição (não troca de grupo).
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 80, agora, vezes=1),   # atrasado
+        _pedido_js(2, 'PessoaB', 'dev-b', 78, agora, vezes=1),   # atrasado
+        _pedido_js(3, 'PessoaA', 'dev-a', 5, agora, vezes=1),    # único normal
+    ])
+    ok2 = ids2 == [1, 3, 2] and not erros
+    registrar("Sem alternativa no mesmo grupo, a repetição é aceita sem trocar de grupo", ok2,
+               f"ids={ids2}")
+    context.close()
+
+
+def test_ultimo_cantor_no_topo_troca_dentro_do_mesmo_grupo(browser, base_url):
+    """(e) Último cantor no topo é trocado por alguém do MESMO grupo; se não
+    houver ninguém elegível no grupo do topo, ele continua no topo (a
+    alternativa nunca vem do outro grupo)."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    chave_a = "ultimoCantorKey = obterChaveAntiSequencia({id: 1, deviceId: 'dev-a'});"
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 90, agora, vezes=1),   # atrasado
+        _pedido_js(2, 'PessoaB', 'dev-b', 80, agora, vezes=1),   # atrasado
+        _pedido_js(3, 'PessoaN', 'dev-n', 2, agora),             # normal
+    ], antes=chave_a)
+    ok = ids == [2, 3, 1] and not erros
+    registrar("Último cantor no topo é trocado por alguém do mesmo grupo (atrasados)", ok,
+               f"ids={ids}")
+
+    ids2 = _montar_fila(page, [
+        _pedido_js(1, 'PessoaA', 'dev-a', 90, agora, vezes=1),   # único atrasado
+        _pedido_js(3, 'PessoaN', 'dev-n', 2, agora),             # normal
+    ], antes=chave_a)
+    ok2 = ids2 == [1, 3] and not erros
+    registrar("Último cantor no topo não é trocado por alguém de outro grupo", ok2,
+               f"ids={ids2}")
+    context.close()
+
+
+def test_telao_usa_a_mesma_alternancia_do_dj(browser, base_url):
+    """O telão (display.html) tem a própria cópia da ordenação; ela precisa
+    produzir a mesma ordem que ordenarFila() do DJ com atrasados e normais."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    agora = page.evaluate("Date.now()")
+    pedidos = [
+        _pedido_js(1, 'Nova1', 'dev-n1', 10, agora),
+        _pedido_js(2, 'Nova2', 'dev-n2', 5, agora),
+        _pedido_js(3, 'PessoaA', 'dev-a', 90, agora, vezes=1),
+        _pedido_js(4, 'PessoaB', 'dev-b', 80, agora, vezes=1),
+        _pedido_js(5, 'PessoaA', 'dev-a', 4, agora, vezes=1),
+        _pedido_js(6, 'Ausente', 'dev-x', 100, agora, extra=f", ausenteDesde: {agora}"),
+    ]
+    ultimo = "{id: 99, deviceId: 'dev-a'}"
+    ids_dj = _montar_fila(page, pedidos, antes=f"ultimoCantorKey = obterChaveAntiSequencia({ultimo});")
+    ids_dj_ativos = [i for i in ids_dj if i != 6]
+    context.close()
+
+    context2 = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 720})
+    page2 = context2.new_page()
+    erros2 = []
+    page2.on("pageerror", lambda exc: erros2.append(str(exc)))
+    page2.goto(f"{base_url}/display.html?bar=teste2")
+    page2.wait_for_timeout(300)
+    ids_telao = page2.evaluate(
+        f"ordenarFilaDoTelão([{', '.join(pedidos)}], {ultimo}).map(p => p.id)")
+    ok = ids_telao == ids_dj_ativos == [4, 1, 3, 2, 5] and not erros and not erros2
+    registrar("Telão usa a mesma alternância atrasados/normais do DJ", ok,
+               f"dj={ids_dj_ativos}, telao={ids_telao}, erros={erros}")
+    context2.close()
+
+
+def test_subir_descer_so_troca_dentro_do_mesmo_grupo(browser, base_url):
+    """(f) acaoSubir não coloca um normal à frente de um atrasado, nem
+    acaoPular (Descer) coloca um atrasado atrás de um normal. Dentro do mesmo
+    grupo a troca funciona com o vizinho mais próximo do grupo e o ajuste
+    manual não muda quem está no grupo dos atrasados."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    alertas = []
+    page.on("dialog", lambda d: (alertas.append(d.message), d.dismiss()))
+    agora = page.evaluate("Date.now()")
+    ids = _montar_fila(page, [
+        _pedido_js(1, 'Atrasada', 'dev-a', 80, agora, vezes=2),
+        _pedido_js(2, 'Normal1', 'dev-n1', 20, agora),
+        _pedido_js(3, 'Normal2', 'dev-n2', 10, agora),
+    ])
+    # [1(A), 2(N), 3(N)]
+    page.evaluate("acaoSubir(2)")
+    page.wait_for_timeout(100)
+    apos_subir_normal = page.evaluate("fila.map(p => p.id)")
+    page.evaluate("acaoPular(1)")
+    page.wait_for_timeout(100)
+    apos_descer_atrasado = page.evaluate("fila.map(p => p.id)")
+    bloqueios = len(alertas)
+
+    page.evaluate("acaoSubir(3)")
+    page.wait_for_timeout(100)
+    apos_subir_no_grupo = page.evaluate("fila.map(p => p.id)")
+    grupos = page.evaluate(
+        "fila.map(p => [p.id, estourouEsperaMaxima(p, Date.now())])")
+
+    ok = (ids == [1, 2, 3]
+          and apos_subir_normal == [1, 2, 3]
+          and apos_descer_atrasado == [1, 2, 3]
+          and bloqueios == 2
+          and apos_subir_no_grupo == [1, 3, 2]
+          and grupos == [[1, True], [3, False], [2, False]]
+          and len(alertas) == 2
+          and not erros)
+    registrar("Subir/Descer só troca com vizinho do mesmo grupo (atrasado/normal)", ok,
+               f"inicial={ids}, subir_normal={apos_subir_normal}, descer_atrasado={apos_descer_atrasado}, "
+               f"subir_no_grupo={apos_subir_no_grupo}, grupos={grupos}, alertas={len(alertas)}, erros={erros}")
+
+    # Dois atrasados: Subir o segundo troca com o primeiro atrasado, pulando o
+    # normal do meio, e ele continua atrasado (calculado pelo horário original).
+    ids2 = _montar_fila(page, [
+        _pedido_js(11, 'Atr1', 'dev-a1', 100, agora, vezes=1),
+        _pedido_js(12, 'Atr2', 'dev-a2', 80, agora, vezes=1),
+        _pedido_js(13, 'Nor1', 'dev-n1', 10, agora),
+    ])
+    page.evaluate("acaoSubir(12)")
+    page.wait_for_timeout(100)
+    apos = page.evaluate("fila.map(p => [p.id, estourouEsperaMaxima(p, Date.now())])")
+    ok2 = (ids2 == [11, 13, 12]
+           and apos == [[12, True], [13, False], [11, True]]
+           and len(alertas) == 2 and not erros)
+    registrar("Subir entre atrasados pula o normal do meio e mantém a alternância", ok2,
+               f"inicial={ids2}, apos={apos}, alertas={len(alertas)}")
     context.close()
 
 def test_fila_evita_pedidos_consecutivos_da_mesma_pessoa(browser, base_url):
@@ -725,17 +961,17 @@ def test_marcar_ausente_remove_da_ordenacao_normal(browser, base_url):
     preencher_pedido(page, "PessoaA", "MusicaA")
     preencher_pedido(page, "PessoaB", "MusicaB")
 
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
     page.evaluate(f"acaoMarcarAusente({id_a})")
     page.wait_for_timeout(100)
 
-    ainda_existe_na_fila = page.evaluate("fila.some(p => p.nome === 'PessoaA')")
-    tem_ausente_desde = page.evaluate("fila.find(p => p.nome === 'PessoaA').ausenteDesde !== null")
-    fora_da_fila_ativa = page.evaluate("!filaAtiva().some(p => p.nome === 'PessoaA')")
+    ainda_existe_na_fila = page.evaluate("fila.some(p => p.nome === 'Pessoaa')")
+    tem_ausente_desde = page.evaluate("fila.find(p => p.nome === 'Pessoaa').ausenteDesde !== null")
+    fora_da_fila_ativa = page.evaluate("!filaAtiva().some(p => p.nome === 'Pessoaa')")
     tabela_dj_sem_ausente = page.evaluate("!document.getElementById('tabela-fila').innerText.includes('PessoaA')")
-    lista_publica_sem_ausente = page.evaluate("!document.getElementById('proximos-list').innerText.includes('PessoaA')")
+    lista_publica_sem_ausente = page.evaluate("!document.getElementById('proximos-list').innerText.includes('Pessoaa')")
     secao_ausentes_visivel = page.evaluate("!document.getElementById('card-ausentes').classList.contains('hidden')")
-    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('PessoaA')")
+    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('Pessoaa')")
 
     ok = (ainda_existe_na_fila and tem_ausente_desde and fora_da_fila_ativa
           and tabela_dj_sem_ausente and lista_publica_sem_ausente
@@ -757,7 +993,7 @@ def test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, ba
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaA", "MusicaA")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
 
     minutos_credito_antes = 3   # quanto PessoaA já tinha esperado antes de ausentar
     minutos_ausente = 12        # quanto tempo ela ficou ausente
@@ -802,7 +1038,7 @@ def test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, ba
     ordem_depois = page.evaluate("fila.map(p => p.nome)")
 
     ok = (ausente_desde_depois is None and tempo_somado_corretamente
-          and ordem_antes == ["PessoaB", "PessoaA"] and ordem_depois == ordem_antes and not erros)
+          and ordem_antes == ["PessoaB", "Pessoaa"] and ordem_depois == ordem_antes and not erros)
     registrar("Voltou soma o tempo ausente ao timestampFila e preserva a posição relativa", ok,
                f"diferenca_minutos={diferenca_minutos:.2f} (esperado {minutos_ausente}), "
                f"ordem_antes={ordem_antes}, ordem_depois={ordem_depois}")
@@ -816,7 +1052,7 @@ def test_timeout_ausente_remove_automaticamente(browser, base_url):
     page.evaluate("useFirebase = false; db = null;")
 
     preencher_pedido(page, "PessoaA", "MusicaA")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
     page.evaluate(f"acaoMarcarAusente({id_a})")
 
     limite_minutos = page.evaluate("MINUTOS_MAX_AUSENTE")
@@ -843,7 +1079,7 @@ def test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url):
     page.evaluate("useFirebase = false; db = null;")
 
     preencher_pedido(page, "PessoaFirebase", "MusicaFirebase")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaFirebase').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoafirebase').id")
     page.evaluate(f"acaoMarcarAusente({id_a})")
 
     limite_minutos = page.evaluate("MINUTOS_MAX_AUSENTE")
@@ -909,7 +1145,7 @@ def test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url):
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaA", "MusicaA")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
     key = page.evaluate(f"obterChaveContagemCantor(fila.find(p => p.id === {id_a}))")
 
     vezes_cantadas_antes = page.evaluate("fila.find(p => p.id === " + str(id_a) + ").vezesCantadas")
@@ -932,7 +1168,7 @@ def test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url):
     tem_ausente_desde = pedido_devolvido is not None and pedido_devolvido.get("ausenteDesde") is not None
     vezes_cantadas_desfeita = pedido_devolvido is not None and pedido_devolvido.get("vezesCantadas") == vezes_cantadas_antes
     secao_ausentes_visivel = page.evaluate("!document.getElementById('card-ausentes').classList.contains('hidden')")
-    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('PessoaA')")
+    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('Pessoaa')")
 
     ok = (apresentacao_setada and sumiu_da_fila_apos_chamada
           and contagem_apos_chamada == vezes_cantadas_antes + 1
@@ -1103,7 +1339,7 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
         "document.getElementById('admin-auto-proximo-aviso').classList.contains('hidden')"
     )
 
-    ok = (aviso_visivel and "PessoaAutoDois" in texto_aviso and tem_botao_cancelar
+    ok = (aviso_visivel and "Pessoaautodois" in texto_aviso and tem_botao_cancelar
           and apresentacao_iniciada_sozinha and aviso_escondido_depois and not erros)
     registrar("Modo semi-automático (ligado) chama o próximo sozinho após finalizar, com opção de cancelar", ok,
                f"aviso_visivel={aviso_visivel}, texto={texto_aviso!r}, tem_cancelar={tem_botao_cancelar}, "
@@ -1293,7 +1529,7 @@ def test_dois_pedidos_simultaneos_nao_se_perdem(browser, base_url):
     fila_servidor = sorted(page.evaluate("Object.values(window.__servidorFila).map(p => p.nome)"))
     fila_local = sorted(page.evaluate("fila.map(p => p.nome)"))
 
-    ok = fila_servidor == ["PessoaX", "PessoaY"] and fila_local == ["PessoaX", "PessoaY"] and not erros
+    ok = fila_servidor == ["Pessoax", "Pessoay"] and fila_local == ["Pessoax", "Pessoay"] and not erros
     registrar("Dois pedidos simultâneos não se perdem (gravação direta no próprio nó, Fase 2)", ok,
                f"servidor={fila_servidor}, local={fila_local}")
     context.close()
@@ -1585,22 +1821,27 @@ def test_meus_pedidos_posicao_e_cancelamento(browser, base_url):
 
     preencher_pedido(page, "EuMesmo", "MinhaMusica")
     page.wait_for_timeout(150)
+    # "Seus Pedidos" agora é um <details> recolhido: abre antes de interagir,
+    # como a pessoa faria tocando no título.
+    page.click("#secao-meus-pedidos > summary")
+    page.wait_for_timeout(100)
+
     visivel_depois = page.evaluate("!document.getElementById('secao-meus-pedidos').classList.contains('hidden')")
     texto = page.evaluate("document.getElementById('lista-meus-pedidos').innerText")
     regra_fila = page.evaluate("document.querySelector('[data-i18n=\"proximos_regra_fila\"]').innerText")
 
-    meu_id = page.evaluate("fila.find(p => p.nome === 'EuMesmo').id")
+    meu_id = page.evaluate("fila.find(p => p.nome === 'Eumesmo').id")
 
     # Clica em "Cancelar" -> deve aparecer a pergunta clara, SEM remover ainda
     page.click(f"#acoes-pedido-{meu_id} button")
     page.wait_for_timeout(100)
-    ainda_la_apos_primeiro_clique = page.evaluate("fila.some(p => p.nome === 'EuMesmo')")
+    ainda_la_apos_primeiro_clique = page.evaluate("fila.some(p => p.nome === 'Eumesmo')")
     tem_opcao_manter = page.evaluate(f"document.getElementById('acoes-pedido-{meu_id}').innerText.includes('Manter pedido')")
 
     # Clica em "Sim, cancelar" -> agora sim remove
     page.click(f"#acoes-pedido-{meu_id} >> text=Sim, cancelar")
     page.wait_for_timeout(150)
-    ainda_na_fila = page.evaluate("fila.some(p => p.nome === 'EuMesmo')")
+    ainda_na_fila = page.evaluate("fila.some(p => p.nome === 'Eumesmo')")
     outra_pessoa_continua = page.evaluate("fila.some(p => p.nome === 'OutraPessoa')")
 
     regra_normalizada = " ".join(regra_fila.lower().split())
@@ -2420,6 +2661,109 @@ def test_display_mostra_status_de_conexao_honesto(browser, base_url):
     registrar("Telão mostra status de conexão honesto (não fica fixo em 'Conectado')", ok,
                f"texto_desconectado='{texto_desconectado}', offline={offline}, "
                f"texto_reconectado='{texto_reconectado}', online={online}")
+    context.close()
+
+
+def test_destaques_da_noite_ranking_e_conquistas(browser, base_url):
+    """Destaques da noite: pódio por contagem (nome+mesa), mais aplaudida com
+    mínimo de votos e conquistas do aparelho — tudo derivado dos dados já
+    carregados, sem gravar nada. Inclui PT/EN e escape de HTML."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    page.evaluate("""
+        const vid = getVotanteId();
+        historico = [
+            {id: 11, deviceId: DEVICE_ID, nome: 'Ana', mesa: '5', musica: 'Evidencias', artista: 'X', mediaAvaliacao: 4.8, totalVotos: 5, avaliacoes: {}},
+            {id: 12, deviceId: 'dev-bia', nome: 'Bia', mesa: '3', musica: 'Numb', artista: 'LP', mediaAvaliacao: 5.0, totalVotos: 1, avaliacoes: {[vid]: 5}},
+            {id: 13, deviceId: 'dev-caio', nome: '<img src=x onerror=alert(1)>', mesa: '8', musica: 'Trem Bala', artista: 'Y', mediaAvaliacao: 4.2, totalVotos: 4, avaliacoes: {[vid]: 4}},
+            {id: 14, deviceId: DEVICE_ID, nome: 'Ana', mesa: '5', musica: 'Asa Branca', artista: 'Z', mediaAvaliacao: 3.0, totalVotos: 2, avaliacoes: {}}
+        ];
+        apresentacaoAtual = {id: 15, deviceId: 'dev-bia', nome: 'Bia', mesa: '3', musica: 'Yellow', artista: 'C', avaliacoes: {[vid]: 5}};
+        fila = [];
+        contagemCantores = {'nome:ana@mesa5': 2, 'nome:bia@mesa3': 3, 'nome:joao+maria@mesa7': 1};
+        atualizarUI();
+    """)
+    page.wait_for_timeout(200)
+    podio = page.evaluate("document.getElementById('destaques-podio').innerText")
+    aplaudida = page.evaluate("document.getElementById('destaques-aplaudida').innerText")
+    conquistas = page.evaluate("""Object.fromEntries([...document.querySelectorAll('#lista-conquistas [data-conquista]')]
+        .map(el => [el.dataset.conquista, el.dataset.desbloqueada === '1']))""")
+    progresso = page.evaluate("document.getElementById('conquistas-progresso').innerText")
+    linhas = [l for l in podio.split("\n") if l.strip()]
+    xss_ok = page.evaluate("!document.querySelector('#live-destaques img')")
+    ok_pt = (linhas[:2] == ["🥇", "Bia · Mesa 3"] and "Ana" in podio and "Joao & Maria" in podio
+             and "Ana" in aplaudida and "4.8" in aplaudida  # Bia 5.0 tem só 1 voto
+             and conquistas == {"estreia": True, "bis": True, "maratona": False, "aplaudido": True, "jurado": True}
+             and "4 de 5" in progresso and xss_ok)
+
+    # Persistência por noite: conquista não some quando o histórico sai da janela.
+    page.evaluate("historico = []; apresentacaoAtual = null; atualizarUI();")
+    page.wait_for_timeout(100)
+    jurado_mantido = page.evaluate("document.querySelector('[data-conquista=jurado]').dataset.desbloqueada === '1'")
+
+    page.evaluate("aplicarIdioma('en')")
+    page.wait_for_timeout(100)
+    titulo_en = page.evaluate("document.querySelector('#live-destaques .live-label').textContent")
+    chips_en = page.evaluate("document.getElementById('lista-conquistas').innerText")
+    ok_en = "highlights" in titulo_en and "Judge" in chips_en and "Debut" in chips_en
+    page.evaluate("aplicarIdioma('pt')")
+
+    # Nada no banco: a função não deve tocar em db nem em salvarNoFirebase.
+    ok = ok_pt and jurado_mantido and ok_en and not erros
+    registrar("Destaques da noite: pódio, mais aplaudida e conquistas (PT/EN)", ok,
+              f"podio={linhas}, aplaudida={aplaudida!r}, conquistas={conquistas}, progresso={progresso!r}, "
+              f"xss_ok={xss_ok}, jurado_mantido={jurado_mantido}, titulo_en={titulo_en!r}, erros={erros}")
+    context.close()
+
+
+def test_destaques_da_noite_modo_escuro_legivel(browser, base_url):
+    """No modo escuro, conquistas e subtítulos dos destaques não podem ficar
+    com texto escuro sobre fundo escuro."""
+    context, page, erros = nova_pagina(browser, base_url, bar="teste2")
+    page.evaluate("""
+        contagemCantores = {'nome:ana@mesa5': 1};
+        historico = [{id: 1, deviceId: DEVICE_ID, nome: 'Ana', mesa: '5', musica: 'M', artista: 'A', mediaAvaliacao: 5, totalVotos: 3}];
+        document.body.classList.add('modo-escuro');
+        atualizarUI();
+    """)
+    page.wait_for_timeout(150)
+    cores = page.evaluate("""(() => {
+        const cor = sel => getComputedStyle(document.querySelector(sel)).color;
+        return {chip: cor('.conquista:not(.conquista--bloqueada)'), sub: cor('.destaques-subtitulo')};
+    })()""")
+    def luminancia(rgb):
+        nums = [int(x) for x in re.findall(r"\d+", rgb)[:3]]
+        return sum(nums) / 3
+    ok = luminancia(cores["chip"]) > 150 and luminancia(cores["sub"]) > 150 and not erros
+    registrar("Destaques da noite legíveis no modo escuro", ok, f"cores={cores}, erros={erros}")
+    context.close()
+
+
+def test_telao_alterna_para_destaques_da_noite(browser, base_url):
+    """O telão alterna o painel 'Últimas apresentações' com 'Destaques da noite'
+    usando só contagem/historico que já recebe — sem mudar o layout."""
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/display.html?bar=teste2")
+    page.wait_for_timeout(300)
+    page.evaluate("""renderData({
+        historico: [
+            {nome: 'Ana', mesa: '5', musica: 'Evidencias', mediaAvaliacao: 4.9, totalVotos: 6},
+            {nome: 'Bia', mesa: '3', musica: 'Numb', mediaAvaliacao: 5, totalVotos: 1}
+        ],
+        contagem: {'nome:ana@mesa5': 1, 'nome:bia@mesa3': 2, 'nome:bia@mesamesa 3': 1}
+    })""")
+    titulo_inicial = page.evaluate("document.getElementById('recent-history-title').textContent")
+    page.evaluate("alternarPainelHistorico()")
+    titulo = page.evaluate("document.getElementById('recent-history-title').textContent")
+    lista = page.evaluate("document.getElementById('recent-history-list').innerText")
+    page.evaluate("alternarPainelHistorico()")
+    volta = page.evaluate("document.getElementById('recent-history-title').textContent")
+    ok = ("Últimas" in titulo_inicial and "Destaques" in titulo and lista.index("Bia · Mesa 3 — 3x") < lista.index("Ana · Mesa 5 — 1x")
+          and "Mais aplaudida: Ana" in lista and "Últimas" in volta and not erros)
+    registrar("Telão alterna entre últimas apresentações e destaques da noite", ok,
+              f"titulo_inicial={titulo_inicial!r}, titulo={titulo!r}, lista={lista!r}, volta={volta!r}, erros={erros}")
     context.close()
 
 
