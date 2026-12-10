@@ -201,6 +201,8 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
 
 
 def preencher_pedido(page, nome, musica, artista="ArtistaX", mesa=None):
+    # Atenção: o app grava o nome com capitalizarNomePedido() ("PessoaA" vira
+    # "Pessoaa"). Testes que procuram o pedido pelo nome devem usar a forma gravada.
     if page.is_visible("#btn-nao-e-voce"):
         page.click("#btn-nao-e-voce")
     page.fill("#input-nome", nome)
@@ -241,7 +243,7 @@ def test_isolamento_entre_bares(browser, base_url):
     fila_outrobar = page2.evaluate("fila.map(p => p.nome)")
     context2.close()
 
-    ok = fila_citta == ["PessoaDoCitta"] and fila_outrobar == []
+    ok = fila_citta == ["Pessoadocitta"] and fila_outrobar == []
     registrar("Dados de um bar não vazam pra outro (?bar=citta vs ?bar=outrobar)", ok,
                f"citta={fila_citta}, outrobar={fila_outrobar}")
 
@@ -956,17 +958,17 @@ def test_marcar_ausente_remove_da_ordenacao_normal(browser, base_url):
     preencher_pedido(page, "PessoaA", "MusicaA")
     preencher_pedido(page, "PessoaB", "MusicaB")
 
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
     page.evaluate(f"acaoMarcarAusente({id_a})")
     page.wait_for_timeout(100)
 
-    ainda_existe_na_fila = page.evaluate("fila.some(p => p.nome === 'PessoaA')")
-    tem_ausente_desde = page.evaluate("fila.find(p => p.nome === 'PessoaA').ausenteDesde !== null")
-    fora_da_fila_ativa = page.evaluate("!filaAtiva().some(p => p.nome === 'PessoaA')")
+    ainda_existe_na_fila = page.evaluate("fila.some(p => p.nome === 'Pessoaa')")
+    tem_ausente_desde = page.evaluate("fila.find(p => p.nome === 'Pessoaa').ausenteDesde !== null")
+    fora_da_fila_ativa = page.evaluate("!filaAtiva().some(p => p.nome === 'Pessoaa')")
     tabela_dj_sem_ausente = page.evaluate("!document.getElementById('tabela-fila').innerText.includes('PessoaA')")
-    lista_publica_sem_ausente = page.evaluate("!document.getElementById('proximos-list').innerText.includes('PessoaA')")
+    lista_publica_sem_ausente = page.evaluate("!document.getElementById('proximos-list').innerText.includes('Pessoaa')")
     secao_ausentes_visivel = page.evaluate("!document.getElementById('card-ausentes').classList.contains('hidden')")
-    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('PessoaA')")
+    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('Pessoaa')")
 
     ok = (ainda_existe_na_fila and tem_ausente_desde and fora_da_fila_ativa
           and tabela_dj_sem_ausente and lista_publica_sem_ausente
@@ -988,7 +990,7 @@ def test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, ba
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaA", "MusicaA")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
 
     minutos_credito_antes = 3   # quanto PessoaA já tinha esperado antes de ausentar
     minutos_ausente = 12        # quanto tempo ela ficou ausente
@@ -1033,7 +1035,7 @@ def test_voltar_recalcula_timestampfila_preservando_posicao_relativa(browser, ba
     ordem_depois = page.evaluate("fila.map(p => p.nome)")
 
     ok = (ausente_desde_depois is None and tempo_somado_corretamente
-          and ordem_antes == ["PessoaB", "PessoaA"] and ordem_depois == ordem_antes and not erros)
+          and ordem_antes == ["PessoaB", "Pessoaa"] and ordem_depois == ordem_antes and not erros)
     registrar("Voltou soma o tempo ausente ao timestampFila e preserva a posição relativa", ok,
                f"diferenca_minutos={diferenca_minutos:.2f} (esperado {minutos_ausente}), "
                f"ordem_antes={ordem_antes}, ordem_depois={ordem_depois}")
@@ -1047,7 +1049,7 @@ def test_timeout_ausente_remove_automaticamente(browser, base_url):
     page.evaluate("useFirebase = false; db = null;")
 
     preencher_pedido(page, "PessoaA", "MusicaA")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
     page.evaluate(f"acaoMarcarAusente({id_a})")
 
     limite_minutos = page.evaluate("MINUTOS_MAX_AUSENTE")
@@ -1074,7 +1076,7 @@ def test_timeout_ausente_no_firebase_exige_dj_autenticado(browser, base_url):
     page.evaluate("useFirebase = false; db = null;")
 
     preencher_pedido(page, "PessoaFirebase", "MusicaFirebase")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaFirebase').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoafirebase').id")
     page.evaluate(f"acaoMarcarAusente({id_a})")
 
     limite_minutos = page.evaluate("MINUTOS_MAX_AUSENTE")
@@ -1140,7 +1142,7 @@ def test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url):
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaA", "MusicaA")
-    id_a = page.evaluate("fila.find(p => p.nome === 'PessoaA').id")
+    id_a = page.evaluate("fila.find(p => p.nome === 'Pessoaa').id")
     key = page.evaluate(f"obterChaveContagemCantor(fila.find(p => p.id === {id_a}))")
 
     vezes_cantadas_antes = page.evaluate("fila.find(p => p.id === " + str(id_a) + ").vezesCantadas")
@@ -1163,7 +1165,7 @@ def test_nao_apareceu_devolve_a_fila_e_desfaz_contagem(browser, base_url):
     tem_ausente_desde = pedido_devolvido is not None and pedido_devolvido.get("ausenteDesde") is not None
     vezes_cantadas_desfeita = pedido_devolvido is not None and pedido_devolvido.get("vezesCantadas") == vezes_cantadas_antes
     secao_ausentes_visivel = page.evaluate("!document.getElementById('card-ausentes').classList.contains('hidden')")
-    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('PessoaA')")
+    secao_ausentes_lista_o_pedido = page.evaluate("document.getElementById('lista-ausentes').innerText.includes('Pessoaa')")
 
     ok = (apresentacao_setada and sumiu_da_fila_apos_chamada
           and contagem_apos_chamada == vezes_cantadas_antes + 1
@@ -1334,7 +1336,7 @@ def test_modo_semi_automatico_chama_proximo_sozinho(browser, base_url):
         "document.getElementById('admin-auto-proximo-aviso').classList.contains('hidden')"
     )
 
-    ok = (aviso_visivel and "PessoaAutoDois" in texto_aviso and tem_botao_cancelar
+    ok = (aviso_visivel and "Pessoaautodois" in texto_aviso and tem_botao_cancelar
           and apresentacao_iniciada_sozinha and aviso_escondido_depois and not erros)
     registrar("Modo semi-automático (ligado) chama o próximo sozinho após finalizar, com opção de cancelar", ok,
                f"aviso_visivel={aviso_visivel}, texto={texto_aviso!r}, tem_cancelar={tem_botao_cancelar}, "
@@ -1524,7 +1526,7 @@ def test_dois_pedidos_simultaneos_nao_se_perdem(browser, base_url):
     fila_servidor = sorted(page.evaluate("Object.values(window.__servidorFila).map(p => p.nome)"))
     fila_local = sorted(page.evaluate("fila.map(p => p.nome)"))
 
-    ok = fila_servidor == ["PessoaX", "PessoaY"] and fila_local == ["PessoaX", "PessoaY"] and not erros
+    ok = fila_servidor == ["Pessoax", "Pessoay"] and fila_local == ["Pessoax", "Pessoay"] and not erros
     registrar("Dois pedidos simultâneos não se perdem (gravação direta no próprio nó, Fase 2)", ok,
                f"servidor={fila_servidor}, local={fila_local}")
     context.close()
@@ -1816,22 +1818,27 @@ def test_meus_pedidos_posicao_e_cancelamento(browser, base_url):
 
     preencher_pedido(page, "EuMesmo", "MinhaMusica")
     page.wait_for_timeout(150)
+    # "Seus Pedidos" agora é um <details> recolhido: abre antes de interagir,
+    # como a pessoa faria tocando no título.
+    page.click("#secao-meus-pedidos > summary")
+    page.wait_for_timeout(100)
+
     visivel_depois = page.evaluate("!document.getElementById('secao-meus-pedidos').classList.contains('hidden')")
     texto = page.evaluate("document.getElementById('lista-meus-pedidos').innerText")
     regra_fila = page.evaluate("document.querySelector('[data-i18n=\"proximos_regra_fila\"]').innerText")
 
-    meu_id = page.evaluate("fila.find(p => p.nome === 'EuMesmo').id")
+    meu_id = page.evaluate("fila.find(p => p.nome === 'Eumesmo').id")
 
     # Clica em "Cancelar" -> deve aparecer a pergunta clara, SEM remover ainda
     page.click(f"#acoes-pedido-{meu_id} button")
     page.wait_for_timeout(100)
-    ainda_la_apos_primeiro_clique = page.evaluate("fila.some(p => p.nome === 'EuMesmo')")
+    ainda_la_apos_primeiro_clique = page.evaluate("fila.some(p => p.nome === 'Eumesmo')")
     tem_opcao_manter = page.evaluate(f"document.getElementById('acoes-pedido-{meu_id}').innerText.includes('Manter pedido')")
 
     # Clica em "Sim, cancelar" -> agora sim remove
     page.click(f"#acoes-pedido-{meu_id} >> text=Sim, cancelar")
     page.wait_for_timeout(150)
-    ainda_na_fila = page.evaluate("fila.some(p => p.nome === 'EuMesmo')")
+    ainda_na_fila = page.evaluate("fila.some(p => p.nome === 'Eumesmo')")
     outra_pessoa_continua = page.evaluate("fila.some(p => p.nome === 'OutraPessoa')")
 
     regra_normalizada = " ".join(regra_fila.lower().split())
