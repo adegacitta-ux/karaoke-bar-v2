@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Codes das Mesas - Karaokê</title>
+    <link rel="icon" href="favicon.ico">
+    <!-- Gerador de QR Code (MIT, Kazuhiko Arase) guardado no próprio repositório:
+         funciona sem depender de CDN e sem custo. -->
+    <script src="vendor/qrcode-generator-1.4.4.js"></script>
+    <style>
+        /* Página independente do Tailwind de propósito: imprime igual mesmo se o CDN cair. */
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: #f3f4f6;
+            color: #111827;
+        }
+        body.modo-escuro { background: #000; color: #FAFAFA; color-scheme: dark; }
+
+        .painel {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 16px 8px;
+        }
+        .painel-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .painel h1 { font-size: 1.5rem; margin: 0; }
+        .painel p.dica { font-size: .875rem; color: #4b5563; line-height: 1.5; margin: 8px 0 16px; }
+        body.modo-escuro .painel p.dica { color: #A8A8A8; }
+
+        .formulario {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 16px;
+            display: grid;
+            gap: 12px;
+            grid-template-columns: 1fr;
+        }
+        @media (min-width: 640px) { .formulario { grid-template-columns: 2fr 1fr; } }
+        body.modo-escuro .formulario { background: #262626; border-color: #363636; }
+
+        .formulario label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 4px; }
+        .formulario input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            background: #fff;
+            color: inherit;
+        }
+        body.modo-escuro .formulario input[type="text"] { background: #1a1a1a; border-color: #363636; color: #FAFAFA; }
+        .formulario small { display: block; font-size: .75rem; color: #6b7280; margin-top: 4px; }
+        body.modo-escuro .formulario small { color: #A8A8A8; }
+        .linha-check { display: flex; align-items: center; gap: 8px; font-size: .875rem; grid-column: 1 / -1; }
+        .acoes { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
+
+        button {
+            font: inherit;
+            font-weight: 600;
+            border-radius: 10px;
+            padding: 10px 16px;
+            cursor: pointer;
+            border: 1px solid #c7d2fe;
+            background: #fff;
+            color: #4f46e5;
+        }
+        body.modo-escuro button { background: #1a1a1a; border-color: #4338ca; color: #a5b4fc; }
+        button.primario { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+        body.modo-escuro button.primario { background: #4f46e5; color: #fff; }
+        button.pequeno { padding: 6px 10px; font-size: .8rem; }
+
+        .erro { color: #b91c1c; font-size: .875rem; grid-column: 1 / -1; margin: 0; }
+        body.modo-escuro .erro { color: #fca5a5; }
+        .resumo { font-size: .875rem; margin: 16px 0 0; color: #4b5563; }
+        body.modo-escuro .resumo { color: #A8A8A8; }
+
+        /* Cartões: sempre brancos, porque é assim que saem no papel */
+        .cartoes {
+            max-width: 960px;
+            margin: 16px auto 32px;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .cartao {
+            background: #fff;
+            color: #111827;
+            border: 2px dashed #9ca3af;
+            border-radius: 16px;
+            padding: 20px 16px 16px;
+            text-align: center;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .cartao .nome-bar { font-size: 1rem; font-weight: 700; letter-spacing: .02em; margin: 0; }
+        .cartao .mesa { font-size: 2.25rem; font-weight: 800; margin: 4px 0 8px; line-height: 1.1; }
+        .cartao svg { width: 100%; max-width: 220px; height: auto; display: block; margin: 0 auto; }
+        .cartao .chamada { font-size: .95rem; font-weight: 600; margin: 10px 0 0; }
+        .cartao .chamada-en { font-size: .8rem; color: #4b5563; margin: 2px 0 0; }
+        .cartao .link { font-size: .65rem; color: #6b7280; margin: 8px 0 0; word-break: break-all; }
+
+        .sem-bar { max-width: 560px; margin: 64px auto; text-align: center; padding: 0 16px; }
+
+        @media print {
+            @page { margin: 10mm; }
+            body, body.modo-escuro { background: #fff; color: #000; }
+            .nao-imprimir { display: none !important; }
+            .cartoes { margin: 0; padding: 0; max-width: none; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
+            .cartao { border-color: #9ca3af; }
+        }
+    </style>
+</head>
+<body>
+    <div id="sem-bar" class="sem-bar" hidden>
+        <h1 data-i18n="sem_bar_titulo">Bar não informado</h1>
+        <p data-i18n="sem_bar_texto">Abra esta página pelo botão "QR Codes das Mesas" no painel Admin/DJ.</p>
+    </div>
+
+    <div id="conteudo" hidden>
+        <div class="painel nao-imprimir">
+            <div class="painel-topo">
+                <h1 data-i18n="titulo">QR Codes das Mesas</h1>
+                <div class="acoes" style="grid-column:auto">
+                    <button type="button" class="pequeno" id="btn-idioma" onclick="alternarIdioma()">EN</button>
+                    <button type="button" class="pequeno" id="btn-tema" onclick="alternarModoEscuro()" aria-pressed="false" data-i18n="modo_escuro">Modo escuro</button>
+                </div>
+            </div>
+            <p class="dica" data-i18n="dica">Imprima e cole um cartão em cada mesa. Quem escanear abre o pedido de música com a mesa já preenchida, sem precisar digitar.</p>
+
+            <form id="form-qr" class="formulario" onsubmit="gerarCartoes(event)">
+                <div>
+                    <label for="input-mesas" data-i18n="label_mesas">Mesas</label>
+                    <input type="text" id="input-mesas" value="1-20" autocomplete="off" maxlength="300">
+                    <small data-i18n="ajuda_mesas">Use intervalos e vírgulas. Ex.: 1-20, 25, VIP, Varanda 2</small>
+                </div>
+                <div>
+                    <label for="input-nome-bar" data-i18n="label_nome_bar">Nome no cartão</label>
+                    <input type="text" id="input-nome-bar" autocomplete="off" maxlength="60">
+                </div>
+                <label class="linha-check"><input type="checkbox" id="chk-bilingue"> <span data-i18n="label_bilingue">Texto em português e inglês</span></label>
+                <p id="erro-form" class="erro" role="alert" hidden></p>
+                <div class="acoes">
+                    <button type="submit" class="primario" data-i18n="btn_gerar">Gerar QR Codes</button>
+                    <button type="button" id="btn-imprimir" onclick="window.print()" disabled data-i18n="btn_imprimir">Imprimir</button>
+                </div>
+            </form>
+            <p id="resumo" class="resumo" aria-live="polite"></p>
+        </div>
+
+        <div id="cartoes" class="cartoes"></div>
+    </div>
+
+    <script>
+        // Mesmo esquema de bar do index.html: só letras, números e hífen.
+        function obterBarId() {
+            const params = new URLSearchParams(window.location.search);
+            return (params.get('bar') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+        }
+        const BAR_ID = obterBarId();
+        function chaveLocal(nome) { return `karaoke_${BAR_ID}_${nome}`; }
+
+        const MAX_CARTOES = 200;
+        const MAX_INTERVALO = 500;
+
+        const TRADUCOES = {
+            pt: {
+                titulo: 'QR Codes das Mesas',
+                dica: 'Imprima e cole um cartão em cada mesa. Quem escanear abre o pedido de música com a mesa já preenchida, sem precisar digitar.',
+                label_mesas: 'Mesas',
+                ajuda_mesas: 'Use intervalos e vírgulas. Ex.: 1-20, 25, VIP, Varanda 2',
+                label_nome_bar: 'Nome no cartão',
+                label_bilingue: 'Texto em português e inglês',
+                btn_gerar: 'Gerar QR Codes',
+                btn_imprimir: 'Imprimir',
+                modo_escuro: 'Modo escuro',
+                modo_claro: 'Modo claro',
+                mesa: 'Mesa',
+                chamada: 'Aponte a câmera e peça sua música',
+                resumo: '{n} cartões prontos. Teste um com o celular antes de imprimir.',
+                erro_vazio: 'Informe pelo menos uma mesa.',
+                erro_invalida: 'Mesa inválida: "{mesa}". Use só letras, números, espaço e hífen (até 20 caracteres).',
+                erro_intervalo: 'Intervalo muito grande: "{mesa}".',
+                erro_muitas: 'No máximo {n} mesas por vez.',
+                sem_bar_titulo: 'Bar não informado',
+                sem_bar_texto: 'Abra esta página pelo botão "QR Codes das Mesas" no painel Admin/DJ.',
+                aria_qr: 'QR Code da mesa {mesa}'
+            },
+            en: {
+                titulo: 'Table QR Codes',
+                dica: 'Print and place one card on each table. Guests who scan it open the song request form with the table already filled in.',
+                label_mesas: 'Tables',
+                ajuda_mesas: 'Use ranges and commas. E.g.: 1-20, 25, VIP, Patio 2',
+                label_nome_bar: 'Name on the card',
+                label_bilingue: 'Text in Portuguese and English',
+                btn_gerar: 'Generate QR Codes',
+                btn_imprimir: 'Print',
+                modo_escuro: 'Dark mode',
+                modo_claro: 'Light mode',
+                mesa: 'Table',
+                chamada: 'Point your camera and request your song',
+                resumo: '{n} cards ready. Test one with your phone before printing.',
+                erro_vazio: 'Enter at least one table.',
+                erro_invalida: 'Invalid table: "{mesa}". Use only letters, numbers, spaces and hyphens (up to 20 characters).',
+                erro_intervalo: 'Range too large: "{mesa}".',
+                erro_muitas: 'At most {n} tables at a time.',
+                sem_bar_titulo: 'No bar selected',
+                sem_bar_texto: 'Open this page from the "QR Codes das Mesas" button in the Admin/DJ panel.',
+                aria_qr: 'QR Code for table {mesa}'
+            }
+        };
+        let IDIOMA = 'pt';
+
+        function t(chave, params, idioma) {
+            let texto = (TRADUCOES[idioma || IDIOMA] || TRADUCOES.pt)[chave] || TRADUCOES.pt[chave] || chave;
+            if (params) Object.keys(params).forEach(k => { texto = texto.split('{' + k + '}').join(String(params[k])); });
+            return texto;
+        }
+
+        function aplicarIdioma(lang) {
+            IDIOMA = lang === 'en' ? 'en' : 'pt';
+            document.documentElement.lang = IDIOMA === 'en' ? 'en' : 'pt-br';
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+            document.getElementById('btn-idioma').textContent = IDIOMA === 'en' ? 'PT' : 'EN';
+            atualizarBotaoTema();
+            document.title = t('titulo') + ' - Karaokê';
+            if (document.getElementById('cartoes').childElementCount) gerarCartoes();
+        }
+
+        function alternarIdioma() {
+            const novo = IDIOMA === 'en' ? 'pt' : 'en';
+            try { localStorage.setItem(chaveLocal('idioma'), novo); } catch (e) { /* sem localStorage: só não lembra */ }
+            aplicarIdioma(novo);
+        }
+
+        function atualizarBotaoTema() {
+            const escuro = document.body.classList.contains('modo-escuro');
+            const botao = document.getElementById('btn-tema');
+            botao.textContent = t(escuro ? 'modo_claro' : 'modo_escuro');
+            botao.setAttribute('aria-pressed', escuro ? 'true' : 'false');
+        }
+
+        function alternarModoEscuro() {
+            const ativo = !document.body.classList.contains('modo-escuro');
+            document.body.classList.toggle('modo-escuro', ativo);
+            try { localStorage.setItem(chaveLocal('modo_escuro'), ativo ? '1' : '0'); } catch (e) { /* idem */ }
+            atualizarBotaoTema();
+        }
+
+        function iniciarModoEscuro() {
+            let salvo = null;
+            try { salvo = localStorage.getItem(chaveLocal('modo_escuro')); } catch (e) { /* idem */ }
+            const ativo = salvo !== null
+                ? salvo === '1'
+                : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.body.classList.toggle('modo-escuro', ativo);
+        }
+
+        // Mesma regra do campo mesa no index.html (VALIDADORES.mesa + normalizarMesaPedido).
+        function normalizarMesa(valor) {
+            return String(valor || '').replace(/\s+/g, ' ').trim().replace(/^mesa\s*/i, '');
+        }
+        function mesaValida(mesa) {
+            return mesa.length > 0 && mesa.length <= 20 && /^[a-zA-Z0-9\-\s]+$/.test(mesa);
+        }
+
+        // "1-20, 25, VIP" -> ['1', ..., '20', '25', 'VIP'] (sem repetir)
+        function interpretarMesas(texto) {
+            const mesas = [];
+            const vistas = new Set();
+            const adicionar = (m) => {
+                const chave = m.toLocaleLowerCase('pt-BR');
+                if (!vistas.has(chave)) { vistas.add(chave); mesas.push(m); }
+            };
+            const partes = String(texto || '').split(/[,;\n]/).map(normalizarMesa).filter(Boolean);
+            if (!partes.length) return { erro: t('erro_vazio') };
+            for (const parte of partes) {
+                const intervalo = parte.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (intervalo) {
+                    let inicio = parseInt(intervalo[1], 10);
+                    let fim = parseInt(intervalo[2], 10);
+                    if (inicio > fim) [inicio, fim] = [fim, inicio];
+                    if (fim - inicio + 1 > MAX_INTERVALO) return { erro: t('erro_intervalo', { mesa: parte }) };
+                    for (let n = inicio; n <= fim; n++) adicionar(String(n));
+                } else {
+                    if (!mesaValida(parte)) return { erro: t('erro_invalida', { mesa: parte }) };
+                    adicionar(parte);
+                }
+                if (mesas.length > MAX_CARTOES) return { erro: t('erro_muitas', { n: MAX_CARTOES }) };
+            }
+            return { mesas };
+        }
+
+        // Link que o QR Code abre: index.html ao lado desta página, com bar e mesa.
+        function linkDaMesa(mesa) {
+            const url = new URL('index.html', window.location.href);
+            url.search = '';
+            url.hash = '';
+            url.searchParams.set('bar', BAR_ID);
+            url.searchParams.set('mesa', mesa);
+            return url.toString();
+        }
+
+        // Desenha o QR como SVG via DOM (nada de innerHTML com texto digitado).
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        function criarSvgQr(texto, rotulo) {
+            const qr = qrcode(0, 'M');
+            qr.addData(texto);
+            qr.make();
+            const n = qr.getModuleCount();
+            const margem = 4;
+            const lado = n + margem * 2;
+            const svg = document.createElementNS(SVG_NS, 'svg');
+            svg.setAttribute('viewBox', `0 0 ${lado} ${lado}`);
+            svg.setAttribute('shape-rendering', 'crispEdges');
+            svg.setAttribute('role', 'img');
+            svg.setAttribute('aria-label', rotulo);
+            const fundo = document.createElementNS(SVG_NS, 'rect');
+            fundo.setAttribute('width', lado);
+            fundo.setAttribute('height', lado);
+            fundo.setAttribute('fill', '#fff');
+            svg.appendChild(fundo);
+            let d = '';
+            for (let linha = 0; linha < n; linha++) {
+                for (let coluna = 0; coluna < n; coluna++) {
+                    if (qr.isDark(linha, coluna)) d += `M${coluna + margem} ${linha + margem}h1v1h-1z`;
+                }
+            }
+            const caminho = document.createElementNS(SVG_NS, 'path');
+            caminho.setAttribute('d', d);
+            caminho.setAttribute('fill', '#000');
+            svg.appendChild(caminho);
+            return svg;
+        }
+
+        function criarElemento(tag, classe, texto) {
+            const el = document.createElement(tag);
+            if (classe) el.className = classe;
+            if (texto !== undefined) el.textContent = texto;
+            return el;
+        }
+
+        function gerarCartoes(evento) {
+            if (evento) evento.preventDefault();
+            const erroEl = document.getElementById('erro-form');
+            const container = document.getElementById('cartoes');
+            const resultado = interpretarMesas(document.getElementById('input-mesas').value);
+            if (resultado.erro) {
+                erroEl.textContent = resultado.erro;
+                erroEl.hidden = false;
+                return;
+            }
+            erroEl.hidden = true;
+
+            const nomeBar = document.getElementById('input-nome-bar').value.trim();
+            const bilingue = document.getElementById('chk-bilingue').checked;
+            const fragmento = document.createDocumentFragment();
+            resultado.mesas.forEach(mesa => {
+                const link = linkDaMesa(mesa);
+                const cartao = criarElemento('div', 'cartao');
+                cartao.setAttribute('data-mesa', mesa);
+                if (nomeBar) cartao.appendChild(criarElemento('p', 'nome-bar', nomeBar));
+                const rotuloMesa = bilingue ? `${t('mesa')} / ${t('mesa', null, IDIOMA === 'en' ? 'pt' : 'en')}` : t('mesa');
+                cartao.appendChild(criarElemento('p', 'mesa', `${rotuloMesa} ${mesa}`));
+                cartao.appendChild(criarSvgQr(link, t('aria_qr', { mesa })));
+                cartao.appendChild(criarElemento('p', 'chamada', t('chamada')));
+                if (bilingue) {
+                    const outro = IDIOMA === 'en' ? 'pt' : 'en';
+                    cartao.appendChild(criarElemento('p', 'chamada-en', t('chamada', null, outro)));
+                }
+                cartao.appendChild(criarElemento('p', 'link', link));
+                fragmento.appendChild(cartao);
+            });
+            container.replaceChildren(fragmento);
+            document.getElementById('btn-imprimir').disabled = false;
+            document.getElementById('resumo').textContent = t('resumo', { n: resultado.mesas.length });
+        }
+
+        window.addEventListener('load', () => {
+            iniciarModoEscuro();
+            if (!BAR_ID) {
+                document.getElementById('sem-bar').hidden = false;
+                document.querySelectorAll('#sem-bar [data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+                return;
+            }
+            document.getElementById('conteudo').hidden = false;
+            const nome = new URLSearchParams(window.location.search).get('nome');
+            document.getElementById('input-nome-bar').value = (nome || '').trim().slice(0, 60);
+            let idioma = null;
+            try { idioma = localStorage.getItem(chaveLocal('idioma')); } catch (e) { /* idem */ }
+            aplicarIdioma(idioma || 'pt');
+            gerarCartoes();
+        });
+    </script>
+</body>
+</html>

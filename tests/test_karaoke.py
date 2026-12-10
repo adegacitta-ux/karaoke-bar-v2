@@ -278,6 +278,115 @@ def test_pessoas_diferentes_mesas_diferentes_nao_se_confundem(browser, base_url)
     context.close()
 
 
+def _abrir_index_com_mesa_qr(browser, base_url, mesa_param):
+    """Abre index.html?bar=teste2&mesa=... como quem escaneou o QR Code da mesa."""
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 480, "height": 900})
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/{ARQUIVO_INDEX}?bar=teste2")
+    aguardar_tailwind(page)
+    page.evaluate("localStorage.clear(); sessionStorage.clear()")
+    page.goto(f"{base_url}/{ARQUIVO_INDEX}?bar=teste2&mesa={mesa_param}")
+    aguardar_tailwind(page)
+    page.wait_for_timeout(250)
+    page.evaluate("window.isFilaBloqueada = () => false;")
+    return context, page, erros
+
+
+def test_qr_code_da_mesa_preenche_e_trava(browser, base_url):
+    context, page, erros = _abrir_index_com_mesa_qr(browser, base_url, "Mesa%207")
+    estado = page.evaluate("""({
+        valor: document.getElementById('input-mesa').value,
+        travado: document.getElementById('input-mesa').readOnly,
+        aviso: !document.getElementById('aviso-mesa-qr').classList.contains('hidden'),
+        trocar: !document.getElementById('btn-trocar-mesa-qr').classList.contains('hidden'),
+        url: location.search
+    })""")
+    page.fill("#input-nome", "Qrteste")
+    page.fill("#input-musica", "MusicaQr")
+    page.fill("#input-artista", "ArtistaQr")
+    page.click("#btn-enviar")
+    page.wait_for_timeout(300)
+    mesa_pedido = page.evaluate("(fila.find(p => p.musica === 'MusicaQr') || {}).mesa || null")
+    # Recarregar (ex.: volta do catálogo, que perde o parâmetro) mantém a mesa travada.
+    page.reload()
+    aguardar_tailwind(page)
+    page.wait_for_timeout(250)
+    apos_reload = page.evaluate("[document.getElementById('input-mesa').value, document.getElementById('input-mesa').readOnly]")
+    ok = (estado["valor"] == "7" and estado["travado"] and estado["aviso"] and estado["trocar"]
+          and "mesa=" not in estado["url"] and "bar=teste2" in estado["url"]
+          and mesa_pedido == "7" and apos_reload == ["7", True] and not erros)
+    registrar("QR Code da mesa (?mesa=) preenche e trava a mesa, sobrevive a recarregar e vai no pedido", ok,
+              f"estado={estado}, mesa_pedido={mesa_pedido}, apos_reload={apos_reload}, erros={erros}")
+    context.close()
+
+
+def test_qr_code_da_mesa_trocar_destrava(browser, base_url):
+    context, page, erros = _abrir_index_com_mesa_qr(browser, base_url, "12")
+    page.click("#btn-trocar-mesa-qr")
+    page.fill("#input-mesa", "14")
+    estado = page.evaluate("""({
+        valor: document.getElementById('input-mesa').value,
+        travado: document.getElementById('input-mesa').readOnly,
+        guardada: sessionStorage.getItem(chaveLocal('mesa_qr'))
+    })""")
+    page.reload()
+    aguardar_tailwind(page)
+    page.wait_for_timeout(250)
+    travado_apos = page.evaluate("document.getElementById('input-mesa').readOnly")
+    ok = estado == {"valor": "14", "travado": False, "guardada": None} and travado_apos is False and not erros
+    registrar("'Trocar mesa' destrava o campo e esquece a mesa do QR Code", ok,
+              f"estado={estado}, travado_apos={travado_apos}, erros={erros}")
+    context.close()
+
+
+def test_qr_code_mesa_invalida_e_ignorada(browser, base_url):
+    context, page, erros = _abrir_index_com_mesa_qr(browser, base_url, "%3Cimg%20src%3Dx%3E")
+    estado = page.evaluate("""({
+        valor: document.getElementById('input-mesa').value,
+        travado: document.getElementById('input-mesa').readOnly,
+        guardada: sessionStorage.getItem(chaveLocal('mesa_qr')),
+        url: location.search
+    })""")
+    ok = estado["valor"] == "" and not estado["travado"] and estado["guardada"] is None and "mesa=" not in estado["url"] and not erros
+    registrar("QR Code com mesa inválida é ignorado (campo livre, nada guardado)", ok, f"estado={estado}, erros={erros}")
+    context.close()
+
+
+def test_pagina_qrcodes_gera_cartoes(browser, base_url):
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 1000, "height": 900})
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/qrcodes.html?bar=teste2&nome=Bar%20Teste")
+    page.wait_for_timeout(300)
+    padrao = page.evaluate("document.querySelectorAll('.cartao').length")
+    page.fill("#input-mesas", "3-1, VIP, 2")
+    page.click("button[type=submit]")
+    page.wait_for_timeout(200)
+    cartoes = page.evaluate("""[...document.querySelectorAll('.cartao')].map(c => ({
+        mesa: c.getAttribute('data-mesa'),
+        nome: (c.querySelector('.nome-bar') || {}).textContent || null,
+        link: c.querySelector('.link').textContent,
+        temQr: !!c.querySelector('svg path') && c.querySelector('svg path').getAttribute('d').length > 100
+    }))""")
+    page.fill("#input-mesas", "1, <b>")
+    page.click("button[type=submit]")
+    page.wait_for_timeout(100)
+    erro_visivel = page.is_visible("#erro-form")
+    mesas = [c["mesa"] for c in cartoes]
+    links_ok = all(
+        f"/{ARQUIVO_INDEX}?bar=teste2&mesa=" in c["link"] and c["link"].endswith("mesa=" + c["mesa"])
+        for c in cartoes
+    )
+    ok = (padrao == 20 and mesas == ["1", "2", "3", "VIP"] and links_ok
+          and all(c["temQr"] and c["nome"] == "Bar Teste" for c in cartoes) and erro_visivel and not erros)
+    registrar("Página de QR Codes gera um cartão por mesa com link certo e recusa mesa inválida", ok,
+              f"padrao={padrao}, cartoes={cartoes}, erro_visivel={erro_visivel}, erros={erros}")
+    context.close()
+
+
 def test_voto_nao_reconstroi_a_tela(browser, base_url):
     """Este é o teste mais importante: replica o bug real de produção onde o
     Firebase reordena as chaves dos objetos, e isso fazia a tela toda
