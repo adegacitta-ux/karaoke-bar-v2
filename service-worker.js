@@ -7,7 +7,7 @@
 // Versionamento: mude SW_VERSION a cada deploy que altere HTML/CSS/JS do
 // shell. Isso troca o nome do cache, então o cache antigo fica órfão e é
 // apagado no `activate` — nenhuma página fica presa numa versão velha.
-const SW_VERSION = 'v2';
+const SW_VERSION = 'v3';
 const CACHE_NAME = `cantoke-shell-${SW_VERSION}`;
 
 // HTML "casca" do app — cacheados com estratégia network-first (ver fetch).
@@ -186,3 +186,18 @@ async function cacheFirst(request) {
         return Response.error();
     }
 }
+
+// Toque na notificação "sua vez está chegando": volta pra aba do Cantokê que
+// já estava aberta (ou abre uma nova no endereço do bar, se ela foi fechada).
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const destino = (event.notification.data && event.notification.data.url) || './index.html';
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abas) => {
+            const aba = abas.find((c) => c.url.split('#')[0] === destino.split('#')[0]) || abas[0];
+            if (aba && 'focus' in aba) return aba.focus();
+            if (self.clients.openWindow) return self.clients.openWindow(destino);
+            return undefined;
+        })
+    );
+});
