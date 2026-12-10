@@ -195,7 +195,10 @@ def nova_pagina(browser, base_url, bar="citta", viewport=None):
     # os testes ficam "flaky": passam de dia e falham à noite, dependendo da hora
     # real de quem rodar. Neutraliza só pros testes, não é um bug do app.
     if bar is not None:
-        page.evaluate("window.isFilaBloqueada = () => false;")
+        # Se a página já carregou com a fila "fechada" (ex: CI rodando de manhã
+        # ou à noite), o botão de enviar ficou desabilitado; atualizarUI()
+        # reavalia com a função neutralizada e libera o botão.
+        page.evaluate("window.isFilaBloqueada = () => false; atualizarUI();")
 
     return context, page, erros
 
