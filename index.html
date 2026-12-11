@@ -2871,10 +2871,10 @@
         //      parceiro não deixa ninguém "novo" de novo.
         //   2) No mesmo aparelho, o mesmo primeiro nome é a mesma pessoa, em
         //      qualquer mesa ("Ana" -> "Ana Silva", ou trocar de mesa).
-        //   3) No mesmo aparelho, trocar de MESA herda a maior contagem que o
-        //      aparelho já tinha em outra mesa, seja qual for o nome digitado.
-        //   4) Exceção de propósito: mesmo aparelho, MESMA mesa e outro primeiro
-        //      nome é tratado como amigo usando o celular emprestado — não herda.
+        //   3) Qualquer pedido do mesmo aparelho herda a maior contagem que o
+        //      aparelho já tinha, seja qual for o nome ou a mesa digitada —
+        //      inclusive um amigo da mesma mesa usando o celular emprestado
+        //      (decisão do Ronan: fechar a brecha vale mais que esse caso).
         // Chaves antigas "nome:<primeiro nome>@mesa<n>" (antes desta mudança)
         // continuam valendo como piso, só leitura, pra não zerar a noite em
         // andamento quando a versão nova entrar no ar.
@@ -2936,9 +2936,9 @@
             return total;
         }
 
-        // Maior contagem que o aparelho já tinha em OUTRA mesa (regra 3).
-        function herancaPorTrocaDeMesa(registrosAparelho, mesa) {
-            return registrosAparelho.reduce((maior, r) => r.mesa !== mesa ? Math.max(maior, r.qtd) : maior, 0);
+        // Maior contagem que o aparelho já registrou, em qualquer nome/mesa (regra 3).
+        function herancaDoAparelho(registrosAparelho) {
+            return registrosAparelho.reduce((maior, r) => Math.max(maior, r.qtd), 0);
         }
 
         // Quantas vezes "esse pedido" já cantou na noite — é o vezesCantadas
@@ -2949,7 +2949,7 @@
             if (!integrantes.length) return Number(contagem[obterChaveIdentidade(pedido || {})]) || 0;
             const mesa = mesaContagem(pedido.mesa);
             const registros = registrosDoAparelho(contagem, pedido.deviceId);
-            let total = herancaPorTrocaDeMesa(registros, mesa);
+            let total = herancaDoAparelho(registros);
             integrantes.forEach(nome => { total = Math.max(total, contagemDoIntegrante(contagem, nome, mesa, registros)); });
             // Chave antiga da dupla inteira ("nome:ana+bia@mesa5").
             total = Math.max(total, Number(contagem[`nome:${obterChaveNome(pedido.nome, pedido.mesa)}`]) || 0);
@@ -2959,7 +2959,7 @@
         // Devolve uma CÓPIA da contagem com a apresentação do pedido somada
         // (delta +1, quando o DJ chama) ou desfeita (delta -1, "não apareceu").
         // Na soma, cada integrante passa a valer o que já valia + 1; no registro
-        // do aparelho entra também a herança por troca de mesa. Desfazer tira 1
+        // do aparelho entra também a herança do aparelho. Desfazer tira 1
         // das mesmas chaves, o que devolve o pedido ao valor de antes.
         function aplicarApresentacaoNaContagem(contagem, pedido, delta) {
             const novo = { ...(contagem || {}) };
@@ -2971,7 +2971,7 @@
             }
             const mesa = mesaContagem(pedido.mesa);
             const registros = registrosDoAparelho(contagem, pedido.deviceId);
-            const heranca = herancaPorTrocaDeMesa(registros, mesa);
+            const heranca = herancaDoAparelho(registros);
             integrantes.forEach(nome => {
                 const chavePessoa = chavePessoaContagem(nome, mesa);
                 const chaveAparelho = pedido.deviceId ? chaveAparelhoContagem(pedido.deviceId, nome, mesa) : null;

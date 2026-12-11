@@ -1393,9 +1393,9 @@ def test_contagem_dupla_nao_vira_pessoa_nova(browser, base_url):
 
 
 def test_contagem_mesmo_aparelho_troca_de_mesa_e_celular_emprestado(browser, base_url):
-    """Mesmo aparelho: trocar de mesa (com qualquer nome) ou acrescentar
-    sobrenome herda a contagem; amigo na MESMA mesa usando o celular
-    emprestado (outro primeiro nome) não herda."""
+    """Mesmo aparelho: trocar de mesa, de nome ou acrescentar sobrenome herda
+    a contagem — inclusive outro nome na MESMA mesa (decisão: celular
+    emprestado também herda). Outro celular não herda."""
     context, page, erros = nova_pagina(browser, base_url)
     r = page.evaluate("""(() => {
         let c = {};
@@ -1418,9 +1418,9 @@ def test_contagem_mesmo_aparelho_troca_de_mesa_e_celular_emprestado(browser, bas
         return resultado;
     })()""")
     ok = (r["trocaMesa"] == 2 and r["trocaMesaENome"] == 2 and r["sobrenome"] == 2
-          and r["amigoMesmaMesa"] == 0 and r["outroCelular"] == 0
+          and r["amigoMesmaMesa"] == 2 and r["outroCelular"] == 0
           and r["zecaDepois"] == 3 and r["voltaMesa5"] == 3 and not erros)
-    registrar("Mesmo aparelho: troca de mesa/nome herda a contagem; celular emprestado na mesma mesa não", ok,
+    registrar("Mesmo aparelho herda a contagem com qualquer nome ou mesa; outro celular não", ok,
                f"r={r}, erros={erros}")
     context.close()
 
