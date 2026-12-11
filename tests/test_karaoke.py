@@ -1306,10 +1306,10 @@ def test_suspeita_nao_apareceu_duas_vezes_seguidas_mantem_contagem_consistente(b
 
 
 def test_contagem_nome_mesa_e_identidade_anti_sequencia_sao_separadas(browser, base_url):
-    """A contagem de apresentações continua agrupada por nome+mesa; a chave
-    individual usada na anti-sequência continua sendo deviceId no modo local.
-    Trocar nome/mesa cria outro grupo de contagem, sem trocar a identidade
-    anti-sequência do mesmo navegador."""
+    """A chave de contagem é por nome completo + mesa; a anti-sequência segue
+    pela identidade do navegador. Trocar nome E mesa no MESMO aparelho gera
+    outra chave de contagem, mas herda o que o aparelho já cantou (a brecha
+    de "mudar de mesa pra furar a fila")."""
     context, page, erros = nova_pagina(browser, base_url)
 
     preencher_pedido(page, "PessoaOriginal", "Musica1", mesa="1")
@@ -1321,8 +1321,6 @@ def test_contagem_nome_mesa_e_identidade_anti_sequencia_sao_separadas(browser, b
     page.evaluate("acaoFinalizarApresentacao()")
     page.wait_for_timeout(100)
 
-    # Mesmo dispositivo/navegador, mas nome E mesa completamente diferentes:
-    # nova chave de contagem, mesma identidade para anti-sequência.
     preencher_pedido(page, "NomeTotalmenteDiferente", "Musica2", mesa="99")
     pedido2 = page.evaluate("fila.find(p => p.musica === 'Musica2')")
     key_contagem_2 = page.evaluate(
@@ -1333,13 +1331,141 @@ def test_contagem_nome_mesa_e_identidade_anti_sequencia_sao_separadas(browser, b
     )
     device_id_bate = pedido2 is not None and pedido2["deviceId"] == page.evaluate("DEVICE_ID")
 
-    ok = (pedido2 is not None and pedido2["vezesCantadas"] == 0
+    ok = (pedido2 is not None and pedido2["vezesCantadas"] == 1
           and device_id_bate and key_contagem_1 != key_contagem_2
           and key_anti_1 == key_anti_2 and not erros)
-    registrar("Contagem por nome+mesa e identidade anti-sequência por deviceId são separadas", ok,
+    registrar("Mesmo aparelho em outra mesa herda a contagem; anti-sequência segue por deviceId", ok,
                f"vezesCantadas={pedido2 and pedido2.get('vezesCantadas')}, "
                f"contagem_keys_diferentes={key_contagem_1 != key_contagem_2}, "
                f"anti_sequencia_igual={key_anti_1 == key_anti_2}, device_id_bate={device_id_bate}")
+    context.close()
+
+
+def test_contagem_nome_completo_e_mesa_normalizada(browser, base_url):
+    """Nome completo sem acento/caixa/espaço extra e mesa sem zero à esquerda
+    ("Mesa 05" = "05" = "5"); "Ana Paula" e "Ana Beatriz" em aparelhos
+    diferentes são pessoas diferentes."""
+    context, page, erros = nova_pagina(browser, base_url)
+    r = page.evaluate("""(() => {
+        const c = {'pessoa:jose da silva@mesa5': 2, 'pessoa:ana paula@mesa3': 3};
+        return {
+            mesas: ['Mesa 05', '05', '5', ' mesa 5 '].map(m => contagemDoPedido(c, {nome: 'José  da Silva', mesa: m, deviceId: 'x'})),
+            caixa: contagemDoPedido(c, {nome: 'JOSÉ DA SILVA', mesa: '5', deviceId: 'y'}),
+            outraAna: contagemDoPedido(c, {nome: 'Ana Beatriz', mesa: '3', deviceId: 'z'}),
+            mesmaAna: contagemDoPedido(c, {nome: 'ana paula', mesa: 'Mesa 3', deviceId: 'w'}),
+            chave: obterChaveContagemCantor({nome: 'José  da Silva', mesa: 'Mesa 05'}),
+            legado: contagemDoPedido(normalizarContagemCantores({'nome:ana@mesa05': 2}), {nome: 'Ana Paula', mesa: '5', deviceId: 'k'})
+        };
+    })()""")
+    ok = (r["mesas"] == [2, 2, 2, 2] and r["caixa"] == 2 and r["outraAna"] == 0
+          and r["mesmaAna"] == 3 and r["chave"] == "pessoa:jose da silva@mesa5"
+          and r["legado"] == 2 and not erros)
+    registrar("Contagem usa nome completo normalizado + mesa normalizada (e lê a chave antiga da noite)", ok,
+               f"r={r}, erros={erros}")
+    context.close()
+
+
+def test_contagem_dupla_nao_vira_pessoa_nova(browser, base_url):
+    """Pedir em dupla com outro parceiro não zera ninguém: o pedido herda a
+    maior contagem dos integrantes e, ao cantar, cada um ganha +1. O
+    "não apareceu" desfaz exatamente isso."""
+    context, page, erros = nova_pagina(browser, base_url)
+    r = page.evaluate("""(() => {
+        const c0 = {'pessoa:ana@mesa5': 2};
+        const dupla = {nome: 'Carla e Ana', mesa: '5', deviceId: 'dev-carla'};
+        const antes = contagemDoPedido(c0, dupla);
+        const c1 = aplicarApresentacaoNaContagem(c0, dupla, +1);
+        const desfeito = aplicarApresentacaoNaContagem(c1, dupla, -1);
+        return {
+            antes,
+            ana: c1['pessoa:ana@mesa5'], carla: c1['pessoa:carla@mesa5'],
+            anaSolo: contagemDoPedido(c1, {nome: 'Ana', mesa: '5', deviceId: 'dev-ana'}),
+            outraDupla: contagemDoPedido(c1, {nome: 'Ana & Bruno', mesa: '5', deviceId: 'dev-bruno'}),
+            depoisDeDesfazer: contagemDoPedido(desfeito, dupla),
+            anaDepoisDeDesfazer: contagemDoPedido(desfeito, {nome: 'Ana', mesa: '5', deviceId: 'dev-ana'})
+        };
+    })()""")
+    ok = (r["antes"] == 2 and r["ana"] == 3 and r["carla"] == 1 and r["anaSolo"] == 3
+          and r["outraDupla"] == 3 and r["depoisDeDesfazer"] == 2 and r["anaDepoisDeDesfazer"] == 2
+          and not erros)
+    registrar("Dupla herda a maior contagem dos integrantes e cada um soma ao cantar", ok, f"r={r}, erros={erros}")
+    context.close()
+
+
+def test_contagem_mesmo_aparelho_troca_de_mesa_e_celular_emprestado(browser, base_url):
+    """Mesmo aparelho: trocar de mesa (com qualquer nome) ou acrescentar
+    sobrenome herda a contagem. Na MESMA mesa, até 2 primeiros nomes por
+    celular contam separado (casal dividindo o celular); o terceiro herda.
+    Outro celular não herda."""
+    context, page, erros = nova_pagina(browser, base_url)
+    r = page.evaluate("""(() => {
+        let c = {};
+        const ana = {nome: 'Ana', mesa: '5', deviceId: 'cel-1'};
+        c = aplicarApresentacaoNaContagem(c, ana, +1);
+        c = aplicarApresentacaoNaContagem(c, ana, +1);
+        const zeca7 = {nome: 'Zeca', mesa: '7', deviceId: 'cel-1'};
+        const resultado = {
+            trocaMesa: contagemDoPedido(c, {nome: 'Ana', mesa: '7', deviceId: 'cel-1'}),
+            trocaMesaENome: contagemDoPedido(c, zeca7),
+            sobrenome: contagemDoPedido(c, {nome: 'Ana Souza', mesa: '5', deviceId: 'cel-1'}),
+            amigoMesmaMesa: contagemDoPedido(c, {nome: 'Bia', mesa: '5', deviceId: 'cel-1'}),
+            outroCelular: contagemDoPedido(c, {nome: 'Zeca', mesa: '7', deviceId: 'cel-2'})
+        };
+        // Zeca (na verdade a Ana) canta na mesa 7: a próxima já é 3, inclusive
+        // se ela voltar pra mesa 5 com o nome antigo.
+        c = aplicarApresentacaoNaContagem(c, zeca7, +1);
+        resultado.zecaDepois = contagemDoPedido(c, zeca7);
+        resultado.voltaMesa5 = contagemDoPedido(c, ana);
+        // Outro celular, só na mesa 5: Ana canta 2x, Bia (2º nome) canta 1x;
+        // o 3º nome no mesmo celular e mesa herda a maior contagem (2).
+        let d = {};
+        const ana3 = {nome: 'Ana', mesa: '5', deviceId: 'cel-3'};
+        d = aplicarApresentacaoNaContagem(d, ana3, +1);
+        d = aplicarApresentacaoNaContagem(d, ana3, +1);
+        const bia3 = {nome: 'Bia', mesa: '5', deviceId: 'cel-3'};
+        resultado.biaAntes = contagemDoPedido(d, bia3);
+        d = aplicarApresentacaoNaContagem(d, bia3, +1);
+        resultado.biaDepois = contagemDoPedido(d, bia3);
+        resultado.terceiroNome = contagemDoPedido(d, {nome: 'Carol', mesa: '5', deviceId: 'cel-3'});
+        resultado.duplaDeNovos = contagemDoPedido({'aparelho:cel-9@mesa5#ana': 2}, {nome: 'Bia e Carol', mesa: '5', deviceId: 'cel-9'});
+        return resultado;
+    })()""")
+    ok = (r["trocaMesa"] == 2 and r["trocaMesaENome"] == 2 and r["sobrenome"] == 2
+          and r["amigoMesmaMesa"] == 0 and r["outroCelular"] == 0
+          and r["zecaDepois"] == 3 and r["voltaMesa5"] == 3
+          and r["biaAntes"] == 0 and r["biaDepois"] == 1 and r["terceiroNome"] == 2 and r["duplaDeNovos"] == 2 and not erros)
+    registrar("Mesmo aparelho: troca de mesa herda; na mesma mesa, até 2 nomes por celular, o 3º herda", ok,
+               f"r={r}, erros={erros}")
+    context.close()
+
+
+def test_chamar_dupla_atualiza_pedidos_dos_integrantes(browser, base_url):
+    """Quando o DJ chama uma dupla, os outros pedidos de cada integrante (de
+    qualquer aparelho) sobem de contagem na fila, e o pódio mostra cada um."""
+    context, page, erros = nova_pagina(browser, base_url)
+    page.evaluate("""
+        fila = [
+            {id: 1, nome: 'Ana e Carla', mesa: '5', musica: 'M1', artista: 'X', deviceId: 'dev-ana',
+             timestamp: Date.now() - 3000, timestampFila: Date.now() - 3000, vezesCantadas: 0, youtubeUrl: null, ausenteDesde: null},
+            {id: 2, nome: 'Carla', mesa: 'Mesa 05', musica: 'M2', artista: 'X', deviceId: 'dev-carla',
+             timestamp: Date.now() - 2000, timestampFila: Date.now() - 2000, vezesCantadas: 0, youtubeUrl: null, ausenteDesde: null},
+            {id: 3, nome: 'Bruno', mesa: '5', musica: 'M3', artista: 'X', deviceId: 'dev-bruno',
+             timestamp: Date.now() - 1000, timestampFila: Date.now() - 1000, vezesCantadas: 0, youtubeUrl: null, ausenteDesde: null}
+        ];
+        contagemCantores = {};
+        atualizarUI();
+    """)
+    page.evaluate("acaoProximo(1)")
+    page.wait_for_timeout(100)
+    vezes = page.evaluate("Object.fromEntries(fila.map(p => [p.id, p.vezesCantadas]))")
+    podio = page.evaluate("calcularDestaquesDaNoite({historico: [], fila, apresentacaoAtual, contagem: contagemCantores}).podio.map(p => p.nome)")
+    page.evaluate("acaoNaoApareceu()")
+    page.wait_for_timeout(100)
+    vezes_desfeito = page.evaluate("Object.fromEntries(fila.map(p => [p.id, p.vezesCantadas]))")
+    ok = (vezes == {"2": 1, "3": 0} and sorted(podio) == ["Ana · Mesa 5", "Carla · Mesa 5"]
+          and vezes_desfeito == {"1": 0, "2": 0, "3": 0} and not erros)
+    registrar("Chamar uma dupla atualiza os pedidos de cada integrante; 'não apareceu' desfaz", ok,
+               f"vezes={vezes}, podio={podio}, desfeito={vezes_desfeito}, erros={erros}")
     context.close()
 
 

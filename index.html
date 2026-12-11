@@ -2824,7 +2824,7 @@
                 if (chave.startsWith('nome:')) {
                     const indiceMesa = chave.lastIndexOf('@mesa');
                     if (indiceMesa >= 0) {
-                        const mesa = normalizarMesaPedido(chave.slice(indiceMesa + 5)).toLocaleLowerCase('pt-BR');
+                        const mesa = normalizarMesaParaComparar(chave.slice(indiceMesa + 5));
                         if (mesa) chaveNormalizada = chave.slice(0, indiceMesa + 5) + mesa;
                     }
                 }
@@ -2959,23 +2959,206 @@
         // bloqueia ninguém, só não participa do agrupamento por identidade.
         // Identidade individual usada pela anti-sequência. Se o pedido veio de um
         // usuário autenticado, usamos o UID; em modo local/legado, deviceId e, como
-        // último recurso, o id do pedido. A contagem de apresentações tem chave
-        // própria (obterChaveContagemCantor), baseada em nome+mesa para reconhecer grupos.
+        // último recurso, o id do pedido. A contagem de apresentações tem regra
+        // própria (contagemDoPedido): nome completo + mesa + aparelho.
         function obterChaveIdentidade(pedido) {
             if (pedido.criadoPor) return `uid:${pedido.criadoPor}`;
             return pedido.deviceId ? `device:${pedido.deviceId}` : `legado:${pedido.id}`;
         }
 
-        // Usa a mesma chave de nome+mesa já adotada pelo sistema para
-        // reconhecer duplas/grupos, ignorando a ordem dos nomes e sobrenomes.
-        // Ex.: "Ana Paula/Vanessa rica" e "Vanessa/Ana" viram ana+vanessa
-        // quando estão na mesma mesa. Esta chave é exclusiva da contagem de
-        // apresentações; a anti-sequência usa identidade individual (UID/deviceId).
+        // --- QUEM JÁ CANTOU (contagem de apresentações da noite) ---
+        // A contagem é guardada POR PESSOA (cada integrante de uma dupla conta
+        // separado) e também por APARELHO, pra fechar as brechas mais comuns:
+        //   - Pessoa = nome completo normalizado (sem acento, caixa ou espaço
+        //     extra) + mesa normalizada ("Mesa 05" = "05" = "5").
+        //     Chave "pessoa:ana paula silva@mesa5".
+        //   - Aparelho = o mesmo registro visto pelo celular que pediu.
+        //     Chave "aparelho:<deviceId>@mesa5#ana paula silva".
+        // Regras (ver contagemDoPedido):
+        //   1) Dupla herda a MAIOR contagem entre os integrantes — trocar de
+        //      parceiro não deixa ninguém "novo" de novo.
+        //   2) No mesmo aparelho, o mesmo primeiro nome é a mesma pessoa, em
+        //      qualquer mesa ("Ana" -> "Ana Silva", ou trocar de mesa).
+        //   3) No mesmo aparelho, trocar de MESA herda a maior contagem que o
+        //      aparelho já tinha em outra mesa, seja qual for o nome digitado.
+        //   4) Na MESMA mesa, o aparelho pode ter até
+        //      MAX_NOMES_POR_APARELHO_NA_MESA primeiros nomes diferentes (o casal
+        //      que divide um celular); do próximo nome em diante, herda a maior
+        //      contagem do aparelho naquela mesa (meio-termo escolhido pelo Ronan).
+        // Chaves antigas "nome:<primeiro nome>@mesa<n>" (antes desta mudança)
+        // continuam valendo como piso, só leitura, pra não zerar a noite em
+        // andamento quando a versão nova entrar no ar.
+        function normalizarNomeContagem(nome) {
+            return String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().replace(/\s+/g, ' ');
+        }
+
+        function integrantesDoPedido(nomeCompleto) {
+            const nomes = String(nomeCompleto || '')
+                .split(/\s+e\s+|\s*[&\/+,]\s*/i)
+                .map(normalizarNomeContagem)
+                .filter(Boolean);
+            return [...new Set(nomes)].sort();
+        }
+
+        function primeiroNomeContagem(nomeNormalizado) {
+            return String(nomeNormalizado || '').split(' ')[0];
+        }
+
+        function mesaContagem(mesa) {
+            return normalizarMesaParaComparar(mesa);
+        }
+
+        // Firebase não aceita . # $ [ ] / em chaves.
+        function trechoChaveSeguro(texto) {
+            return String(texto || '').replace(/[.#$\[\]\/@]/g, '_');
+        }
+
+        function chavePessoaContagem(nome, mesa) {
+            return `pessoa:${nome}@mesa${mesa}`;
+        }
+
+        function chaveAparelhoContagem(deviceId, nome, mesa) {
+            return `aparelho:${trechoChaveSeguro(deviceId)}@mesa${mesa}#${nome}`;
+        }
+
+        function registrosDoAparelho(contagem, deviceId) {
+            if (!deviceId) return [];
+            const prefixo = `aparelho:${trechoChaveSeguro(deviceId)}@mesa`;
+            return Object.keys(contagem || {})
+                .filter(chave => chave.startsWith(prefixo))
+                .map(chave => {
+                    const resto = chave.slice(prefixo.length);
+                    const i = resto.indexOf('#');
+                    return { mesa: resto.slice(0, i), nome: resto.slice(i + 1), qtd: Number(contagem[chave]) || 0 };
+                });
+        }
+
+        // Contagem de UM integrante: chave própria, chave antiga (primeiro nome)
+        // e o que o mesmo aparelho já registrou com o mesmo primeiro nome.
+        function contagemDoIntegrante(contagem, nome, mesa, registrosAparelho) {
+            const primeiro = primeiroNomeContagem(nome);
+            let total = Number(contagem[chavePessoaContagem(nome, mesa)]) || 0;
+            total = Math.max(total, Number(contagem[`nome:${primeiro}${mesa ? '@mesa' + mesa : ''}`]) || 0);
+            registrosAparelho.forEach(r => {
+                if (primeiroNomeContagem(r.nome) === primeiro) total = Math.max(total, r.qtd);
+            });
+            return total;
+        }
+
+        const MAX_NOMES_POR_APARELHO_NA_MESA = 2;
+
+        // Herança do aparelho para um pedido (regras 3 e 4).
+        function herancaDoAparelho(registrosAparelho, mesa, integrantes) {
+            let maior = 0;
+            const naMesa = [];
+            registrosAparelho.forEach(r => {
+                if (r.mesa !== mesa) maior = Math.max(maior, r.qtd);
+                else if (r.qtd > 0) naMesa.push(r);
+            });
+            const nomesNaMesa = new Set(naMesa.map(r => primeiroNomeContagem(r.nome)));
+            (integrantes || []).forEach(nome => nomesNaMesa.add(primeiroNomeContagem(nome)));
+            if (nomesNaMesa.size > MAX_NOMES_POR_APARELHO_NA_MESA) {
+                naMesa.forEach(r => { maior = Math.max(maior, r.qtd); });
+            }
+            return maior;
+        }
+
+        // Quantas vezes "esse pedido" já cantou na noite — é o vezesCantadas
+        // que vai pro pedido e decide a prioridade na fila.
+        function contagemDoPedido(contagem, pedido) {
+            contagem = contagem || {};
+            const integrantes = integrantesDoPedido(pedido && pedido.nome);
+            if (!integrantes.length) return Number(contagem[obterChaveIdentidade(pedido || {})]) || 0;
+            const mesa = mesaContagem(pedido.mesa);
+            const registros = registrosDoAparelho(contagem, pedido.deviceId);
+            let total = herancaDoAparelho(registros, mesa, integrantes);
+            integrantes.forEach(nome => { total = Math.max(total, contagemDoIntegrante(contagem, nome, mesa, registros)); });
+            // Chave antiga da dupla inteira ("nome:ana+bia@mesa5").
+            total = Math.max(total, Number(contagem[`nome:${obterChaveNome(pedido.nome, pedido.mesa)}`]) || 0);
+            return total;
+        }
+
+        // Devolve uma CÓPIA da contagem com a apresentação do pedido somada
+        // (delta +1, quando o DJ chama) ou desfeita (delta -1, "não apareceu").
+        // Na soma, cada integrante passa a valer o que já valia + 1; no registro
+        // do aparelho entra também a herança do aparelho. Desfazer tira 1
+        // das mesmas chaves, o que devolve o pedido ao valor de antes.
+        function aplicarApresentacaoNaContagem(contagem, pedido, delta) {
+            const novo = { ...(contagem || {}) };
+            const integrantes = integrantesDoPedido(pedido && pedido.nome);
+            if (!integrantes.length) {
+                const chave = obterChaveIdentidade(pedido || {});
+                novo[chave] = Math.max(0, (Number(novo[chave]) || 0) + delta);
+                return novo;
+            }
+            const mesa = mesaContagem(pedido.mesa);
+            const registros = registrosDoAparelho(contagem, pedido.deviceId);
+            const heranca = herancaDoAparelho(registros, mesa, integrantes);
+            integrantes.forEach(nome => {
+                const chavePessoa = chavePessoaContagem(nome, mesa);
+                const chaveAparelho = pedido.deviceId ? chaveAparelhoContagem(pedido.deviceId, nome, mesa) : null;
+                if (delta > 0) {
+                    const atual = contagemDoIntegrante(contagem, nome, mesa, registros);
+                    novo[chavePessoa] = atual + 1;
+                    if (chaveAparelho) novo[chaveAparelho] = Math.max(atual, heranca) + 1;
+                } else {
+                    novo[chavePessoa] = Math.max(0, (Number(novo[chavePessoa]) || 0) - 1);
+                    if (chaveAparelho) novo[chaveAparelho] = Math.max(0, (Number(novo[chaveAparelho]) || 0) - 1);
+                }
+            });
+            return novo;
+        }
+
+        // Depois de mudar a contagem, atualiza o vezesCantadas de todo pedido
+        // da fila cujo valor mudou (inclui duplas e o mesmo aparelho em outra mesa).
+        function atualizarVezesCantadasNaFila(lista, contagemAntes, contagemDepois) {
+            return (lista || []).map(p => {
+                const antes = contagemDoPedido(contagemAntes, p);
+                const depois = contagemDoPedido(contagemDepois, p);
+                return antes === depois ? p : { ...p, vezesCantadas: depois };
+            });
+        }
+
+        // Chave principal da pessoa (primeiro integrante) — usada em testes e
+        // onde só é preciso UMA chave estável pro pedido.
         function obterChaveContagemCantor(pedido) {
-            const nome = pedido && pedido.nome;
-            const mesa = pedido && pedido.mesa;
-            if (!String(nome || '').trim()) return obterChaveIdentidade(pedido);
-            return `nome:${obterChaveNome(nome, mesa)}`;
+            const integrantes = integrantesDoPedido(pedido && pedido.nome);
+            if (!integrantes.length) return obterChaveIdentidade(pedido || {});
+            return chavePessoaContagem(integrantes[0], mesaContagem(pedido.mesa));
+        }
+
+        // Ranking de quem mais cantou, a partir da contagem. Ignora os
+        // registros por aparelho (são cópias pra regra anti-burla) e, depois
+        // que a contagem nova começou, as chaves antigas por primeiro nome.
+        // Cada integrante de dupla aparece com o próprio nome.
+        function rankingDeCantores(contagem, pedidosConhecidos, limite) {
+            contagem = contagem || {};
+            const nomePorChave = {};
+            (pedidosConhecidos || []).filter(Boolean).forEach(p => {
+                const mesa = mesaContagem(p.mesa);
+                const mesaTexto = normalizarMesaPedido(p.mesa);
+                String(p.nome || '').split(/\s+e\s+|\s*[&\/+,]\s*/i).forEach(parte => {
+                    const nome = normalizarNomeContagem(parte);
+                    if (!nome) return;
+                    const chave = chavePessoaContagem(nome, mesa);
+                    if (!nomePorChave[chave]) {
+                        nomePorChave[chave] = [capitalizarNomePedido(normalizarEspacosPedido(parte)), mesaTexto ? 'Mesa ' + mesaTexto : '']
+                            .filter(Boolean).join(' · ');
+                    }
+                });
+                const chaveLegada = 'nome:' + obterChaveNome(p.nome, p.mesa);
+                if (!nomePorChave[chaveLegada] && String(p.nome || '').trim()) nomePorChave[chaveLegada] = formatarNomeMesaPedido(p);
+                const chaveIdentidade = obterChaveIdentidade(p);
+                if (!nomePorChave[chaveIdentidade] && String(p.nome || '').trim()) nomePorChave[chaveIdentidade] = formatarNomeMesaPedido(p);
+            });
+            const temContagemNova = Object.keys(contagem).some(chave => chave.startsWith('pessoa:'));
+            return Object.entries(contagem)
+                .filter(([chave]) => !chave.startsWith('aparelho:') && !(temContagemNova && chave.startsWith('nome:')))
+                .map(([chave, qtd]) => ({ chave, qtd: Number(qtd) || 0, nome: nomePorChave[chave] || nomeExibicaoDaChaveContagem(chave) }))
+                .filter(item => item.qtd > 0 && item.nome)
+                .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, 'pt-BR'))
+                .slice(0, limite);
         }
 
         // Anti-sequência identifica a pessoa, não o grupo nome+mesa usado
@@ -2989,7 +3172,7 @@
 
         // Identidade individual do cliente nesta sessão (usada em recursos que
         // precisam reconhecer este navegador/UID). Não substitui a chave de
-        // contagem nome+mesa usada em obterChaveContagemCantor().
+        // contagem de apresentações (ver contagemDoPedido).
         function obterChaveIdentidadeAtual() {
             const uid = useFirebase ? currentUid() : null;
             return uid ? `uid:${uid}` : `device:${DEVICE_ID}`;
@@ -3382,28 +3565,13 @@
             // não tem nome em historico. Por isso também buscamos o nome em "fila" e
             // em "apresentacaoAtual", pra não cair no fallback de mostrar o deviceId
             // cru enquanto o pedido não é finalizado.
-            const nomeOriginalPorChave = {};
-            historico.forEach(h => {
-                const chave = obterChaveIdentidade(h);
-                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = formatarNomeMesaPedido(h);
-            });
-            fila.forEach(p => {
-                const chave = obterChaveIdentidade(p);
-                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = formatarNomeMesaPedido(p);
-            });
-            if (apresentacaoAtual) {
-                const chave = obterChaveIdentidade(apresentacaoAtual);
-                if (!nomeOriginalPorChave[chave]) nomeOriginalPorChave[chave] = formatarNomeMesaPedido(apresentacaoAtual);
-            }
-            const topCantores = Object.entries(contagemCantores || {})
-                .filter(([, qtd]) => qtd > 0)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 5);
+            const topCantores = rankingDeCantores(contagemCantores,
+                [...historico, ...fila, ...(apresentacaoAtual ? [apresentacaoAtual] : [])], 5);
             const listaCantores = document.getElementById('rel-ranking-cantores');
             listaCantores.innerHTML = topCantores.length === 0
                 ? '<li class="text-gray-400 italic">Sem dados ainda.</li>'
-                : topCantores.map(([chave, qtd], i) =>
-                    `<li class="flex justify-between"><span>${i + 1}. ${escaparHtml(nomeOriginalPorChave[chave] || chave)}</span><span class="font-bold text-gray-800">${qtd}x</span></li>`
+                : topCantores.map(({ nome, qtd }, i) =>
+                    `<li class="flex justify-between"><span>${i + 1}. ${escaparHtml(nome)}</span><span class="font-bold text-gray-800">${qtd}x</span></li>`
                   ).join('');
         }
 
@@ -3463,15 +3631,9 @@
                 .map(([chave, qtd]) => ({ nome: nomeMusica[chave], qtd }));
 
             // Mesma fonte de verdade do ranking do painel (contagemCantores).
-            const nomePorChave = {};
-            [...(historico || []), ...(fila || []), ...(apresentacaoAtual ? [apresentacaoAtual] : [])].forEach(p => {
-                const chave = obterChaveIdentidade(p);
-                if (!nomePorChave[chave]) nomePorChave[chave] = formatarNomeMesaPedido(p);
-            });
-            const topCantores = Object.entries(contagemCantores || {})
-                .filter(([, qtd]) => qtd > 0)
-                .sort((a, b) => b[1] - a[1]).slice(0, 5)
-                .map(([chave, qtd]) => ({ nome: nomePorChave[chave] || chave, qtd }));
+            const topCantores = rankingDeCantores(contagemCantores,
+                [...(historico || []), ...(fila || []), ...(apresentacaoAtual ? [apresentacaoAtual] : [])], 5)
+                .map(({ nome, qtd }) => ({ nome, qtd }));
 
             return {
                 geradoEm: new Date(),
@@ -4973,9 +5135,9 @@
             // esse bug). Lembre de colar as regras atualizadas no Console do Firebase
             // depois de mexer aqui, já que esse arquivo é só cópia de referência.
             function montarNovoPedido() {
-                // A prioridade é por cantor, não pelo aparelho compartilhado.
-                const key = obterChaveContagemCantor({ nome, mesa });
-                const prioridadeCalculada = contagemCantores[key] || 0;
+                // Prioridade = quantas vezes essa pessoa/dupla já cantou, somando
+                // o que este aparelho já registrou (ver contagemDoPedido).
+                const prioridadeCalculada = contagemDoPedido(contagemCantores, { nome, mesa, deviceId: DEVICE_ID });
                 const agora = new Date().getTime();
                 return {
                     id: Date.now() + Math.floor(Math.random() * 1000), // evita colisão se dois pedidos vierem no mesmo milissegundo
@@ -5563,13 +5725,10 @@
             // mesma pessoa tivesse outras músicas pedidas, elas continuavam com
             // prioridade desatualizada (mais alta do que deveriam) até o DJ
             // clicar em "Finalizar Apresentação", que podia demorar.
-            const key = obterChaveContagemCantor(pedido);
-            contagemCantores[key] = (contagemCantores[key] || 0) + 1;
-            fila.forEach(p => {
-                if (obterChaveContagemCantor(p) === key) {
-                    p.vezesCantadas = contagemCantores[key];
-                }
-            });
+            const contagemAntes = contagemCantores;
+            contagemCantores = aplicarApresentacaoNaContagem(contagemAntes, pedido, +1);
+            atualizarVezesCantadasNaFila(fila, contagemAntes, contagemCantores)
+                .forEach((atualizado, i) => { fila[i].vezesCantadas = atualizado.vezesCantadas; });
 
             // Marca quem acabou de começar a cantar agora, pra ordenarFila()
             // não deixar a "próxima" da fila ser a mesma pessoa (ver
@@ -5623,12 +5782,13 @@
                 }
 
                 const pedidoConfirmado = snapshotApresentacao.val();
-                const key = obterChaveContagemCantor(pedidoConfirmado);
+                // Guarda a contagem lida na última tentativa da transação (a que
+                // foi confirmada) pra saber quais pedidos da fila mudaram.
+                let contagemAntes = {};
 
                 db.ref(caminhoBar('contagem')).transaction((atual) => {
-                    const novo = { ...(atual || {}) };
-                    novo[key] = (novo[key] || 0) + 1;
-                    return novo;
+                    contagemAntes = normalizarContagemCantores(atual || {});
+                    return aplicarApresentacaoNaContagem(contagemAntes, pedidoConfirmado, +1);
                 }, (errorContagem, comprometidoContagem, snapshotContagem) => {
                     if (errorContagem || !comprometidoContagem) {
                         console.error('❌ Erro ao incrementar contagem:', errorContagem);
@@ -5641,18 +5801,17 @@
                         return;
                     }
                     contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
-                    const novoValor = contagemCantores[key];
+                    const contagemDepois = contagemCantores;
 
                     db.ref(caminhoBar('fila')).transaction((filaAtualDoServidor) => {
                         const listaAtual = mapaFilaParaArray(filaAtualDoServidor);
                         // Não inicia uma apresentação a partir de um pedido que já
                         // foi removido por outra tela enquanto a chamada acontecia.
                         if (!listaAtual.some(p => String(p.id) === String(id))) return;
-                        return arrayFilaParaMapa(
-                            listaAtual
-                                .filter(p => String(p.id) !== String(id))
-                                .map(p => obterChaveContagemCantor(p) === key ? { ...p, vezesCantadas: novoValor } : p)
-                        );
+                        return arrayFilaParaMapa(atualizarVezesCantadasNaFila(
+                            listaAtual.filter(p => String(p.id) !== String(id)),
+                            contagemAntes, contagemDepois
+                        ));
                     }, (errorFila, comprometidoFila, snapshotFila) => {
                         if (errorFila || !comprometidoFila) {
                             console.error('❌ Não foi possível confirmar a remoção do pedido da fila:', errorFila || 'Pedido não encontrado');
@@ -5660,9 +5819,7 @@
                             // remoção falhou, desfaz contagem e reivindicação para não
                             // deixar a mesma música simultaneamente no palco e na fila.
                             db.ref(caminhoBar('contagem')).transaction((atual) => {
-                                const novo = { ...(atual || {}) };
-                                novo[key] = Math.max(0, (novo[key] || 0) - 1);
-                                return novo;
+                                return aplicarApresentacaoNaContagem(normalizarContagemCantores(atual || {}), pedidoConfirmado, -1);
                             }, (erroRollback, okRollback, snapRollback) => {
                                 if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                                 db.ref(caminhoBar('apresentacaoAtual')).set(null, (erroLimpar) => {
@@ -5699,16 +5856,13 @@
                 return;
             }
 
-            const key = obterChaveContagemCantor(apresentacaoAtual);
-            contagemCantores[key] = Math.max(0, (contagemCantores[key] || 0) - 1);
-            fila.forEach(p => {
-                if (obterChaveContagemCantor(p) === key) {
-                    p.vezesCantadas = contagemCantores[key];
-                }
-            });
+            const contagemAntes = contagemCantores;
+            contagemCantores = aplicarApresentacaoNaContagem(contagemAntes, apresentacaoAtual, -1);
+            atualizarVezesCantadasNaFila(fila, contagemAntes, contagemCantores)
+                .forEach((atualizado, i) => { fila[i].vezesCantadas = atualizado.vezesCantadas; });
 
             const { avaliacoes, iniciadoEm, ...pedido } = apresentacaoAtual;
-            fila.push({ ...pedido, vezesCantadas: contagemCantores[key], ausenteDesde: Date.now() });
+            fila.push({ ...pedido, vezesCantadas: contagemDoPedido(contagemCantores, pedido), ausenteDesde: Date.now() });
             apresentacaoAtual = null;
 
             ordenarFila();
@@ -5726,12 +5880,11 @@
         // pedido já está de volta na fila — assim nunca existe um instante em que
         // a apresentação já "acabou" mas o pedido ainda não voltou pra lugar nenhum.
         function acaoNaoApareceuFirebase(pedidoQueChamou) {
-            const key = obterChaveContagemCantor(pedidoQueChamou);
+            let contagemAntes = {};
 
             db.ref(caminhoBar('contagem')).transaction((atual) => {
-                const novo = { ...(atual || {}) };
-                novo[key] = Math.max(0, (novo[key] || 0) - 1);
-                return novo;
+                contagemAntes = normalizarContagemCantores(atual || {});
+                return aplicarApresentacaoNaContagem(contagemAntes, pedidoQueChamou, -1);
             }, (errorContagem, comprometidoContagem, snapshotContagem) => {
                 if (errorContagem) {
                     console.error('❌ Erro ao desfazer contagem:', errorContagem);
@@ -5739,15 +5892,15 @@
                     return;
                 }
                 contagemCantores = normalizarContagemCantores(snapshotContagem.val() || {});
-                const novoValor = contagemCantores[key];
+                const contagemDepois = contagemCantores;
 
                 const { avaliacoes, iniciadoEm, ...pedido } = pedidoQueChamou;
+                const novoValor = contagemDoPedido(contagemDepois, pedido);
                 db.ref(caminhoBar('fila')).transaction((filaAtualDoServidor) => {
                     const listaAtual = mapaFilaParaArray(filaAtualDoServidor);
                     // Protege contra clique repetido ou retorno duplicado.
                     if (listaAtual.some(p => String(p.id) === String(pedido.id))) return;
-                    const atualizados = listaAtual
-                        .map(p => obterChaveContagemCantor(p) === key ? { ...p, vezesCantadas: novoValor } : p);
+                    const atualizados = atualizarVezesCantadasNaFila(listaAtual, contagemAntes, contagemDepois);
                     return arrayFilaParaMapa([...atualizados, { ...pedido, vezesCantadas: novoValor, ausenteDesde: Date.now() }]);
                 }, (errorFila, comprometidoFila, snapshotFila) => {
                     if (errorFila || !comprometidoFila) {
@@ -5756,9 +5909,7 @@
                         // Se a fila não confirmou a gravação, restaura a contagem e
                         // mantém a apresentação atual para o DJ tentar novamente.
                         db.ref(caminhoBar('contagem')).transaction((atual) => {
-                            const novo = { ...(atual || {}) };
-                            novo[key] = (novo[key] || 0) + 1;
-                            return novo;
+                            return aplicarApresentacaoNaContagem(normalizarContagemCantores(atual || {}), pedidoQueChamou, +1);
                         }, (erroRollback, okRollback, snapRollback) => {
                             if (!erroRollback && okRollback) contagemCantores = normalizarContagemCantores(snapRollback.val() || {});
                             avisarFalhaAoSalvar(errorFila);
@@ -6804,6 +6955,12 @@
         // original não está em nenhum pedido carregado (o cliente só recebe as
         // últimas apresentações do histórico).
         function nomeExibicaoDaChaveContagem(chave) {
+            if (String(chave || '').startsWith('pessoa:')) {
+                const corpo = chave.slice(7);
+                const indice = corpo.lastIndexOf('@mesa');
+                const mesa = indice >= 0 ? corpo.slice(indice + 5).toLocaleUpperCase('pt-BR') : '';
+                return [capitalizarNomePedido(indice >= 0 ? corpo.slice(0, indice) : corpo), mesa ? 'Mesa ' + mesa : ''].filter(Boolean).join(' · ');
+            }
             if (!String(chave || '').startsWith('nome:')) return '';
             const corpo = chave.slice(5);
             const indiceMesa = corpo.lastIndexOf('@mesa');
@@ -6827,16 +6984,7 @@
             const contagem = estado.contagem || {};
             const pedidosConhecidos = [atual, ...hist, ...filaAtual].filter(Boolean);
 
-            const nomePorChave = {};
-            pedidosConhecidos.forEach(p => {
-                const chave = obterChaveContagemCantor(p);
-                if (!nomePorChave[chave] && String(p.nome || '').trim()) nomePorChave[chave] = formatarNomeMesaPedido(p);
-            });
-            const podio = Object.entries(contagem)
-                .map(([chave, qtd]) => ({ chave, qtd: Number(qtd) || 0, nome: nomePorChave[chave] || nomeExibicaoDaChaveContagem(chave) }))
-                .filter(item => item.qtd > 0 && item.nome)
-                .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, 'pt-BR'))
-                .slice(0, 3);
+            const podio = rankingDeCantores(contagem, pedidosConhecidos, 3);
 
             const aplaudida = hist
                 .filter(h => typeof h.mediaAvaliacao === 'number' && (Number(h.totalVotos) || 0) >= MIN_VOTOS_MAIS_APLAUDIDA)
@@ -6845,10 +6993,13 @@
             const uid = estado.uid || null;
             const votanteId = estado.votanteId || null;
             const meus = pedidosConhecidos.filter(p => pedidoEhDesteAparelho(p, uid));
-            const minhasChaves = new Set(meus.map(obterChaveContagemCantor));
-            if (estado.chaveFormulario) minhasChaves.add(estado.chaveFormulario);
+            // Mesma regra da fila (contagemDoPedido): dupla, troca de mesa e
+            // registros deste aparelho contam.
+            const meusPedidos = [...meus];
+            if (estado.pedidoFormulario) meusPedidos.push(estado.pedidoFormulario);
             let vezesNoPalco = 0;
-            minhasChaves.forEach(chave => { vezesNoPalco = Math.max(vezesNoPalco, Number(contagem[chave]) || 0); });
+            meusPedidos.forEach(p => { vezesNoPalco = Math.max(vezesNoPalco, contagemDoPedido(contagem, p)); });
+            if (estado.chaveFormulario) vezesNoPalco = Math.max(vezesNoPalco, Number(contagem[estado.chaveFormulario]) || 0);
             const meusFinalizados = hist.filter(h => pedidoEhDesteAparelho(h, uid));
             vezesNoPalco = Math.max(vezesNoPalco, meusFinalizados.length);
             const votosDados = votanteId
@@ -6897,7 +7048,7 @@
                 historico, fila, apresentacaoAtual, contagem: contagemCantores,
                 uid: useFirebase ? currentUid() : null,
                 votanteId: getVotanteId(),
-                chaveFormulario: nomeForm ? obterChaveContagemCantor({ nome: nomeForm, mesa: mesaForm }) : null
+                pedidoFormulario: nomeForm ? { nome: nomeForm, mesa: mesaForm, deviceId: DEVICE_ID } : null
             });
 
             const medalhas = ['🥇', '🥈', '🥉'];
@@ -6954,10 +7105,9 @@
             // pedido novo deste aparelho agora (mesma regra de ordenarFila).
             const _nomeParaEstimativa = obterNomePedidoFormulario();
             const _mesaParaEstimativa = normalizarMesaPedido(document.getElementById('input-mesa').value);
-            const _chaveParaEstimativa = _nomeParaEstimativa
-                ? obterChaveContagemCantor({ nome: _nomeParaEstimativa, mesa: _mesaParaEstimativa })
-                : obterChaveIdentidadeAtual();
-            const _minhaContagem = contagemCantores[_chaveParaEstimativa] || 0;
+            const _minhaContagem = _nomeParaEstimativa
+                ? contagemDoPedido(contagemCantores, { nome: _nomeParaEstimativa, mesa: _mesaParaEstimativa, deviceId: DEVICE_ID })
+                : (contagemCantores[obterChaveIdentidadeAtual()] || 0);
             // Um pedido novo chega agora: todos os pedidos com contagem menor ou
             // igual estão à frente. A espera longa só desempata pessoas com a mesma
             // contagem; nunca passa alguém com mais vezes cantadas à frente.
