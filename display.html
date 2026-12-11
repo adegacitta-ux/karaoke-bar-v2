@@ -193,6 +193,18 @@
         chaveAnterior=chaveCantor(pedido);
         vez=1-vez;
       }
+      // Replica aplicarAjustesDoDJ() do index.html: ajustes manuais do DJ
+      // (antesDe/depoisDe), do mais antigo ao mais recente.
+      resultado.filter(p=>p&&p.ajusteDJEm&&(p.antesDe||p.depoisDe))
+        .sort((a,b)=>Number(a.ajusteDJEm)-Number(b.ajusteDJEm))
+        .forEach(p=>{
+          const i=resultado.indexOf(p); if(i<0)return;
+          const alvo=String(p.antesDe||p.depoisDe);
+          resultado.splice(i,1);
+          const j=resultado.findIndex(q=>String(q.id)===alvo);
+          if(j<0){resultado.splice(i,0,p);return;}
+          resultado.splice(p.antesDe?j:j+1,0,p);
+        });
       // Ausentes não são próximos a cantar; ficam apenas na visão do DJ.
       return resultado;
     }
