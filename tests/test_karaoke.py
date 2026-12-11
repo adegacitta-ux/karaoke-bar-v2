@@ -642,11 +642,10 @@ def test_anti_sequencia_continua_ativa_com_pedidos_atrasados(browser, base_url):
     context.close()
 
 
-def test_subir_descer_so_troca_dentro_do_mesmo_grupo(browser, base_url):
-    """(f) acaoSubir não coloca um normal à frente de um atrasado, nem
-    acaoPular (Descer) coloca um atrasado atrás de um normal. Dentro do mesmo
-    grupo a troca funciona com o vizinho mais próximo do grupo e o ajuste
-    manual não muda quem está no grupo dos atrasados."""
+def test_subir_descer_ordem_livre_do_dj(browser, base_url):
+    """O DJ move qualquer pedido para cima ou para baixo, sem regra de grupo
+    (atrasado/normal) nem de vezes cantadas, e o ajuste não se desfaz sozinho.
+    Pedido novo entra pela regra automática; o ajuste do DJ continua valendo."""
     context, page, erros = nova_pagina(browser, base_url, bar="teste2")
     alertas = []
     page.on("dialog", lambda d: (alertas.append(d.message), d.dismiss()))
@@ -656,48 +655,41 @@ def test_subir_descer_so_troca_dentro_do_mesmo_grupo(browser, base_url):
         _pedido_js(2, 'Normal1', 'dev-n1', 20, agora),
         _pedido_js(3, 'Normal2', 'dev-n2', 10, agora),
     ])
-    # [1(A), 2(N), 3(N)]
-    page.evaluate("acaoSubir(2)")
-    page.wait_for_timeout(100)
-    apos_subir_normal = page.evaluate("fila.map(p => p.id)")
-    page.evaluate("acaoPular(1)")
-    page.wait_for_timeout(100)
-    apos_descer_atrasado = page.evaluate("fila.map(p => p.id)")
-    bloqueios = len(alertas)
-
+    # [1(A), 2(N), 3(N)] -> sobe o 3 duas vezes: vai para o topo
     page.evaluate("acaoSubir(3)")
-    page.wait_for_timeout(100)
-    apos_subir_no_grupo = page.evaluate("fila.map(p => p.id)")
-    grupos = page.evaluate(
-        "fila.map(p => [p.id, estourouEsperaMaxima(p, Date.now())])")
+    page.wait_for_timeout(50)
+    page.evaluate("acaoSubir(3)")
+    page.wait_for_timeout(50)
+    topo = page.evaluate("fila.map(p => p.id)")
+    # Desce o 1 (atrasado) para o fim, passando por um normal
+    page.evaluate("acaoPular(1)")
+    page.wait_for_timeout(50)
+    page.evaluate("acaoPular(1)")
+    page.wait_for_timeout(50)
+    fim = page.evaluate("fila.map(p => p.id)")
+    # Ajuste não se desfaz (o antigo restaurava em ~9s)
+    page.wait_for_timeout(9500)
+    page.evaluate("ordenarFila()")
+    depois = page.evaluate("fila.map(p => p.id)")
+    # Pedido novo, nunca cantou, entra pela regra; ajustes do DJ continuam
+    page.evaluate(f"""
+        fila.push({{id: 4, nome: 'Novo', mesa: '9', musica: 'M', artista: 'X',
+            deviceId: 'dev-novo', timestamp: {agora}, timestampFila: {agora},
+            vezesCantadas: 0, youtubeUrl: null}});
+        ordenarFila();
+    """)
+    com_novo = page.evaluate("fila.map(p => p.id)")
 
     ok = (ids == [1, 2, 3]
-          and apos_subir_normal == [1, 2, 3]
-          and apos_descer_atrasado == [1, 2, 3]
-          and bloqueios == 2
-          and apos_subir_no_grupo == [1, 3, 2]
-          and grupos == [[1, True], [3, False], [2, False]]
-          and len(alertas) == 2
-          and not erros)
-    registrar("Subir/Descer só troca com vizinho do mesmo grupo (atrasado/normal)", ok,
-               f"inicial={ids}, subir_normal={apos_subir_normal}, descer_atrasado={apos_descer_atrasado}, "
-               f"subir_no_grupo={apos_subir_no_grupo}, grupos={grupos}, alertas={len(alertas)}, erros={erros}")
-
-    # Dois atrasados: Subir o segundo troca com o primeiro atrasado, pulando o
-    # normal do meio, e ele continua atrasado (calculado pelo horário original).
-    ids2 = _montar_fila(page, [
-        _pedido_js(11, 'Atr1', 'dev-a1', 100, agora, vezes=1),
-        _pedido_js(12, 'Atr2', 'dev-a2', 80, agora, vezes=1),
-        _pedido_js(13, 'Nor1', 'dev-n1', 10, agora),
-    ])
-    page.evaluate("acaoSubir(12)")
-    page.wait_for_timeout(100)
-    apos = page.evaluate("fila.map(p => [p.id, estourouEsperaMaxima(p, Date.now())])")
-    ok2 = (ids2 == [11, 13, 12]
-           and apos == [[12, True], [13, False], [11, True]]
-           and len(alertas) == 2 and not erros)
-    registrar("Subir entre atrasados pula o normal do meio e mantém a alternância", ok2,
-               f"inicial={ids2}, apos={apos}, alertas={len(alertas)}")
+          and topo == [3, 1, 2]
+          and fim == [3, 2, 1]
+          and depois == [3, 2, 1]
+          and com_novo.index(3) < com_novo.index(2) < com_novo.index(1)
+          and 4 in com_novo
+          and not alertas and not erros)
+    registrar("DJ sobe/desce qualquer pedido sem regra e o ajuste permanece", ok,
+               f"inicial={ids}, topo={topo}, fim={fim}, depois={depois}, com_novo={com_novo}, "
+               f"alertas={alertas}, erros={erros}")
     context.close()
 
 def test_fila_evita_pedidos_consecutivos_da_mesma_pessoa(browser, base_url):

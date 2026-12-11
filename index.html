@@ -5541,6 +5541,31 @@
         //    começando pelos atrasados, sem colar a mesma pessoa quando houver
         //    alternativa no mesmo grupo.
         // Sem nenhum atrasado, a ordem é a mesma de antes: vezesCantadas e chegada.
+        // --- ORDEM LIVRE DO DJ ---
+        // O DJ pode mexer em qualquer pedido, sem regra de grupo ou de vezes
+        // cantadas. Cada Subir/Descer grava no pedido "antesDe" ou "depoisDe"
+        // (id do vizinho) + "ajusteDJEm". A fila automática é montada
+        // primeiro (pedidos novos entram pela regra) e depois os ajustes do DJ
+        // são reaplicados, do mais antigo para o mais recente: o último toque
+        // sempre vence. Se o vizinho de referência saiu da fila (cantou,
+        // cancelou, ausente), o pedido volta para a posição automática.
+        function aplicarAjustesDoDJ(lista) {
+            const resultado = [...lista];
+            resultado
+                .filter(p => p && p.ajusteDJEm && (p.antesDe || p.depoisDe))
+                .sort((a, b) => Number(a.ajusteDJEm) - Number(b.ajusteDJEm))
+                .forEach(pedido => {
+                    const i = resultado.indexOf(pedido);
+                    if (i < 0) return;
+                    const alvoId = String(pedido.antesDe || pedido.depoisDe);
+                    resultado.splice(i, 1);
+                    const j = resultado.findIndex(q => String(q.id) === alvoId);
+                    if (j < 0) { resultado.splice(i, 0, pedido); return; }
+                    resultado.splice(pedido.antesDe ? j : j + 1, 0, pedido);
+                });
+            return resultado;
+        }
+
         function ordenarFila() {
             const agora = Date.now();
 
@@ -5557,7 +5582,7 @@
             // O grupo que ocupa o topo é o dos atrasados quando existe algum.
             evitarRepeticaoDoUltimoCantor(atrasados.length > 0 ? atrasados : normais);
 
-            const novaFila = intercalarAtrasadosENormais(atrasados, normais);
+            const novaFila = aplicarAjustesDoDJ(intercalarAtrasadosENormais(atrasados, normais));
 
             // Preserva a identidade do array global fila, usada por outras funções.
             fila.splice(0, fila.length, ...novaFila, ...ausentes);
@@ -6552,112 +6577,45 @@
             return (agora + 15000 - novoTimestampFila) >= MINUTOS_ESPERA_MAXIMA * 60000;
         }
 
-        function acaoSubir(id) {
-            // Move o pedido uma posição para cima dentro do seu grupo
-            // (atrasados ou normais), sem ultrapassar outra faixa de cantadas.
-            const ativos = filaAtiva();
-            const index = ativos.findIndex(p => String(p.id) === String(id));
-            if (index <= 0) return;
-
-            const pedido = ativos[index];
-            const agora = Date.now();
-            const indiceAnterior = encontrarVizinhoDoMesmoGrupo(ativos, index, -1, agora);
-            const anterior = indiceAnterior >= 0 ? ativos[indiceAnterior] : null;
-            const mesmaPrioridade = anterior
-                && (pedido.vezesCantadas || 0) === (anterior.vezesCantadas || 0);
-
-            if (!mesmaPrioridade) {
-                alert('Este pedido não pode subir mais. Só é possível trocar com o pedido anterior do mesmo grupo (75 min ou mais / normal) e com a mesma quantidade de músicas cantadas.');
-                return;
-            }
-
-            const timestampOriginal = ajustesTemporariosFila.get(String(id))?.timestampOriginal
-                ?? pedido.timestampFila
-                ?? pedido.timestamp
-                ?? agora;
-            const timestampAnterior = anterior.timestampFila || anterior.timestamp || agora;
-            const novoTimestampFila = timestampAnterior - 1;
-
-            if (ajusteFariaPedidoVirarAtrasado(pedido, novoTimestampFila, agora)) {
-                alert('Este pedido não pode subir agora: o pedido anterior está quase completando 75 minutos de espera.');
-                return;
-            }
-
-            const aplicarAjusteLocal = () => {
+        // Grava o ajuste manual do DJ no pedido (ver aplicarAjustesDoDJ).
+        function gravarAjusteDJ(id, campos, rotuloErro) {
+            const ajuste = { antesDe: null, depoisDe: null, ajusteDJEm: Date.now(), ...campos };
+            const aplicarLocal = () => {
                 const local = fila.find(p => String(p.id) === String(id));
                 if (!local) return;
-                local.timestampFila = novoTimestampFila;
+                Object.assign(local, ajuste);
                 ordenarFila();
                 atualizarUI();
-                agendarRestauracaoAjusteFila(id, timestampOriginal, novoTimestampFila);
             };
-
             if (useFirebase && db) {
-                db.ref(caminhoBar('fila/' + id)).update({ timestampFila: novoTimestampFila }, (error) => {
+                db.ref(caminhoBar('fila/' + id)).update(ajuste, (error) => {
                     if (error) {
-                        console.error('❌ Erro ao subir uma posição:', error);
+                        console.error('❌ ' + rotuloErro, error);
                         avisarFalhaAoSalvar(error);
                         return;
                     }
-                    aplicarAjusteLocal();
+                    aplicarLocal();
                 });
                 return;
             }
-
-            aplicarAjusteLocal();
+            aplicarLocal();
             salvarNoLocalStorage();
         }
 
+        function acaoSubir(id) {
+            // Sobe uma posição, sem nenhuma regra: o DJ manda na ordem.
+            const ativos = filaAtiva();
+            const index = ativos.findIndex(p => String(p.id) === String(id));
+            if (index <= 0) return;
+            gravarAjusteDJ(id, { antesDe: String(ativos[index - 1].id) }, 'Erro ao subir uma posição:');
+        }
+
         function acaoPular(id) {
-            // "Descer": move o pedido uma posição para baixo dentro do seu grupo
-            // (atrasados ou normais), sem mandá-lo ao fim da fila. Só troca com
-            // o próximo pedido do MESMO grupo e com a mesma contagem de cantadas.
+            // "Descer": desce uma posição, sem nenhuma regra.
             const ativos = filaAtiva();
             const index = ativos.findIndex(p => String(p.id) === String(id));
             if (index < 0 || index >= ativos.length - 1) return;
-
-            const pedido = ativos[index];
-            const agora = Date.now();
-            const indiceProximo = encontrarVizinhoDoMesmoGrupo(ativos, index, 1, agora);
-            const proximo = indiceProximo >= 0 ? ativos[indiceProximo] : null;
-            const mesmaPrioridade = proximo
-                && (pedido.vezesCantadas || 0) === (proximo.vezesCantadas || 0);
-
-            if (!mesmaPrioridade) {
-                alert('Este pedido não pode descer mais. Só é possível trocar com o próximo pedido do mesmo grupo (75 min ou mais / normal) e com a mesma quantidade de músicas cantadas.');
-                return;
-            }
-
-            const timestampOriginal = ajustesTemporariosFila.get(String(id))?.timestampOriginal
-                ?? pedido.timestampFila
-                ?? pedido.timestamp
-                ?? agora;
-            const timestampProximo = proximo.timestampFila || proximo.timestamp || agora;
-            const novoTimestampFila = timestampProximo + 1;
-
-            const aplicarAjusteLocal = () => {
-                const local = fila.find(p => String(p.id) === String(id));
-                if (!local) return;
-                local.timestampFila = novoTimestampFila;
-                ordenarFila();
-                atualizarUI();
-                agendarRestauracaoAjusteFila(id, timestampOriginal, novoTimestampFila);
-            };
-
-            if (useFirebase && db) {
-                db.ref(caminhoBar('fila/' + id)).update({ timestampFila: novoTimestampFila }, (error) => {
-                    if (error) {
-                        console.error('❌ Erro ao pular uma posição:', error);
-                        avisarFalhaAoSalvar(error);
-                        return;
-                    }
-                    aplicarAjusteLocal();
-                });
-                return;
-            }
-
-            aplicarAjusteLocal();
-            salvarNoLocalStorage();
+            gravarAjusteDJ(id, { depoisDe: String(ativos[index + 1].id) }, 'Erro ao descer uma posição:');
         }
 
         // Tempo máximo (minutos) que um pedido pode ficar ausente antes de ser
