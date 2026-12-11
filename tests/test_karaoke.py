@@ -1393,9 +1393,10 @@ def test_contagem_dupla_nao_vira_pessoa_nova(browser, base_url):
 
 
 def test_contagem_mesmo_aparelho_troca_de_mesa_e_celular_emprestado(browser, base_url):
-    """Mesmo aparelho: trocar de mesa, de nome ou acrescentar sobrenome herda
-    a contagem — inclusive outro nome na MESMA mesa (decisão: celular
-    emprestado também herda). Outro celular não herda."""
+    """Mesmo aparelho: trocar de mesa (com qualquer nome) ou acrescentar
+    sobrenome herda a contagem. Na MESMA mesa, até 2 primeiros nomes por
+    celular contam separado (casal dividindo o celular); o terceiro herda.
+    Outro celular não herda."""
     context, page, erros = nova_pagina(browser, base_url)
     r = page.evaluate("""(() => {
         let c = {};
@@ -1415,12 +1416,25 @@ def test_contagem_mesmo_aparelho_troca_de_mesa_e_celular_emprestado(browser, bas
         c = aplicarApresentacaoNaContagem(c, zeca7, +1);
         resultado.zecaDepois = contagemDoPedido(c, zeca7);
         resultado.voltaMesa5 = contagemDoPedido(c, ana);
+        // Outro celular, só na mesa 5: Ana canta 2x, Bia (2º nome) canta 1x;
+        // o 3º nome no mesmo celular e mesa herda a maior contagem (2).
+        let d = {};
+        const ana3 = {nome: 'Ana', mesa: '5', deviceId: 'cel-3'};
+        d = aplicarApresentacaoNaContagem(d, ana3, +1);
+        d = aplicarApresentacaoNaContagem(d, ana3, +1);
+        const bia3 = {nome: 'Bia', mesa: '5', deviceId: 'cel-3'};
+        resultado.biaAntes = contagemDoPedido(d, bia3);
+        d = aplicarApresentacaoNaContagem(d, bia3, +1);
+        resultado.biaDepois = contagemDoPedido(d, bia3);
+        resultado.terceiroNome = contagemDoPedido(d, {nome: 'Carol', mesa: '5', deviceId: 'cel-3'});
+        resultado.duplaDeNovos = contagemDoPedido({'aparelho:cel-9@mesa5#ana': 2}, {nome: 'Bia e Carol', mesa: '5', deviceId: 'cel-9'});
         return resultado;
     })()""")
     ok = (r["trocaMesa"] == 2 and r["trocaMesaENome"] == 2 and r["sobrenome"] == 2
-          and r["amigoMesmaMesa"] == 2 and r["outroCelular"] == 0
-          and r["zecaDepois"] == 3 and r["voltaMesa5"] == 3 and not erros)
-    registrar("Mesmo aparelho herda a contagem com qualquer nome ou mesa; outro celular não", ok,
+          and r["amigoMesmaMesa"] == 0 and r["outroCelular"] == 0
+          and r["zecaDepois"] == 3 and r["voltaMesa5"] == 3
+          and r["biaAntes"] == 0 and r["biaDepois"] == 1 and r["terceiroNome"] == 2 and r["duplaDeNovos"] == 2 and not erros)
+    registrar("Mesmo aparelho: troca de mesa herda; na mesma mesa, até 2 nomes por celular, o 3º herda", ok,
                f"r={r}, erros={erros}")
     context.close()
 
