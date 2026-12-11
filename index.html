@@ -2973,7 +2973,7 @@
         //     extra) + mesa normalizada ("Mesa 05" = "05" = "5").
         //     Chave "pessoa:ana paula silva@mesa5".
         //   - Aparelho = o mesmo registro visto pelo celular que pediu.
-        //     Chave "aparelho:<deviceId>@mesa5#ana paula silva".
+        //     Chave "aparelho:<deviceId>@mesa5|ana paula silva" (Firebase não aceita "#" em chave).
         // Regras (ver contagemDoPedido):
         //   1) Dupla herda a MAIOR contagem entre os integrantes — trocar de
         //      parceiro não deixa ninguém "novo" de novo.
@@ -3011,7 +3011,7 @@
 
         // Firebase não aceita . # $ [ ] / em chaves.
         function trechoChaveSeguro(texto) {
-            return String(texto || '').replace(/[.#$\[\]\/@]/g, '_');
+            return String(texto || '').replace(/[.#$\[\]\/@|]/g, '_');
         }
 
         function chavePessoaContagem(nome, mesa) {
@@ -3019,7 +3019,7 @@
         }
 
         function chaveAparelhoContagem(deviceId, nome, mesa) {
-            return `aparelho:${trechoChaveSeguro(deviceId)}@mesa${mesa}#${nome}`;
+            return `aparelho:${trechoChaveSeguro(deviceId)}@mesa${mesa}|${nome}`;
         }
 
         function registrosDoAparelho(contagem, deviceId) {
@@ -3029,7 +3029,7 @@
                 .filter(chave => chave.startsWith(prefixo))
                 .map(chave => {
                     const resto = chave.slice(prefixo.length);
-                    const i = resto.indexOf('#');
+                    const i = resto.indexOf('|');
                     return { mesa: resto.slice(0, i), nome: resto.slice(i + 1), qtd: Number(contagem[chave]) || 0 };
                 });
         }

@@ -1427,7 +1427,7 @@ def test_contagem_mesmo_aparelho_troca_de_mesa_e_celular_emprestado(browser, bas
         d = aplicarApresentacaoNaContagem(d, bia3, +1);
         resultado.biaDepois = contagemDoPedido(d, bia3);
         resultado.terceiroNome = contagemDoPedido(d, {nome: 'Carol', mesa: '5', deviceId: 'cel-3'});
-        resultado.duplaDeNovos = contagemDoPedido({'aparelho:cel-9@mesa5#ana': 2}, {nome: 'Bia e Carol', mesa: '5', deviceId: 'cel-9'});
+        resultado.duplaDeNovos = contagemDoPedido({'aparelho:cel-9@mesa5|ana': 2}, {nome: 'Bia e Carol', mesa: '5', deviceId: 'cel-9'});
         return resultado;
     })()""")
     ok = (r["trocaMesa"] == 2 and r["trocaMesaENome"] == 2 and r["sobrenome"] == 2
