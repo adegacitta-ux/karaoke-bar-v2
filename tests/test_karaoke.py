@@ -3097,6 +3097,34 @@ def test_telao_alterna_para_destaques_da_noite(browser, base_url):
     context.close()
 
 
+def test_telao_pisca_vermelho_ao_chamar(browser, base_url):
+    """Quando o DJ chama alguém (apresentacaoAtual com id novo), o telão pisca
+    em vermelho. Não pisca ao abrir o telão já no meio de uma apresentação,
+    nem quando o mesmo pedido chega de novo (reconexão)."""
+    context = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    erros = []
+    page.on("pageerror", lambda exc: erros.append(str(exc)))
+    page.goto(f"{base_url}/display.html?bar=teste2")
+    page.wait_for_timeout(300)
+    ligado = "document.getElementById('chamada-flash').classList.contains('on')"
+    page.evaluate("renderData({apresentacaoAtual: {id: 1, nome: 'Ana', musica: 'Evidencias'}})")
+    no_carregamento = page.evaluate(ligado)
+    page.evaluate("renderData({apresentacaoAtual: {id: 1, nome: 'Ana', musica: 'Evidencias'}})")
+    mesmo_pedido = page.evaluate(ligado)
+    page.evaluate("renderData({fila: {2: {nome: 'Bia', musica: 'Numb'}}})")
+    sem_atual = page.evaluate(ligado)
+    page.evaluate("renderData({apresentacaoAtual: {id: 2, nome: 'Bia', musica: 'Numb'}})")
+    ao_chamar = page.evaluate(ligado)
+    page.wait_for_timeout(5000)
+    apagou = not page.evaluate(ligado)
+    ok = (not no_carregamento and not mesmo_pedido and not sem_atual and ao_chamar and apagou and not erros)
+    registrar("Telão pisca vermelho só quando o DJ chama alguém novo", ok,
+              f"no_carregamento={no_carregamento}, mesmo_pedido={mesmo_pedido}, sem_atual={sem_atual}, "
+              f"ao_chamar={ao_chamar}, apagou={apagou}, erros={erros}")
+    context.close()
+
+
 def test_historico_permanente_limita_a_90_dias(browser, base_url):
     """O Histórico Permanente mostra e mantém somente os últimos 90 dias,
     conforme NOVENTA_DIAS_EM_MS e o texto do botão de estatísticas."""

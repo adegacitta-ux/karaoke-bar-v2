@@ -48,10 +48,16 @@
       .singer{font-size:clamp(34px,5.4vw,76px)}
       .song{font-size:clamp(24px,3.4vw,46px)}
     }
+    /* Pisca vermelho quando o DJ chama uma nova pessoa (ver piscarChamada). Controlado
+       por JS (classe .on), não por @keyframes, pra funcionar mesmo com "reduzir movimento"
+       ligado no aparelho do telão. Ritmo de 1 piscada/s, bem abaixo do limite de 3/s. */
+    .chamada-flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .15s ease-out;background:rgba(220,20,40,.42);box-shadow:inset 0 0 0 clamp(10px,1.4vw,22px) #ff1f3d,inset 0 0 160px 40px rgba(255,31,61,.85)}
+    .chamada-flash.on{opacity:1}
 </style>
 </head>
 <body>
   <button class="fullscreen" onclick="toggleFullscreen()" aria-label="Ativar tela cheia" title="Tela cheia">⛶</button>
+  <div class="chamada-flash" id="chamada-flash" aria-hidden="true"></div>
   <main class="screen">
     <header class="topbar">
       <div class="brand"><div class="brand-mark" aria-hidden="true">♫</div><div><div class="brand-title">Karaokê do Città</div><div class="brand-sub">Boteco de Vinhos</div></div></div>
@@ -337,9 +343,34 @@
       modoPainel=modoPainel==='destaques'?'recentes':'destaques';
       renderPainelHistorico();
     }
+    // --- Pisca vermelho ao chamar ---
+    // Quando o DJ chama alguém, apresentacaoAtual passa a ter um id novo: o telão
+    // pisca em vermelho pra chamar a atenção do salão. Não pisca no primeiro
+    // carregamento (abrir/recarregar o telão no meio de uma apresentação) nem
+    // quando o mesmo pedido chega de novo (reconexão do Firebase).
+    const PISCADAS_CHAMADA = 4, MS_PISCADA = 500;
+    let ultimaApresentacaoId, piscarTimer = null;
+    function piscarChamada(){
+      const el=document.getElementById('chamada-flash');
+      if(!el)return;
+      clearInterval(piscarTimer);
+      let passos=PISCADAS_CHAMADA*2;
+      el.classList.add('on');
+      piscarTimer=setInterval(()=>{
+        passos--;
+        el.classList.toggle('on',passos%2===0&&passos>0);
+        if(passos<=0){clearInterval(piscarTimer);piscarTimer=null;el.classList.remove('on');}
+      },MS_PISCADA);
+    }
+    function verificarNovaChamada(atual){
+      const id=atual?(atual.id!=null?String(atual.id):[atual.nome,atual.musica].join('|')):null;
+      if(ultimaApresentacaoId!==undefined && id && id!==ultimaApresentacaoId) piscarChamada();
+      ultimaApresentacaoId=id;
+    }
     function renderData(data){
       data=data||{};
       const atual=data.apresentacaoAtual||null;
+      verificarNovaChamada(atual);
       const historico=filaParaArray(data.historico).filter(item=>item && (item.nome || item.musica));
       const fila=ordenarFilaDoTelão(filaParaArray(data.fila),historico[0]||null);
       setText('stat-played',historico.length);
