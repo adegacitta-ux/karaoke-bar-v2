@@ -1237,6 +1237,15 @@
                                     Testar bip
                                 </button>
                             </div>
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                                <label for="chk-aplausos-nota5" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="chk-aplausos-nota5" onchange="alternarAplausosNota5()" class="w-4 h-4">
+                                    <i class="fas fa-hands-clapping" aria-hidden="true"></i> Aplausos ao finalizar com nota 5
+                                </label>
+                                <button type="button" onclick="testarAplausos()" class="text-xs font-semibold text-indigo-600 border border-indigo-200 rounded-lg px-3 py-1.5 hover:bg-indigo-50 transition-colors whitespace-nowrap">
+                                    Testar aplausos
+                                </button>
+                            </div>
                             <p id="aviso-bip-sem-som" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5" role="status">
                                 <i class="fas fa-volume-mute mr-1" aria-hidden="true"></i>Toque em qualquer lugar da tela pra liberar o som do bip.
                             </p>
@@ -5777,7 +5786,7 @@
         }
 
         function liberarSomDoBip() {
-            if (!painelAdminAtivo() || !bipFilaVaziaAtivo()) return;
+            if (!painelAdminAtivo() || (!bipFilaVaziaAtivo() && !aplausosNota5Ativo())) return;
             const ctx = obterAudioBipDJ();
             if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
             atualizarAvisoBipSemSom();
@@ -5832,6 +5841,107 @@
             const ativosAntes = filaAnterior.filter(p => !p.ausenteDesde).length;
             if (ativosAntes > 0) return false;
             return filaRecebida.some(p => !p.ausenteDesde && !idsAnteriores.has(String(p.id)));
+        }
+
+        // --- APLAUSOS AO FINALIZAR COM NOTA 5 ---
+        // Quando o DJ clica em "Finalizar Apresentação" e a média da apresentação
+        // é 5 (todas as notas 5, com pelo menos um voto), o painel do DJ toca um
+        // som de aplausos. Preferência só desse aparelho (localStorage), default
+        // LIGADO. Usa o mesmo AudioContext do bip (já liberado pelo toque). O som
+        // é sintetizado (ruído filtrado em "palmas" curtas), sem arquivo de áudio.
+        function aplausosNota5Ativo() {
+            try {
+                return localStorage.getItem(chaveLocal('aplausos_nota5')) !== '0';
+            } catch (e) {
+                return true;
+            }
+        }
+
+        function alternarAplausosNota5() {
+            const checkbox = document.getElementById('chk-aplausos-nota5');
+            try {
+                localStorage.setItem(chaveLocal('aplausos_nota5'), checkbox.checked ? '1' : '0');
+            } catch (e) {
+                console.warn('⚠️ Não foi possível lembrar a preferência dos aplausos:', e);
+            }
+        }
+
+        function iniciarAplausosNota5() {
+            const checkbox = document.getElementById('chk-aplausos-nota5');
+            if (checkbox) checkbox.checked = aplausosNota5Ativo();
+        }
+
+        // Média exatamente 5 (mediaEVotos já arredonda pra 1 casa, igual ao que
+        // aparece na tela) e pelo menos um voto.
+        function mereceAplausos(avaliacoes) {
+            const { media, votos } = mediaEVotos(avaliacoes);
+            return votos > 0 && media === 5;
+        }
+
+        // ~4 s de plateia: muitas palmas curtas (ruído em faixa aleatória) que
+        // começam fortes e vão rareando, mais um "chiado" de fundo.
+        function tocarAplausos() {
+            const ctx = obterAudioBipDJ();
+            if (!ctx) return;
+            try {
+                if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                const taxa = ctx.sampleRate;
+                const ruido = ctx.createBuffer(1, Math.floor(taxa * 1), taxa);
+                const dados = ruido.getChannelData(0);
+                for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+
+                const DURACAO = 4.2;
+                const inicio = ctx.currentTime + 0.05;
+                const saida = ctx.createGain();
+                saida.gain.value = 2.2; // alto o bastante pro bar (pico ~0,6)
+                saida.connect(ctx.destination);
+
+                // Fundo: ruído contínuo filtrado, sobe rápido e some aos poucos.
+                const fundo = ctx.createBufferSource();
+                fundo.buffer = ruido;
+                fundo.loop = true;
+                const filtroFundo = ctx.createBiquadFilter();
+                filtroFundo.type = 'bandpass';
+                filtroFundo.frequency.value = 1500;
+                filtroFundo.Q.value = 0.6;
+                const ganhoFundo = ctx.createGain();
+                ganhoFundo.gain.setValueAtTime(0.0001, inicio);
+                ganhoFundo.gain.exponentialRampToValueAtTime(0.12, inicio + 0.4);
+                ganhoFundo.gain.setValueAtTime(0.12, inicio + DURACAO * 0.5);
+                ganhoFundo.gain.exponentialRampToValueAtTime(0.0001, inicio + DURACAO);
+                fundo.connect(filtroFundo).connect(ganhoFundo).connect(saida);
+                fundo.start(inicio);
+                fundo.stop(inicio + DURACAO + 0.1);
+
+                // Palmas: densidade maior no começo, rareando no fim.
+                let t = 0;
+                while (t < DURACAO) {
+                    const progresso = t / DURACAO;
+                    const forca = progresso < 0.1 ? progresso / 0.1 : 1 - (progresso - 0.1) / 0.9;
+                    const quando = inicio + t;
+                    const palma = ctx.createBufferSource();
+                    palma.buffer = ruido;
+                    const filtro = ctx.createBiquadFilter();
+                    filtro.type = 'bandpass';
+                    filtro.frequency.value = 900 + Math.random() * 1800;
+                    filtro.Q.value = 1 + Math.random() * 1.5;
+                    const ganho = ctx.createGain();
+                    const pico = (0.25 + Math.random() * 0.45) * Math.max(forca, 0.05);
+                    const dura = 0.03 + Math.random() * 0.04;
+                    ganho.gain.setValueAtTime(0.0001, quando);
+                    ganho.gain.exponentialRampToValueAtTime(pico, quando + 0.003);
+                    ganho.gain.exponentialRampToValueAtTime(0.0001, quando + dura);
+                    palma.connect(filtro).connect(ganho).connect(saida);
+                    palma.start(quando, Math.random() * 0.9);
+                    palma.stop(quando + dura + 0.02);
+                    t += 0.012 + (1 - Math.max(forca, 0)) * 0.06 * Math.random() + Math.random() * 0.015;
+                }
+            } catch (e) { console.warn('Não foi possível tocar os aplausos:', e); }
+        }
+
+        function testarAplausos() {
+            liberarSomDoBip();
+            tocarAplausos();
         }
 
         document.addEventListener('pointerdown', liberarSomDoBip, true);
@@ -6091,6 +6201,13 @@
             // processava a mesma apresentação duas vezes, duplicando a entrada no
             // histórico.
             const pedido = apresentacaoAtual;
+            // O clique no botão é o "toque" que o navegador exige pra liberar som;
+            // acorda o áudio já aqui, antes do await abaixo.
+            const tocarAplausosAoFinalizar = painelAdminAtivo() && aplausosNota5Ativo() && mereceAplausos(pedido.avaliacoes);
+            if (tocarAplausosAoFinalizar) {
+                const ctx = obterAudioBipDJ();
+                if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+            }
             // Guarda a chave ANTES de zerar apresentacaoAtual — depois disso não dá
             // mais pra usar a variável global pra saber quem acabou de sair do
             // palco. Atualiza ultimoCantorKey pra ordenarFila() (chamada logo
@@ -6152,6 +6269,7 @@
                 salvarNoLocalStorage();
             }
             atualizarUI();
+            if (tocarAplausosAoFinalizar) tocarAplausos();
             agendarChamadaAutomatica();
         }
 
@@ -7661,6 +7779,7 @@
             iniciarIdioma(); // idem — já aplica a preferência de idioma do cliente
             iniciarAnuncioVoz(); // idem — já reflete a preferência de anúncio por voz salva
             iniciarBipFilaVazia(); // idem — preferência do bip de pedido com fila vazia
+            iniciarAplausosNota5(); // idem — preferência dos aplausos com nota 5
             if (!BAR_ID) {
                 mostrarErroSemBar();
                 return; // não continua tentando mexer em elementos que acabaram de sumir

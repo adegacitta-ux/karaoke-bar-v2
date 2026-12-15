@@ -2492,6 +2492,64 @@ def test_bip_quando_chega_pedido_com_fila_vazia(browser, base_url):
     context.close()
 
 
+def test_aplausos_ao_finalizar_com_nota_5(browser, base_url):
+    """Painel do DJ: ao clicar em "Finalizar Apresentação", toca aplausos só se
+    a média for 5 (com pelo menos um voto). Média 4,5, sem votos, toggle
+    desligado ou fora do painel do DJ: sem aplausos. O toggle persiste."""
+    context, page, erros = nova_pagina(browser, base_url)
+
+    resultado = page.evaluate("""
+        (async function() {
+            window.__aplausos = 0;
+            tocarAplausos = function() { window.__aplausos++; };
+            ADMIN_EMAIL = 'dj-teste@example.com';
+            usuarioAtual = { isAnonymous: false, email: ADMIN_EMAIL };
+            switchTab('admin');
+            let n = 0;
+            const finalizar = async (avaliacoes) => {
+                n++;
+                apresentacaoAtual = { id: 'ap' + n, nome: 'Pessoa ' + n, mesa: '1', musica: 'M' + n,
+                    artista: 'A', deviceId: 'd' + n, timestamp: Date.now(), avaliacoes: avaliacoes };
+                await acaoFinalizarApresentacao();
+                return window.__aplausos;
+            };
+            const r = {};
+            r.defaultLigado = aplausosNota5Ativo() && document.getElementById('chk-aplausos-nota5').checked;
+            r.nota5 = await finalizar({ a: 5, b: 5, c: 5 });
+            r.media45 = await finalizar({ a: 5, b: 4 });
+            r.semVotos = await finalizar(null);
+            r.umVoto5 = await finalizar({ a: 5 });
+
+            document.getElementById('chk-aplausos-nota5').checked = false;
+            alternarAplausosNota5();
+            r.desligado = await finalizar({ a: 5 });
+
+            document.getElementById('chk-aplausos-nota5').checked = true;
+            alternarAplausosNota5();
+            switchTab('cliente');
+            r.foraDoPainel = await finalizar({ a: 5 });
+            return r;
+        })()
+    """)
+
+    page.evaluate("document.getElementById('chk-aplausos-nota5').checked = false; alternarAplausosNota5();")
+    page.reload()
+    page.wait_for_timeout(300)
+    persistiu = (not page.evaluate("aplausosNota5Ativo()")
+                 and not page.evaluate("document.getElementById('chk-aplausos-nota5').checked"))
+    # O som de verdade (Web Audio) não pode lançar erro.
+    page.evaluate("tocarAplausos()")
+    page.wait_for_timeout(200)
+
+    ok = (resultado["defaultLigado"] and resultado["nota5"] == 1
+          and resultado["media45"] == 1 and resultado["semVotos"] == 1
+          and resultado["umVoto5"] == 2 and resultado["desligado"] == 2
+          and resultado["foraDoPainel"] == 2 and persistiu and not erros)
+    registrar("Aplausos no painel do DJ ao finalizar apresentação com nota 5", ok,
+               f"resultado={resultado}, persistiu={persistiu}, erros={erros}")
+    context.close()
+
+
 def test_acao_proximo_com_anuncio_de_voz_ligado_nao_quebra(browser, base_url):
     """Chamar o próximo (acaoProximo) com o toggle de anúncio por voz ligado não
     pode travar nem atrasar o fluxo normal (a fala é "dispara e esquece"), e
