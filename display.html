@@ -48,6 +48,21 @@
       .singer{font-size:clamp(34px,5.4vw,76px)}
       .song{font-size:clamp(24px,3.4vw,46px)}
     }
+    /* Ao chamar alguém, o painel do destaque pisca invertendo as cores (ver piscarChamada):
+       fase A = fundo vermelho com letras brancas em negrito; fase B = fundo branco com letras
+       vermelhas. Controlado por JS (classes .chamando-a/.chamando-b), não por @keyframes, pra
+       funcionar mesmo com "reduzir movimento" ligado no aparelho do telão. 2 trocas/s,
+       abaixo do limite de 3/s. */
+    .hero.chamando-a{background:#e0102a;border-color:#ff1f3d}
+    .hero.chamando-b{background:#fff;border-color:#fff}
+    .hero.chamando-a .eyebrow,.hero.chamando-a .singer,.hero.chamando-a .singer-table,.hero.chamando-a .song,.hero.chamando-a .artist,.hero.chamando-a .song-label{color:#fff;font-weight:900}
+    .hero.chamando-b .eyebrow,.hero.chamando-b .singer,.hero.chamando-b .singer-table,.hero.chamando-b .song,.hero.chamando-b .artist,.hero.chamando-b .song-label{color:#e0102a;font-weight:900}
+    .hero.chamando-a .song-wrap{border-top-color:rgba(255,255,255,.5)}
+    .hero.chamando-b .song-wrap{border-top-color:rgba(224,16,42,.4)}
+    .hero.chamando-a .live-tag{background:#fff;border-color:#fff;color:#e0102a}
+    .hero.chamando-b .live-tag{background:#e0102a;border-color:#e0102a;color:#fff}
+    .hero.chamando-a .live-dot{background:#e0102a;box-shadow:none}
+    .hero.chamando-b .live-dot{background:#fff;box-shadow:none}
 </style>
 </head>
 <body>
@@ -337,9 +352,34 @@
       modoPainel=modoPainel==='destaques'?'recentes':'destaques';
       renderPainelHistorico();
     }
+    // --- Letras piscando ao chamar ---
+    // Quando o DJ chama alguém, apresentacaoAtual passa a ter um id novo: as letras
+    // do destaque piscam em branco e vermelho pra chamar a atenção do salão. Não pisca no primeiro
+    // carregamento (abrir/recarregar o telão no meio de uma apresentação) nem
+    // quando o mesmo pedido chega de novo (reconexão do Firebase).
+    const TROCAS_CHAMADA = 12, MS_PISCADA = 500; // ~6 s piscando
+    let ultimaApresentacaoId, piscarTimer = null;
+    function piscarChamada(){
+      const hero=document.querySelector('.hero');
+      if(!hero)return;
+      clearInterval(piscarTimer);
+      let passos=TROCAS_CHAMADA;
+      hero.classList.remove('chamando-b');hero.classList.add('chamando-a');
+      piscarTimer=setInterval(()=>{
+        passos--;
+        if(passos<=0){clearInterval(piscarTimer);piscarTimer=null;hero.classList.remove('chamando-a','chamando-b');return;}
+        hero.classList.toggle('chamando-a');hero.classList.toggle('chamando-b');
+      },MS_PISCADA);
+    }
+    function verificarNovaChamada(atual){
+      const id=atual?(atual.id!=null?String(atual.id):[atual.nome,atual.musica].join('|')):null;
+      if(ultimaApresentacaoId!==undefined && id && id!==ultimaApresentacaoId) piscarChamada();
+      ultimaApresentacaoId=id;
+    }
     function renderData(data){
       data=data||{};
       const atual=data.apresentacaoAtual||null;
+      verificarNovaChamada(atual);
       const historico=filaParaArray(data.historico).filter(item=>item && (item.nome || item.musica));
       const fila=ordenarFilaDoTelão(filaParaArray(data.fila),historico[0]||null);
       setText('stat-played',historico.length);
