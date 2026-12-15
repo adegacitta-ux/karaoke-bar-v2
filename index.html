@@ -1228,6 +1228,18 @@
                                     Testar voz
                                 </button>
                             </div>
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                                <label for="chk-bip-fila-vazia" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                    <input type="checkbox" id="chk-bip-fila-vazia" onchange="alternarBipFilaVazia()" class="w-4 h-4">
+                                    <i class="fas fa-bell" aria-hidden="true"></i> Bip de pedido com fila vazia
+                                </label>
+                                <button type="button" onclick="testarBipFilaVazia()" class="text-xs font-semibold text-indigo-600 border border-indigo-200 rounded-lg px-3 py-1.5 hover:bg-indigo-50 transition-colors whitespace-nowrap">
+                                    Testar bip
+                                </button>
+                            </div>
+                            <p id="aviso-bip-sem-som" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5" role="status">
+                                <i class="fas fa-volume-mute mr-1" aria-hidden="true"></i>Toque em qualquer lugar da tela pra liberar o som do bip.
+                            </p>
                             <div>
                                 <button type="button" onclick="window.open('display.html?bar=' + encodeURIComponent(BAR_ID), '_blank')" class="w-full py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 bg-gradient-custom text-white hover:opacity-90">
                                     <i class="fas fa-tv" aria-hidden="true"></i> <span>Abrir Telão</span>
@@ -4152,6 +4164,9 @@
                 } else {
                     if (isAdminAuthenticated()) {
                         idsRecebidos.forEach(id => { if (!_idsFilaAnterior.has(id)) _novosPedidosNaoVistos.add(id); });
+                        if (bipFilaVaziaAtivo() && deveTocarBipFilaVazia(fila, _idsFilaAnterior, filaRecebida)) {
+                            tocarBipDJ();
+                        }
                     }
                     _idsFilaAnterior = idsRecebidos;
                 }
@@ -4457,6 +4472,7 @@
             if (statusEl) statusEl.classList.toggle('hidden', tabId !== 'admin');
 
             atualizarTelaSempreLigada();
+            liberarSomDoBip(); // abrir o painel já prepara o som do bip (ver BIP DE PEDIDO NOVO)
 
             // O DJ costuma precisar ver a noite inteira, não só as últimas 12 — busca
             // a lista completa do histórico assim que ele abre o painel.
@@ -5715,6 +5731,111 @@
         function testarAnuncioVoz() {
             falarPorVoz('Teste de anúncio, mesa 1');
         }
+
+        // --- BIP DE PEDIDO NOVO COM FILA VAZIA ---
+        // Quando a fila (só quem está ativo; ausentes não contam) estava vazia e chega
+        // um pedido novo, o painel do DJ toca um bip alto pra quem está longe da tela
+        // (ex: no balcão) saber que tem música pra colocar. Preferência só desse
+        // aparelho (localStorage), default LIGADO.
+        // Navegadores só deixam tocar som depois que a pessoa tocou na página. O
+        // reload automático do painel (ao voltar de segundo plano) zera essa
+        // liberação, então guardamos um AudioContext único e o "acordamos" no
+        // primeiro toque/tecla; enquanto ele estiver travado, um aviso aparece no
+        // painel pedindo um toque na tela.
+        let audioBipDJ = null;
+
+        function bipFilaVaziaAtivo() {
+            try {
+                return localStorage.getItem(chaveLocal('bip_fila_vazia')) !== '0';
+            } catch (e) {
+                return true;
+            }
+        }
+
+        function alternarBipFilaVazia() {
+            const checkbox = document.getElementById('chk-bip-fila-vazia');
+            try {
+                localStorage.setItem(chaveLocal('bip_fila_vazia'), checkbox.checked ? '1' : '0');
+            } catch (e) {
+                console.warn('⚠️ Não foi possível lembrar a preferência do bip:', e);
+            }
+            atualizarAvisoBipSemSom();
+        }
+
+        function obterAudioBipDJ() {
+            if (audioBipDJ) return audioBipDJ;
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            try {
+                audioBipDJ = new Ctx();
+                audioBipDJ.onstatechange = atualizarAvisoBipSemSom;
+            } catch (e) {
+                console.warn('Não foi possível preparar o som do bip:', e);
+                audioBipDJ = null;
+            }
+            return audioBipDJ;
+        }
+
+        function liberarSomDoBip() {
+            if (!painelAdminAtivo() || !bipFilaVaziaAtivo()) return;
+            const ctx = obterAudioBipDJ();
+            if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+            atualizarAvisoBipSemSom();
+        }
+
+        function atualizarAvisoBipSemSom() {
+            const aviso = document.getElementById('aviso-bip-sem-som');
+            if (!aviso) return;
+            const travado = bipFilaVaziaAtivo() && (!audioBipDJ || audioBipDJ.state !== 'running');
+            aviso.classList.toggle('hidden', !travado);
+        }
+
+        function iniciarBipFilaVazia() {
+            const checkbox = document.getElementById('chk-bip-fila-vazia');
+            if (checkbox) checkbox.checked = bipFilaVaziaAtivo();
+            atualizarAvisoBipSemSom();
+        }
+
+        // Dois toques do bipe de 3 notas, mais alto que o do cliente: precisa
+        // ser ouvido com música e conversa no bar.
+        function tocarBipDJ() {
+            const ctx = obterAudioBipDJ();
+            if (!ctx) return;
+            try {
+                if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                const inicio = ctx.currentTime + 0.05;
+                [0, 0.22, 0.44, 1.0, 1.22, 1.44].forEach((delay, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.value = (i % 3 === 2) ? 1046 : 880;
+                    const t = inicio + delay;
+                    gain.gain.setValueAtTime(0.0001, t);
+                    gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+                    osc.connect(gain).connect(ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.22);
+                });
+            } catch (e) { console.warn('Não foi possível tocar o bip do DJ:', e); }
+        }
+
+        function testarBipFilaVazia() {
+            liberarSomDoBip();
+            tocarBipDJ();
+        }
+
+        // Decide se o pedido que acabou de chegar merece bip: a fila ativa estava
+        // vazia antes e chegou pelo menos um pedido ativo com id que não existia.
+        function deveTocarBipFilaVazia(filaAnterior, idsAnteriores, filaRecebida) {
+            if (!idsAnteriores) return false; // primeira carga da página não é "pedido novo"
+            const ativosAntes = filaAnterior.filter(p => !p.ausenteDesde).length;
+            if (ativosAntes > 0) return false;
+            return filaRecebida.some(p => !p.ausenteDesde && !idsAnteriores.has(String(p.id)));
+        }
+
+        document.addEventListener('pointerdown', liberarSomDoBip, true);
+        document.addEventListener('keydown', liberarSomDoBip, true);
 
         function acaoProximo(id) {
             // Se o DJ chamar o próximo manualmente (ou for a própria chamada
@@ -7539,6 +7660,7 @@
             iniciarModoEscuro(); // independe de ter bar ou não — já deixa a tela no tom certo
             iniciarIdioma(); // idem — já aplica a preferência de idioma do cliente
             iniciarAnuncioVoz(); // idem — já reflete a preferência de anúncio por voz salva
+            iniciarBipFilaVazia(); // idem — preferência do bip de pedido com fila vazia
             if (!BAR_ID) {
                 mostrarErroSemBar();
                 return; // não continua tentando mexer em elementos que acabaram de sumir
