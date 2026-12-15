@@ -2415,6 +2415,83 @@ def test_toggle_anuncio_voz_liga_desliga_e_persiste(browser, base_url):
     context.close()
 
 
+def test_bip_quando_chega_pedido_com_fila_vazia(browser, base_url):
+    """Painel do DJ: quando a fila ativa estava vazia e chega um pedido novo pelo
+    Firebase, toca o bip (pra quem está no balcão). Não toca na primeira carga,
+    nem com a fila já tendo gente, nem quando só tem ausente chegando, nem pra
+    cliente, nem com o toggle desligado. O toggle persiste em localStorage."""
+    context, page, erros = nova_pagina(browser, base_url)
+
+    resultado = page.evaluate("""
+        (function() {
+            window.__bips = 0;
+            tocarBipDJ = function() { window.__bips++; };
+            let cbFila = null;
+            useFirebase = true;
+            db = {
+                ref: function(path) {
+                    return {
+                        on: function(evento, cb) { if (path.endsWith('/fila')) cbFila = cb; },
+                        limitToFirst: function() { return { on: function() {} }; },
+                        once: function() { return Promise.resolve({ val: () => ({}) }); }
+                    };
+                }
+            };
+            ADMIN_EMAIL = 'dj-teste@example.com';
+            usuarioAtual = { isAnonymous: false, email: ADMIN_EMAIL };
+            sincronizarComFirebase();
+
+            const agora = Date.now();
+            const p = (id, extra) => Object.assign({ id: id, nome: 'Pessoa ' + id, mesa: '1',
+                musica: 'M' + id, artista: 'A', deviceId: 'd' + id, timestamp: agora,
+                timestampFila: agora, vezesCantadas: 0 }, extra || {});
+            const enviar = lista => {
+                const mapa = {};
+                lista.forEach(x => { mapa[x.id] = x; });
+                cbFila({ val: () => (lista.length ? mapa : null) });
+                return window.__bips;
+            };
+            const r = {};
+            r.defaultLigado = bipFilaVaziaAtivo() && document.getElementById('chk-bip-fila-vazia').checked;
+            r.primeiraCarga = enviar([p(1)]);            // já tinha gente ao abrir: sem bip
+            enviar([]);                                    // fila esvaziou
+            r.chegouNaVazia = enviar([p(2)]);             // fila vazia + novo -> bip
+            r.chegouComGente = enviar([p(2), p(3)]);      // já tinha gente -> sem bip novo
+            enviar([]);
+            r.soAusente = enviar([p(4, { ausenteDesde: agora })]);  // ausente não conta
+            r.ativoComAusente = enviar([p(4, { ausenteDesde: agora }), p(5)]);  // só ausente antes -> bip
+
+            document.getElementById('chk-bip-fila-vazia').checked = false;
+            alternarBipFilaVazia();
+            enviar([]);
+            r.desligado = enviar([p(6)]);
+
+            document.getElementById('chk-bip-fila-vazia').checked = true;
+            alternarBipFilaVazia();
+            usuarioAtual = null;
+            enviar([]);
+            r.cliente = enviar([p(7)]);
+            return r;
+        })()
+    """)
+
+    # Desligado persiste após reload
+    page.evaluate("document.getElementById('chk-bip-fila-vazia').checked = false; alternarBipFilaVazia();")
+    page.reload()
+    page.wait_for_timeout(300)
+    persistiu = (not page.evaluate("bipFilaVaziaAtivo()")
+                 and not page.evaluate("document.getElementById('chk-bip-fila-vazia').checked"))
+
+    ok = (resultado["defaultLigado"] and resultado["primeiraCarga"] == 0
+          and resultado["chegouNaVazia"] == 1 and resultado["chegouComGente"] == 1
+          and resultado["soAusente"] == 1 and resultado["ativoComAusente"] == 2
+          and resultado["desligado"] == 2 and resultado["cliente"] == 2
+          and persistiu and not erros)
+    registrar("Bip no painel do DJ quando chega pedido com a fila vazia", ok,
+               f"resultado={resultado}, persistiu={persistiu}, erros={erros}")
+    context.close()
+
+
 def test_acao_proximo_com_anuncio_de_voz_ligado_nao_quebra(browser, base_url):
     """Chamar o próximo (acaoProximo) com o toggle de anúncio por voz ligado não
     pode travar nem atrasar o fluxo normal (a fala é "dispara e esquece"), e
