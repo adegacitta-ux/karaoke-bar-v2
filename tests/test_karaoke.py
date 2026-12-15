@@ -3098,8 +3098,8 @@ def test_telao_alterna_para_destaques_da_noite(browser, base_url):
 
 
 def test_telao_pisca_vermelho_ao_chamar(browser, base_url):
-    """Quando o DJ chama alguém (apresentacaoAtual com id novo), o telão pisca
-    em vermelho. Não pisca ao abrir o telão já no meio de uma apresentação,
+    """Quando o DJ chama alguém (apresentacaoAtual com id novo), as letras do
+    destaque piscam alternando branco e vermelho. Não pisca ao abrir o telão já no meio de uma apresentação,
     nem quando o mesmo pedido chega de novo (reconexão)."""
     context = novo_contexto_sem_firebase(browser, viewport={"width": 1280, "height": 800})
     page = context.new_page()
@@ -3107,7 +3107,7 @@ def test_telao_pisca_vermelho_ao_chamar(browser, base_url):
     page.on("pageerror", lambda exc: erros.append(str(exc)))
     page.goto(f"{base_url}/display.html?bar=teste2")
     page.wait_for_timeout(300)
-    ligado = "document.getElementById('chamada-flash').classList.contains('on')"
+    ligado = "(()=>{const h=document.querySelector('.hero');return h.classList.contains('chamando-a')||h.classList.contains('chamando-b')})()"
     page.evaluate("renderData({apresentacaoAtual: {id: 1, nome: 'Ana', musica: 'Evidencias'}})")
     no_carregamento = page.evaluate(ligado)
     page.evaluate("renderData({apresentacaoAtual: {id: 1, nome: 'Ana', musica: 'Evidencias'}})")
@@ -3116,12 +3116,17 @@ def test_telao_pisca_vermelho_ao_chamar(browser, base_url):
     sem_atual = page.evaluate(ligado)
     page.evaluate("renderData({apresentacaoAtual: {id: 2, nome: 'Bia', musica: 'Numb'}})")
     ao_chamar = page.evaluate(ligado)
-    page.wait_for_timeout(5000)
+    cor = "getComputedStyle(document.getElementById('singer-name')).color"
+    cor1 = page.evaluate(cor)
+    page.wait_for_timeout(550)
+    cor2 = page.evaluate(cor)
+    alterna = {cor1, cor2} == {"rgb(255, 31, 61)", "rgb(255, 255, 255)"}
+    page.wait_for_timeout(6500)
     apagou = not page.evaluate(ligado)
-    ok = (not no_carregamento and not mesmo_pedido and not sem_atual and ao_chamar and apagou and not erros)
-    registrar("Telão pisca vermelho só quando o DJ chama alguém novo", ok,
+    ok = (not no_carregamento and not mesmo_pedido and not sem_atual and ao_chamar and alterna and apagou and not erros)
+    registrar("Letras do telão piscam branco/vermelho só quando o DJ chama alguém novo", ok,
               f"no_carregamento={no_carregamento}, mesmo_pedido={mesmo_pedido}, sem_atual={sem_atual}, "
-              f"ao_chamar={ao_chamar}, apagou={apagou}, erros={erros}")
+              f"ao_chamar={ao_chamar}, cores={cor1}/{cor2}, apagou={apagou}, erros={erros}")
     context.close()
 
 

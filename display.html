@@ -48,16 +48,16 @@
       .singer{font-size:clamp(34px,5.4vw,76px)}
       .song{font-size:clamp(24px,3.4vw,46px)}
     }
-    /* Pisca vermelho quando o DJ chama uma nova pessoa (ver piscarChamada). Controlado
-       por JS (classe .on), não por @keyframes, pra funcionar mesmo com "reduzir movimento"
-       ligado no aparelho do telão. Ritmo de 1 piscada/s, bem abaixo do limite de 3/s. */
-    .chamada-flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .15s ease-out;background:rgba(220,20,40,.42);box-shadow:inset 0 0 0 clamp(10px,1.4vw,22px) #ff1f3d,inset 0 0 160px 40px rgba(255,31,61,.85)}
-    .chamada-flash.on{opacity:1}
+    /* Ao chamar alguém, as letras do destaque piscam alternando branco e vermelho,
+       em negrito, uma em contrafase com a outra (ver piscarChamada). Controlado por JS
+       (classes .chamando-a/.chamando-b), não por @keyframes, pra funcionar mesmo com
+       "reduzir movimento" ligado no aparelho do telão. 2 trocas/s, abaixo do limite de 3/s. */
+    .hero.chamando-a .singer,.hero.chamando-b .song,.hero.chamando-a .eyebrow,.hero.chamando-b .singer-table,.hero.chamando-a .artist{color:#ff1f3d;font-weight:900;text-shadow:0 0 18px rgba(255,31,61,.55)}
+    .hero.chamando-b .singer,.hero.chamando-a .song,.hero.chamando-b .eyebrow,.hero.chamando-a .singer-table,.hero.chamando-b .artist{color:#fff;font-weight:900;text-shadow:0 0 14px rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
   <button class="fullscreen" onclick="toggleFullscreen()" aria-label="Ativar tela cheia" title="Tela cheia">⛶</button>
-  <div class="chamada-flash" id="chamada-flash" aria-hidden="true"></div>
   <main class="screen">
     <header class="topbar">
       <div class="brand"><div class="brand-mark" aria-hidden="true">♫</div><div><div class="brand-title">Karaokê do Città</div><div class="brand-sub">Boteco de Vinhos</div></div></div>
@@ -343,23 +343,23 @@
       modoPainel=modoPainel==='destaques'?'recentes':'destaques';
       renderPainelHistorico();
     }
-    // --- Pisca vermelho ao chamar ---
-    // Quando o DJ chama alguém, apresentacaoAtual passa a ter um id novo: o telão
-    // pisca em vermelho pra chamar a atenção do salão. Não pisca no primeiro
+    // --- Letras piscando ao chamar ---
+    // Quando o DJ chama alguém, apresentacaoAtual passa a ter um id novo: as letras
+    // do destaque piscam em branco e vermelho pra chamar a atenção do salão. Não pisca no primeiro
     // carregamento (abrir/recarregar o telão no meio de uma apresentação) nem
     // quando o mesmo pedido chega de novo (reconexão do Firebase).
-    const PISCADAS_CHAMADA = 4, MS_PISCADA = 500;
+    const TROCAS_CHAMADA = 12, MS_PISCADA = 500; // ~6 s piscando
     let ultimaApresentacaoId, piscarTimer = null;
     function piscarChamada(){
-      const el=document.getElementById('chamada-flash');
-      if(!el)return;
+      const hero=document.querySelector('.hero');
+      if(!hero)return;
       clearInterval(piscarTimer);
-      let passos=PISCADAS_CHAMADA*2;
-      el.classList.add('on');
+      let passos=TROCAS_CHAMADA;
+      hero.classList.remove('chamando-b');hero.classList.add('chamando-a');
       piscarTimer=setInterval(()=>{
         passos--;
-        el.classList.toggle('on',passos%2===0&&passos>0);
-        if(passos<=0){clearInterval(piscarTimer);piscarTimer=null;el.classList.remove('on');}
+        if(passos<=0){clearInterval(piscarTimer);piscarTimer=null;hero.classList.remove('chamando-a','chamando-b');return;}
+        hero.classList.toggle('chamando-a');hero.classList.toggle('chamando-b');
       },MS_PISCADA);
     }
     function verificarNovaChamada(atual){
