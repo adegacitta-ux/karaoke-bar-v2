@@ -15,7 +15,7 @@ Melhorar a manutenibilidade, performance, segurança e acessibilidade do projeto
 **Solução:**
 ```javascript
 // ❌ ANTES (index.html)
-const YOUTUBE_API_KEY = "AIzaSyDLAwdk2PZ3NsKJFHOrXsE8odiJDnJFvlY";
+const YOUTUBE_API_KEY = "AIzaSyAffZZZBfxEZr1IulPgR_U6aWDNBwaf8Ro";
 const firebaseConfig = { /* chaves expostas */ };
 
 // ✅ DEPOIS (carregar via servidor)
