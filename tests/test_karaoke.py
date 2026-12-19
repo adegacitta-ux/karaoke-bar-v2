@@ -3798,6 +3798,16 @@ def test_exportar_relatorio_csv_e_impressao(browser, base_url):
     context.close()
 
 
+def test_telao_nao_mostra_senha_do_wifi(browser, base_url):
+    """O repositório é público: a senha do Wi-Fi não pode ficar escrita no
+    display.html. O telão só orienta a pedir no balcão."""
+    conteudo = (CAMINHO_INDEX.parent / "display.html").read_text(encoding="utf-8")
+    m = re.search(r'class="wifi-password">([^<]*)<', conteudo)
+    texto = m.group(1).strip() if m else ""
+    ok = texto == "Senha: peça no balcão"
+    registrar("Telão não mostra a senha do Wi-Fi", ok, "" if ok else f"texto atual: {texto!r}")
+
+
 def main():
     global ARQUIVO_INDEX, CAMINHO_INDEX, CAMINHO_REGRAS
 
