@@ -2,6 +2,22 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <script>
+        // Bar padrão por domínio: em karaoke.cittaboteco.com.br o endereço sem
+        // "?bar=" abre o Città. Completa a URL (sem recarregar) antes de qualquer
+        // outro script ler o parâmetro. Outros domínios continuam exigindo ?bar=.
+        (function () {
+            var BAR_PADRAO_POR_DOMINIO = { 'karaoke.cittaboteco.com.br': 'citta' };
+            try {
+                var bar = BAR_PADRAO_POR_DOMINIO[location.hostname];
+                var url = new URL(location.href);
+                if (bar && !(url.searchParams.get('bar') || '').trim()) {
+                    url.searchParams.set('bar', bar);
+                    history.replaceState(history.state, '', url.toString());
+                }
+            } catch (e) { /* navegador muito antigo: segue o fluxo normal */ }
+        })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo de Músicas</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8E%A4%3C%2Ftext%3E%3C%2Fsvg%3E">

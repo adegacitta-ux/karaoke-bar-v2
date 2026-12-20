@@ -229,6 +229,44 @@ def test_sem_bar_mostra_erro(browser, base_url):
     context.close()
 
 
+DOMINIO_CITTA = "karaoke.cittaboteco.com.br"
+DOMINIO_OUTRO = "outro-dominio.test"
+
+
+def test_dominio_citta_sem_bar_abre_citta(browser, base_url):
+    # Em karaoke.cittaboteco.com.br o endereço sem ?bar= abre o Città (QR antigo,
+    # link digitado à mão). Em qualquer outro domínio continua o "Link incompleto".
+    porta = base_url.rsplit(":", 1)[1]
+    casos = [
+        (DOMINIO_CITTA, "/", "citta", False),
+        (DOMINIO_CITTA, "/index.html?mesa=5", "citta", False),
+        (DOMINIO_CITTA, "/?bar=outrobar", "outrobar", False),
+        (DOMINIO_CITTA, "/catalogo.html", "citta", False),
+        (DOMINIO_CITTA, "/display.html", "citta", False),
+        (DOMINIO_OUTRO, "/", "", True),
+        (DOMINIO_OUTRO, "/catalogo.html", "", True),
+        (DOMINIO_OUTRO, "/display.html", "", True),
+    ]
+    problemas = []
+    for host, caminho, bar_esperado, aviso_esperado in casos:
+        context = novo_contexto_sem_firebase(browser, viewport={"width": 390, "height": 800})
+        page = context.new_page()
+        erros = []
+        page.on("pageerror", lambda exc: erros.append(str(exc)))
+        page.goto(f"http://{host}:{porta}{caminho}")
+        if not caminho.startswith("/display.html"):  # o telão não usa Tailwind
+            aguardar_tailwind(page)
+        page.wait_for_timeout(500)
+        bar = page.evaluate("typeof BAR_ID !== 'undefined' ? BAR_ID : null")
+        url_bar = page.evaluate("new URL(location.href).searchParams.get('bar') || ''")
+        aviso = page.evaluate("/incompleto/i.test(document.body.innerText)")
+        if bar != bar_esperado or url_bar != bar_esperado or aviso != aviso_esperado or erros:
+            problemas.append(f"{host}{caminho}: bar={bar!r} url_bar={url_bar!r} aviso={aviso} erros={erros}")
+        context.close()
+    registrar("Domínio do Città sem ?bar= abre o Città; outros domínios mantêm o aviso",
+              not problemas, "; ".join(problemas))
+
+
 def test_bar_valido_carrega_sem_erros(browser, base_url):
     context, page, erros = nova_pagina(browser, base_url, bar="citta")
     ok = len(erros) == 0
@@ -3906,7 +3944,12 @@ def main():
 
     with servidor_http(pasta) as base_url:
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            # Mapeia o domínio do Città (e um domínio qualquer) pro servidor local,
+            # pra testar o "bar padrão por domínio" sem depender da internet.
+            browser = p.chromium.launch(args=[
+                f"--host-resolver-rules=MAP {DOMINIO_CITTA} 127.0.0.1, MAP {DOMINIO_OUTRO} 127.0.0.1",
+                f"--proxy-bypass-list={DOMINIO_CITTA};{DOMINIO_OUTRO}",
+            ])
 
             # Descobre automaticamente todas as funções test_* definidas acima.
             # Isso evita a lista manual ficar dessincronizada (havia 2 testes omitidos
