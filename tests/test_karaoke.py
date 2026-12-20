@@ -3602,9 +3602,13 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
     # mock sem "token" nenhum faria "auth.token.email" quebrar em vez de dar
     # undefined (!= adminEmail), o que a regra real nunca faria.
     admin = {"uid": "admin-uid", "token": {"email": "dj@bar.com"}}
+    # Admin por Google: e-mail verificado e listado em bares/{bar}/admins/{e-mail com "," no lugar de "."}.
+    admin_google = {"uid": "google-uid", "token": {"email": "Dono@Gmail.com", "email_verified": True}}
+    google_nao_verificado = {"uid": "google-uid-2", "token": {"email": "dono@gmail.com", "email_verified": False}}
+    google_fora_da_lista = {"uid": "google-uid-3", "token": {"email": "outra@gmail.com", "email_verified": True}}
     cliente_a = {"uid": "uid-a", "token": {}}
     dono_do_pedido_b = {"uid": "uid-b", "token": {}}
-    root = {"bares": {"TESTE": {"config": {"adminEmail": "dj@bar.com"}}}}
+    root = {"bares": {"TESTE": {"config": {"adminEmail": "dj@bar.com"}, "admins": {"dono@gmail,com": True}}}}
     pedido_de_b = {"criadoPor": "uid-b", "nome": "Beto", "timestampFila": 1000}
     # Horários de Brasília (UTC-3) em ms UTC, como o "now" do servidor.
     AS_20H = 1796943600000    # 10/12/2026 20:00 BRT (23:00 UTC)
@@ -3657,6 +3661,21 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
             "auth": admin, "root": root, "$barId": "TESTE", "now": AS_23H30,
             "data": None,
             "newData": {"criadoPor": "uid-a", "nome": "Ana"},
+        }),
+        ("admin_google_da_lista_pode_editar_pedido_de_outro", "write_fila", True, {
+            "auth": admin_google, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": pedido_de_b,
+            "newData": {**pedido_de_b, "timestampFila": 9999},
+        }),
+        ("google_com_email_nao_verificado_NAO_vira_admin", "write_fila", False, {
+            "auth": google_nao_verificado, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": pedido_de_b,
+            "newData": {**pedido_de_b, "timestampFila": 9999},
+        }),
+        ("google_fora_da_lista_NAO_vira_admin", "write_fila", False, {
+            "auth": google_fora_da_lista, "root": root, "$barId": "TESTE", "now": AS_20H,
+            "data": pedido_de_b,
+            "newData": {**pedido_de_b, "timestampFila": 9999},
         }),
         ("cliente_NAO_pode_criar_pedido_com_fila_fechada_pelo_dj", "write_fila", False, {
             "auth": cliente_a, "$barId": "TESTE", "now": AS_20H,
@@ -3747,6 +3766,62 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
 
 
 # ---------------------------------------------------------------------------
+
+def test_login_google_do_dj(browser, base_url):
+    """Entrar com Google no modal do DJ: e-mail da lista abre o painel; e-mail
+    fora da lista mostra aviso e volta para a sessão anônima de cliente."""
+    context, page, erros = nova_pagina(browser, base_url, bar="citta")
+    resultado = page.evaluate("""async () => {
+        const chamadas = [];
+        let emailDaVez = 'dono@gmail.com';
+        const fakeAuth = {
+            currentUser: null,
+            signInWithPopup() {
+                const user = { email: emailDaVez, emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'google.com' }] };
+                fakeAuth.currentUser = user;
+                return Promise.resolve({ user });
+            },
+            signOut() { chamadas.push('signOut'); fakeAuth.currentUser = null; return Promise.resolve(); },
+            signInAnonymously() { chamadas.push('anon'); return Promise.resolve(); },
+        };
+        const authFn = () => fakeAuth;
+        authFn.GoogleAuthProvider = class { setCustomParameters() {} };
+        window.firebase = { auth: authFn };
+        ADMIN_EMAIL = 'dj@bar.com';
+        useFirebase = true;
+        const lidos = [];
+        db = { ref(caminho) { lidos.push(caminho); return { once: () => Promise.resolve({ val: () => caminho === 'bares/citta/admins/dono@gmail,com' ? true : null }) }; } };
+        const espera = () => new Promise(r => setTimeout(r, 150));
+
+        showAdminModal();
+        document.getElementById('admin-google-btn').click();
+        await espera();
+        const okAdmin = isAdminAuthenticated();
+        const modalFechado = document.getElementById('admin-auth-modal').classList.contains('hidden');
+
+        emailDaVez = 'outra@gmail.com';
+        usuarioAtual = null; adminPorLista = false;
+        showAdminModal();
+        document.getElementById('admin-google-btn').click();
+        await espera();
+        const erro = document.getElementById('admin-google-error');
+        return {
+            okAdmin, modalFechado, lidos,
+            foraDaListaNaoAdmin: !adminPorLista,
+            erroVisivel: !erro.classList.contains('hidden'),
+            erroTexto: erro.innerText,
+            voltouAnonimo: chamadas.join(',') === 'signOut,anon',
+        };
+    }""")
+    ok = (resultado["okAdmin"] and resultado["modalFechado"]
+          and "bares/citta/admins/dono@gmail,com" in resultado["lidos"]
+          and resultado["foraDaListaNaoAdmin"] and resultado["erroVisivel"]
+          and "outra@gmail.com" in resultado["erroTexto"] and resultado["voltouAnonimo"]
+          and not erros)
+    registrar("Login Google do DJ: lista libera, fora da lista volta a cliente", ok,
+              "tudo certo" if ok else f"{resultado} erros={erros}")
+    context.close()
+
 
 def test_exportar_relatorio_csv_e_impressao(browser, base_url):
     """Exportação do Relatório da Noite: CSV em ordem cronológica, com BOM,

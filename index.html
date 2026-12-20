@@ -1560,6 +1560,12 @@
                 <button type="button" id="admin-auth-cancel" class="text-gray-500 hover:text-gray-700">Cancelar</button>
             </div>
 
+            <div class="space-y-2 mb-4">
+                <button type="button" id="admin-google-btn" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800 font-medium flex items-center justify-center gap-2"><i class="fab fa-google" aria-hidden="true"></i> Entrar com Google</button>
+                <p id="admin-google-error" class="text-sm text-red-600 hidden" role="alert"></p>
+                <p class="text-xs text-gray-500 text-center">ou use a senha do DJ</p>
+            </div>
+
             <form id="admin-auth-form" class="space-y-4">
                 <div>
                     <label for="admin-password-input" class="block text-sm font-medium text-gray-700 mb-1">Senha</label>
@@ -2407,6 +2413,20 @@
                         firebase.auth().signInAnonymously().catch((error) => {
                             console.error('❌ Erro na autenticação anônima:', error);
                         });
+                    }
+
+                    adminPorLista = false;
+                    if (user && !user.isAnonymous && user.providerData.some(p => p && p.providerId === 'google.com')) {
+                        verificandoAdminPorLista = true;
+                        verificarAdminPorLista(user).then((ok) => {
+                            if (firebase.auth().currentUser !== user) return; // trocou de conta no meio
+                            adminPorLista = ok;
+                            verificandoAdminPorLista = false;
+                            restaurarAbaAdminSeNecessario();
+                            executarLimpezaHistoricoSeAdmin();
+                        });
+                    } else {
+                        verificandoAdminPorLista = false;
                     }
 
                     restaurarAbaAdminSeNecessario();
@@ -3951,8 +3971,28 @@
         let usuarioAtual = null;
         let authPronta = false; // true depois que o Firebase já checou se havia sessão salva
 
+        // Admin por Google: e-mails autorizados ficam em bares/{bar}/admins/{e-mail com
+        // "." trocado por ","} = true (criado à mão no console; ninguém lê a lista toda,
+        // cada pessoa só consegue ler a própria entrada). A senha do DJ continua valendo.
+        let adminPorLista = false;
+        let verificandoAdminPorLista = false;
+
+        function chaveEmailAdmin(email) {
+            return String(email || '').toLowerCase().replace(/\./g, ',');
+        }
+
+        function verificarAdminPorLista(user) {
+            if (!user || user.isAnonymous || !user.email || !user.emailVerified || !useFirebase || !db || !BAR_ID) {
+                return Promise.resolve(false);
+            }
+            return db.ref(`bares/${BAR_ID}/admins/${chaveEmailAdmin(user.email)}`).once('value')
+                .then((snap) => snap.val() === true)
+                .catch(() => false); // sem permissão = não está na lista
+        }
+
         function isAdminAuthenticated() {
-            return !!(usuarioAtual && !usuarioAtual.isAnonymous && usuarioAtual.email === ADMIN_EMAIL);
+            return !!(usuarioAtual && !usuarioAtual.isAnonymous &&
+                (usuarioAtual.email === ADMIN_EMAIL || adminPorLista));
         }
 
         let limpezaHistorico90DiasExecutada = false;
@@ -3970,7 +4010,7 @@
         // de restaurar a sessão quanto quando a config do bar carrega, pois a ordem
         // entre os dois não é garantida e precisamos dos dois pra confirmar o admin.
         function restaurarAbaAdminSeNecessario() {
-            if (!authPronta || !barConfigCarregada) return;
+            if (!authPronta || !barConfigCarregada || verificandoAdminPorLista) return;
             const chave = chaveLocal('reabrir_admin_apos_reload');
             if (sessionStorage.getItem(chave) !== '1') return;
             sessionStorage.removeItem(chave);
@@ -3985,6 +4025,8 @@
             const input = document.getElementById('admin-password-input');
             err.classList.add('hidden');
             err.innerText = '';
+            const errGoogle = document.getElementById('admin-google-error');
+            if (errGoogle) { errGoogle.classList.add('hidden'); errGoogle.innerText = ''; }
             input.value = '';
             modal.classList.remove('hidden');
             input.focus();
@@ -4028,6 +4070,56 @@
                     btnSubmit.disabled = false;
                     btnSubmit.innerText = 'Entrar';
                 });
+        }
+
+        // Entrar com Google: só vira admin se o e-mail estiver na lista do bar
+        // (ou for o próprio adminEmail). Senão volta para a sessão anônima de cliente.
+        function entrarComGoogle() {
+            const btn = document.getElementById('admin-google-btn');
+            const err = document.getElementById('admin-google-error');
+            err.classList.add('hidden');
+            err.innerText = '';
+            if (!useFirebase || !db) {
+                err.innerText = 'Sem conexão com o servidor agora. Tente de novo em instantes.';
+                err.classList.remove('hidden');
+                return;
+            }
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            btn.disabled = true;
+            firebase.auth().signInWithPopup(provider)
+                .then((resultado) => {
+                    const user = resultado.user;
+                    if (user.email === ADMIN_EMAIL) return { user, ok: true };
+                    verificandoAdminPorLista = true;
+                    return verificarAdminPorLista(user).then((ok) => ({ user, ok }));
+                })
+                .then(({ user, ok }) => {
+                    verificandoAdminPorLista = false;
+                    if (ok) {
+                        usuarioAtual = user;
+                        adminPorLista = user.email !== ADMIN_EMAIL;
+                        hideAdminModal();
+                        switchTab('admin');
+                        executarLimpezaHistoricoSeAdmin();
+                        return;
+                    }
+                    adminPorLista = false;
+                    err.innerText = `A conta ${user.email || ''} não tem acesso de DJ neste bar.`;
+                    err.classList.remove('hidden');
+                    return firebase.auth().signOut().then(() => firebase.auth().signInAnonymously());
+                })
+                .catch((error) => {
+                    verificandoAdminPorLista = false;
+                    const code = error && error.code;
+                    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+                    console.error('Erro no login com Google:', code || error);
+                    err.innerText = code === 'auth/popup-blocked'
+                        ? 'O navegador bloqueou a janela do Google. Libere pop-ups ou use a senha.'
+                        : 'Não deu para entrar com Google agora. Tente de novo ou use a senha.';
+                    err.classList.remove('hidden');
+                })
+                .finally(() => { btn.disabled = false; });
         }
 
         // cancelar modal
@@ -7608,6 +7700,7 @@
         
         // Conectar eventos do modal
         document.getElementById('admin-auth-form').addEventListener('submit', handleAdminAuthSubmit);
+        document.getElementById('admin-google-btn').addEventListener('click', entrarComGoogle);
         document.getElementById('admin-auth-cancel').addEventListener('click', cancelAdminAuth);
         document.getElementById('admin-auth-cancel-2').addEventListener('click', cancelAdminAuth);
         document.getElementById('admin-auth-modal').addEventListener('click', function(e) {
