@@ -1004,10 +1004,49 @@
             .dj-col-fila > * { order: 1; min-width: 0; margin-top: 0 !important; }
             .dj-col-fila > :is(#admin-apresentacao-atual, .dj-queue-card, #card-ausentes) { order: -1; }
         }
+        /* ESPAÇAMENTO: uma margem interna só por cartão (--margem) e três distâncias:
+           rótulo-campo (.35rem), campo-campo (1rem) e cartão-cartão (1.25rem). */
+        :root { --margem: 1.25rem; }
+        .client-primary .client-form-header { padding: .9rem var(--margem) !important; }
+        #cliente .client-primary .client-form-body { padding: var(--margem) !important; }
+        #cliente .client-primary .bg-gradient-custom:not(.client-form-header) { padding: var(--margem) var(--margem) 0 !important; }
+        #cliente .client-primary > .bg-white > .p-6:not(.bg-gradient-custom):not(.client-form-body) { padding: 1rem var(--margem) var(--margem) !important; }
+        #cliente #form-pedido { display: flex !important; flex-direction: column; gap: 1rem !important; }
+        #cliente #form-pedido > div { margin: 0 !important; }
+        #cliente #form-pedido > div label:not(.participation-options label) { line-height: 1.3 !important; margin-bottom: .35rem !important; }
+        #cliente #form-pedido .participation-options { gap: .6rem !important; margin: 0 0 1rem !important; }
+        #cliente #form-pedido .participation-options + div { margin-bottom: 0; }
+        #cliente #campo-segundo-participante { margin-top: 1rem !important; }
+        #cliente .song-input-row { gap: .6rem; }
+        #cliente #btn-abrir-youtube { margin: 0 !important; }
+        #cliente #form-pedido button[type="submit"] { margin-top: .25rem !important; }
+        #cliente .client-notification-toggle { height: auto !important; min-height: 44px !important; padding: .5rem .75rem !important; margin: 0 0 1rem !important; }
+        .proximo-item { padding: 1rem; }
+
+        #admin .admin-panel-card, #admin .admin-settings-card { padding: var(--margem); }
+        @container djfila (max-width: 960px) {
+            #admin .dj-queue-table tbody tr { padding: 1rem var(--margem) !important; gap: .7rem .5rem !important; }
+            #admin .dj-queue-table .queue-meta { gap: .4rem .3rem !important; }
+            #admin .dj-queue-table tbody td:nth-child(1) { margin-top: .1rem; }
+            #admin .dj-queue-table tbody td:nth-child(3) { padding: .4rem .4rem .4rem .75rem !important; }
+            #admin .dj-queue-table .queue-action-group { padding: .25rem; }
+        }
         @media (max-width: 640px) {
-            /* Rótulo mais perto do próprio campo do que do campo anterior */
-            #cliente #form-pedido { gap: .6rem !important; }
-            #cliente #form-pedido label:not(.participation-options label) { margin-bottom: .25rem !important; }
+            :root { --margem: 1rem; }
+            /* Campos um pouco mais juntos: o botão de enviar continua visível sem rolar */
+            .client-primary .client-form-header { padding: .65rem var(--margem) !important; }
+            #cliente .client-primary .client-form-body { padding: .85rem var(--margem) var(--margem) !important; }
+            #cliente #form-pedido { gap: .7rem !important; }
+            #cliente #form-pedido > div label:not(.participation-options label) { margin-bottom: .25rem !important; }
+            #cliente #form-pedido .participation-options, #cliente .client-notification-toggle { margin-bottom: .7rem !important; }
+            #cliente #form-pedido .participation-options label { min-height: 3rem !important; }
+            #cliente .client-notification-toggle, #cliente .client-notification-toggle > span { white-space: normal !important; }
+            #admin .dj-queue-card { --margem: .75rem; }
+            #cliente .client-primary > * + * { margin-top: 1.25rem !important; }
+            #cliente .client-primary > #secao-meus-pedidos { margin: .5rem 0 0 !important; }
+            #cliente .client-primary > #secao-meus-pedidos > summary { padding: .7rem var(--margem) !important; }
+            #cliente .live-aside { gap: 1.25rem; }
+            .dj-queue-header { padding: .85rem var(--margem) !important; }
             /* No celular, estes três repetem "Avalie", "Próximos" e a espera logo acima */
             .live-aside > .live-card:nth-child(-n+3) { display: none; }
         }
