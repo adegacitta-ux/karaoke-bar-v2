@@ -19,7 +19,7 @@
         })();
     </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="theme-color" content="#1c080b">
   <title>Karaokê do Città — Telão</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎤%3C/text%3E%3C/svg%3E">
   <style>
@@ -79,6 +79,49 @@
     .hero.chamando-b .live-tag{background:#e0102a;border-color:#e0102a;color:#fff}
     .hero.chamando-a .live-dot{background:#e0102a;box-shadow:none}
     .hero.chamando-b .live-dot{background:#fff;box-shadow:none}
+    /* VISUAL BOTECO (23 dez 2026): mesmo vinho e letreiro da página de pedidos, com a
+       marca de taça numerando a fila. Letras maiores: o telão é lido de longe. */
+    @font-face{font-family:'Shrikhand';font-style:normal;font-weight:400;font-display:swap;src:url('fontes/shrikhand-latin.woff2') format('woff2')}
+    :root{--bg:#1c080b;--panel:#2b0e13;--panel2:transparent;--gold:#efc46a;--pink:#efc46a;--white:#fbf4ec;--muted:#d3b9b2;--line:rgba(251,244,236,.16);--letreiro:'Shrikhand',Georgia,serif;
+      --anel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M61 7C36 1 9 20 7 48s18 45 44 45 43-20 42-44C92 31 83 17 71 11' stroke-width='5'/%3E%3Cpath d='M30 15C16 24 11 38 13 53' stroke-width='3' opacity='.55'/%3E%3Cpath d='M58 88c14-3 24-12 28-25' stroke-width='3' opacity='.45'/%3E%3C/svg%3E")}
+    body{background:var(--bg)}
+    .brand-mark{display:none}
+    .status{margin-right:48px}
+    .brand-title{font-family:var(--letreiro);font-weight:400;text-transform:none;letter-spacing:.01em;font-size:clamp(20px,2.4vw,40px)}
+    .brand-sub{letter-spacing:.02em;text-transform:none;font-size:clamp(12px,1.1vw,18px)}
+    .hero{background:#5b2028;border-color:transparent}
+    .hero:before{top:auto;left:auto;right:-8vw;bottom:-10vw;width:25vw;height:25vw;background:#7a303b;-webkit-mask:var(--anel) center/contain no-repeat;mask:var(--anel) center/contain no-repeat}
+    .hero>*{position:relative}
+    .hero.chamando-a:before,.hero.chamando-b:before{display:none}
+    .eyebrow{letter-spacing:.02em;text-transform:none;font-size:clamp(16px,1.9vw,34px)}
+    .singer{font-family:var(--letreiro);font-weight:400;text-transform:none;letter-spacing:0;line-height:1.06}
+    .song{color:var(--white)}
+    .song-label{display:none}
+    .live-tag{background:none;border-color:transparent;color:var(--gold);letter-spacing:.02em;text-transform:none;font-size:clamp(13px,1.2vw,22px)}
+    .live-dot{background:var(--gold)}
+    .queue{background:var(--panel)}
+    .queue-title{font-family:var(--letreiro);font-weight:400;text-transform:none;letter-spacing:.01em;font-size:clamp(20px,2.1vw,38px)}
+    .queue-count{color:#2b0e13}
+    .queue-list{gap:0}
+    .queue-item{border-radius:0;border-bottom:1px solid var(--line);padding-left:0;padding-right:0;grid-template-columns:clamp(38px,3.4vw,62px) minmax(0,1fr)}
+    .queue-item:last-child{border-bottom:0}
+    .queue-number{position:relative;width:clamp(38px,3.4vw,62px);height:clamp(38px,3.4vw,62px);background:none;font-size:clamp(16px,1.5vw,27px)}
+    .queue-number:before{content:"";position:absolute;inset:0;background:#b8535f;-webkit-mask:var(--anel) center/contain no-repeat;mask:var(--anel) center/contain no-repeat}
+    .queue-item:nth-child(3n+2) .queue-number:before{transform:rotate(125deg)}
+    .queue-item:nth-child(3n) .queue-number:before{transform:rotate(235deg)}
+    .queue-item>div:last-child{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:baseline}
+    .queue-name{font-size:clamp(17px,1.65vw,31px)}
+    .queue-table{font-size:clamp(13px,1.15vw,21px)}
+    .queue-song{grid-column:1 / -1;font-size:clamp(13px,1.15vw,21px)}
+    .recent-history h3{letter-spacing:.01em;text-transform:none;font-size:clamp(13px,1.05vw,19px)}
+    .recent-history li{font-size:clamp(12px,.95vw,17px)}
+    .stat{background:none;border:0;padding-left:0}
+    .stat-label{letter-spacing:.01em;text-transform:none;font-size:clamp(12px,1vw,18px)}
+    .stat-note{display:none}
+    .qr-title{font-family:var(--letreiro);font-weight:400;text-transform:none;letter-spacing:.01em;font-size:clamp(18px,1.9vw,34px)}
+    .qr-sub{font-size:clamp(12px,1vw,18px)}
+    .wifi-prompt{background:none;border-color:var(--line)}
+    .wifi-title{color:var(--gold);letter-spacing:.01em;text-transform:none;font-size:clamp(12px,1vw,18px)}
 </style>
 </head>
 <body>

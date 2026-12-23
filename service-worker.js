@@ -7,7 +7,7 @@
 // Versionamento: mude SW_VERSION a cada deploy que altere HTML/CSS/JS do
 // shell. Isso troca o nome do cache, então o cache antigo fica órfão e é
 // apagado no `activate` — nenhuma página fica presa numa versão velha.
-const SW_VERSION = 'v4';
+const SW_VERSION = 'v5';
 const CACHE_NAME = `cantoke-shell-${SW_VERSION}`;
 
 // HTML "casca" do app — cacheados com estratégia network-first (ver fetch).
@@ -18,6 +18,7 @@ const SHELL_URLS = [
     './manifest.json',
     './pwa.js',
     './favicon.ico',
+    './fontes/shrikhand-latin.woff2',
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/icon-192-maskable.png',

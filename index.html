@@ -928,6 +928,90 @@
         .modo-escuro #sugestoes-musica .sugestao-titulo { color: #a5b4fc; }
         .modo-escuro #sugestoes-musica .sugestao-vezes { color: #fcd34d; background: #2a2312; }
     </style>
+    <style id="visual-boteco">
+        /* VISUAL BOTECO (23 dez 2026): vinho chapado, letreiro Shrikhand e a marca
+           que a taça deixa na mesa numerando a ordem da fila. Só aparência. */
+        @font-face {
+            font-family: 'Shrikhand'; font-style: normal; font-weight: 400; font-display: swap;
+            src: url('fontes/shrikhand-latin.woff2') format('woff2');
+        }
+        :root { --letreiro: 'Shrikhand', Georgia, serif; --taca: #5B2028; }
+        .modo-escuro { --taca: #D4B875; }
+
+        .bg-gradient-custom { background: #5B2028; }
+        .citta-nav .nav-brand { font-family: var(--letreiro); font-weight: 400; letter-spacing: .01em; }
+        .modo-escuro .citta-nav .nav-brand { color: #F3E4D3; }
+
+        /* Cabeçalho do pedido: título e, na linha de baixo, a espera estimada */
+        .client-primary .client-form-header { padding: .6rem 1rem .65rem !important; text-align: left; }
+        .client-primary .client-form-header h2 {
+            font-family: var(--letreiro); font-weight: 400; font-size: 1.45rem !important; line-height: 1.2 !important;
+        }
+        .client-form-header .client-wait-info {
+            display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .35rem; min-height: 0 !important; margin: .1rem 0 0 !important; white-space: normal !important;
+            padding: 0 !important; background: none; color: #FFFFFF; font-size: .875rem !important; line-height: 1.35;
+        }
+        .client-wait-label { color: #F0DCD3; font-size: .8125rem; }
+        .client-wait-value { white-space: nowrap; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+        /* As outras seções ficam quietas: só o pedido tem faixa cheia */
+        .client-primary .bg-gradient-custom:not(.client-form-header) {
+            background: none; padding: 1.25rem 1rem 0; text-align: left; color: #5B2028;
+        }
+        .client-primary .bg-gradient-custom:not(.client-form-header) h2 {
+            font-family: var(--letreiro); font-weight: 400; font-size: 1.35rem; line-height: 1.2;
+        }
+        .client-primary .bg-gradient-custom:not(.client-form-header) p { margin-top: .25rem; opacity: 1; color: #5F5759; }
+        .modo-escuro .client-primary .bg-gradient-custom:not(.client-form-header) { color: #F3E4D3; }
+        .modo-escuro .client-primary .bg-gradient-custom:not(.client-form-header) p { color: #B8ADAE; }
+
+        /* Marca de taça: anel irregular, aberto num ponto, como vinho na madeira */
+        .marca-taca {
+            position: relative; display: grid; place-items: center; flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem;
+            color: var(--taca); font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums;
+        }
+        .marca-taca::before {
+            content: ''; position: absolute; inset: 0; background: currentColor;
+            -webkit-mask: var(--anel) center / contain no-repeat; mask: var(--anel) center / contain no-repeat;
+        }
+        :root { --anel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M61 7C36 1 9 20 7 48s18 45 44 45 43-20 42-44C92 31 83 17 71 11' stroke-width='5'/%3E%3Cpath d='M30 15C16 24 11 38 13 53' stroke-width='3' opacity='.55'/%3E%3Cpath d='M58 88c14-3 24-12 28-25' stroke-width='3' opacity='.45'/%3E%3C/svg%3E"); }
+        .proximo-item:nth-child(3n+2) .marca-taca::before { transform: rotate(125deg); }
+        .proximo-item:nth-child(3n) .marca-taca::before { transform: rotate(235deg); }
+        .proximo-item { display: flex; align-items: center; gap: .85rem; padding: .85rem .9rem; }
+        .proximo-info { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+        .proximo-mesa { margin-left: .3rem; font-size: .8rem; font-weight: 600; color: #5F5759; white-space: nowrap; }
+        .modo-escuro .proximo-mesa { color: #B8ADAE; }
+
+        .participation-options label i { margin-right: .4rem; }
+        .modo-escuro .live-label { color: #E8C987; }
+        .modo-escuro .divide-gray-100 > * { border-color: #363636; }
+
+        /* Quem está no palco usa o mesmo letreiro */
+        #avaliar-nome, .live-card--now .live-name { font-family: var(--letreiro); font-weight: 400; letter-spacing: 0; }
+
+        /* DJ: "Chamar" é a ação principal da linha */
+        .queue-btn-chamar { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; background: #168447; color: #FFFFFF; font-size: .85rem; font-weight: 700; }
+        .queue-btn-chamar:hover { background: #11723B; }
+        #admin .dj-queue-table tbody td:nth-child(5) .queue-action-groups button.queue-btn-chamar {
+            flex: 0 0 auto !important; width: auto !important; padding: 0 .95rem !important; font-size: .9rem !important;
+        }
+        .queue-btn-chamar i { font-size: .8em; }
+        #admin .dj-queue-table button:focus-visible, .client-primary button:focus-visible, .client-primary a:focus-visible { outline: 3px solid #C5A15A; outline-offset: 2px; }
+
+        /* Abaixo de 1024px: palco, fila e ausentes; depois os ajustes; depois histórico e relatórios */
+        @media (max-width: 1023px) {
+            .dj-col-fila { display: contents; }
+            .dj-col-fila > * { order: 1; min-width: 0; margin-top: 0 !important; }
+            .dj-col-fila > :is(#admin-apresentacao-atual, .dj-queue-card, #card-ausentes) { order: -1; }
+        }
+        @media (max-width: 640px) {
+            /* Rótulo mais perto do próprio campo do que do campo anterior */
+            #cliente #form-pedido { gap: .6rem !important; }
+            #cliente #form-pedido label:not(.participation-options label) { margin-bottom: .25rem !important; }
+            /* No celular, estes três repetem "Avalie", "Próximos" e a espera logo acima */
+            .live-aside > .live-card:nth-child(-n+3) { display: none; }
+        }
+    </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
 
@@ -990,17 +1074,17 @@
                     <div class="bg-gradient-custom px-5 py-5 text-white text-center client-form-header">
                         <h2 class="text-2xl font-bold" data-i18n="peca_sua_musica_titulo">Peça sua Música</h2>
                         <p class="opacity-90 text-sm mt-1" data-i18n="peca_sua_musica_subtitulo">A ordem é: menos vezes cantadas primeiro; no empate, vale a ordem de chegada. Pedidos com 75 min ou mais de espera entram intercalados, um a um, com os demais.</p>
+                        <!-- Info de Tempo -->
+                        <div class="client-wait-info">
+                            <span class="client-wait-label" data-i18n="espera_estimada_label">Espera estimada:</span>
+                            <span class="client-wait-value">~<span id="cliente-tempo-espera">0 min</span></span>
+                        </div>
                     </div>
 
                     <div class="p-6 client-form-body">
                         <!-- Alerta de Fila Encerrada -->
                         <div id="msg-encerrado" class="hidden mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 font-semibold text-center">
                             <i class="fas fa-clock mr-2" aria-hidden="true"></i> <span data-i18n="fila_encerrada_msg">Fila encerrada para esta noite. Já atingimos o limite de músicas que conseguimos tocar até as 23h! Obrigado.</span>
-                        </div>
-
-                        <!-- Info de Tempo -->
-                        <div class="mb-3 flex items-center bg-indigo-50 rounded-lg text-indigo-800 text-xs font-semibold client-wait-info">
-                            <span><i class="fas fa-hourglass-half mr-1" aria-hidden="true"></i><span class="sr-only" data-i18n="espera_estimada_label">Espera estimada:</span>~<span id="cliente-tempo-espera">0 min</span></span>
                         </div>
 
                         <!-- Toggle de Notificação -->
@@ -1029,7 +1113,7 @@
                                     </label>
                                 </div>
                                 <div class="mb-1 flex justify-between items-center">
-                                    <label for="input-nome" class="block text-sm font-medium text-gray-700">Primeiro participante</label>
+                                    <label for="input-nome" id="label-input-nome" class="block text-sm font-medium text-gray-700">Seu nome</label>
                                     <button type="button" id="btn-nao-e-voce" class="text-xs font-normal text-indigo-500 hover:underline hidden" data-i18n="nao_e_voce">Não é você? Trocar</button>
                                 </div>
                                 <input type="text" id="input-nome" required maxlength="25" placeholder="Ex.: João" aria-describedby="erro-nome" autocomplete="given-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
@@ -1218,7 +1302,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
                 <!-- Coluna da Esquerda: Status e Controles -->
-                <div class="lg:col-span-1 space-y-6">
+                <div class="lg:col-span-1 space-y-6 dj-col-ajustes">
                     <div class="admin-panel-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
                         <h3 class="text-lg font-bold mb-4 text-gray-800 border-b pb-2">Status da Noite</h3>
                         <div class="space-y-4">
@@ -1295,7 +1379,7 @@
                 </div>
 
                 <!-- Coluna da Direita: A Fila -->
-                <div class="lg:col-span-2 space-y-6">
+                <div class="lg:col-span-2 space-y-6 dj-col-fila">
 
                     <div id="admin-apresentacao-atual" class="hidden bg-white rounded-2xl shadow-md border-2 border-indigo-300 overflow-hidden">
                         <div class="bg-gradient-custom px-6 py-4 flex justify-between items-center text-white">
@@ -2928,6 +3012,7 @@
         function configurarParticipacao() {
             document.querySelectorAll('input[name="tipo-participacao"]').forEach(radio => radio.addEventListener('change', () => {
                 document.getElementById('campo-segundo-participante').classList.toggle('hidden', radio.value !== 'dupla' || !radio.checked);
+                document.getElementById('label-input-nome').textContent = radio.value === 'dupla' && radio.checked ? 'Primeiro participante' : 'Seu nome';
                 if (radio.checked && radio.value !== 'dupla') {
                     const erroDupla = document.getElementById('erro-nome-dupla');
                     const campoDupla = document.getElementById('input-nome-dupla');
@@ -7597,10 +7682,10 @@
                             <td id="acoes-admin-pedido-${pedido.id}" class="px-6 py-4 text-right admin-queue-actions">
                                 <div class="queue-action-groups">
                                     <div class="queue-action-group" aria-label="Ações de reprodução e ordem">
-                                        <button type="button" onclick="acaoProximo(${pedido.id})" class="text-green-600 hover:bg-green-50 p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo"><i class="fas fa-play" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="acaoProximo(${pedido.id})" class="queue-btn-chamar p-2 rounded-full" title="Chamar Próximo" aria-label="Chamar próximo"><i class="fas fa-play" aria-hidden="true"></i><span class="queue-btn-chamar-texto" aria-hidden="true">Chamar</span></button>
                                         <button type="button" onclick="acaoSubir(${pedido.id})" class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-full" title="Subir uma posição" aria-label="Subir uma posição"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
                                         <button type="button" onclick="acaoMarcarAusente(${pedido.id})" class="text-yellow-600 hover:bg-yellow-50 p-2 rounded-full" title="Marcar Ausente" aria-label="Marcar ausente"><i class="fas fa-user-clock" aria-hidden="true"></i></button>
-                                        <button type="button" onclick="acaoPular(${pedido.id})" class="text-orange-500 hover:bg-orange-50 p-2 rounded-full" title="Descer uma posição" aria-label="Descer uma posição"><i class="fas fa-forward" aria-hidden="true"></i></button>
+                                        <button type="button" onclick="acaoPular(${pedido.id})" class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-full" title="Descer uma posição" aria-label="Descer uma posição"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
                                     </div>
                                     <div class="queue-action-group queue-action-group--danger" aria-label="Ações destrutivas">
                                         <button type="button" onclick="pedirConfirmacaoRemover(${pedido.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-full" title="Remover" aria-label="Remover pedido"><i class="fas fa-trash" aria-hidden="true"></i></button>
@@ -7628,7 +7713,7 @@
                         for (let i = 0; i < limit; i++) {
                             const p = filaAtivos[i];
                             const li = document.createElement('li');
-                            li.className = 'p-4 flex justify-between items-center';
+                            li.className = 'proximo-item';
                             const proximo = filaAtivos[i + 1];
                             let motivoHtml = '';
                             if (i < 3 && proximo) {
@@ -7665,12 +7750,13 @@
                                 }
                             }
                             li.innerHTML = `
-                                <div>
-                                    <div class="font-bold text-gray-800">${i + 1}. ${escaparHtml(capitalizarNomePedido(p.nome))}</div>
-                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}${p.mesa ? ` <span class="mx-2">| ${t('mesa_inline')}: ${escaparHtml(normalizarMesaPedido(p.mesa))}</span>` : ''}</div>
+                                <span class="marca-taca" aria-hidden="true">${i + 1}</span>
+                                <div class="proximo-info">
+                                    <div class="font-bold text-gray-800"><span class="sr-only">${i + 1}. </span>${escaparHtml(capitalizarNomePedido(p.nome))}${p.mesa ? ` <span class="proximo-mesa">${t('mesa_inline')} ${escaparHtml(normalizarMesaPedido(p.mesa))}</span>` : ''}</div>
+                                    <div class="text-sm text-gray-500">${formatarMusicaArtista(escaparHtml(p.musica), escaparHtml(p.artista))}</div>
                                     ${motivoHtml}
                                 </div>
-                                <div class="text-xs text-gray-400 font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(p.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(p.vezesCantadas) || 0}x</div>
+                                <div class="text-xs text-gray-500 font-bold" title="Vezes que cantou nesta noite" aria-label="${Number(p.vezesCantadas) || 0} vezes cantadas nesta noite">${Number(p.vezesCantadas) || 0}x</div>
                             `;
                             proximosList.appendChild(li);
                         }
