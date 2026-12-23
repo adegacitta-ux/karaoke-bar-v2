@@ -19,8 +19,13 @@
             .then((resposta) => resposta.json())
             .then((manifest) => {
                 const pagina = window.location.pathname.split('/').pop() || 'index.html';
-                manifest.start_url = `./${pagina}?bar=${encodeURIComponent(barId)}`;
+                // Endereços relativos não funcionam num manifest servido por blob:
+                // (o navegador ignorava start_url, scope e todos os ícones).
+                const absoluto = (caminho) => new URL(caminho, window.location.href).href;
+                manifest.start_url = absoluto(`./${pagina}?bar=${encodeURIComponent(barId)}`);
                 manifest.id = manifest.start_url;
+                manifest.scope = absoluto(manifest.scope || './');
+                (manifest.icons || []).forEach((icone) => { icone.src = absoluto(icone.src); });
                 const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
                 linkManifest.setAttribute('href', URL.createObjectURL(blob));
             })

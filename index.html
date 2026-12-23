@@ -1062,7 +1062,7 @@
                             </div>
                             <div>
                                 <label for="input-artista" class="block text-sm font-medium text-gray-700 mb-1"><span data-i18n="label_artista">Artista</span> <span id="artista-opcional-tag" class="hidden text-gray-400 font-normal" data-i18n="artista_opcional_tag">(opcional — já veio do YouTube)</span></label>
-                                <input type="text" id="input-artista" required maxlength="100" placeholder="Ex.: Chitãozinho e Xororó" aria-describedby="erro-artista" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                                <input type="text" id="input-artista" required maxlength="80" placeholder="Ex.: Chitãozinho e Xororó" aria-describedby="erro-artista" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
                                 <p id="erro-artista" class="hidden text-xs text-red-600 mt-1" role="alert"></p>
                             </div>
                             <p id="indicador-creditos" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-center" role="status" aria-live="polite"></p>
@@ -1966,7 +1966,7 @@
                 erro_musica_longa: 'Nome da música muito longo (máximo 100 caracteres).',
                 erro_musica_link: 'Isso parece um link, não o nome da música. Digite o nome ou use o botão Buscar no YouTube.',
                 erro_artista_vazio: 'Digite o nome do artista (ou busque a música no YouTube).',
-                erro_artista_longo: 'Nome do artista muito longo (máximo 100 caracteres).',
+                erro_artista_longo: 'Nome do artista muito longo (máximo 80 caracteres).',
                 fila_encerrada_alert: 'Fila encerrada por hoje: já atingimos o limite de músicas até as 23h. Obrigado!',
                 erro_enviar_pedido: 'Não deu pra enviar seu pedido agora. Tente de novo em alguns segundos.',
                 limite_creditos_alert: 'Você já tem {n} músicas na fila. Libera outro pedido em cerca de {minutos} min.',
@@ -2186,7 +2186,7 @@
                 erro_musica_longa: 'Song name too long (maximum 100 characters).',
                 erro_musica_link: 'That looks like a link, not a song name. Type the song title or use the Search YouTube button.',
                 erro_artista_vazio: "Enter the artist's name (or search for the song on YouTube).",
-                erro_artista_longo: 'Artist name too long (maximum 100 characters).',
+                erro_artista_longo: 'Artist name too long (maximum 80 characters).',
                 fila_encerrada_alert: 'Queue closed for tonight: we have reached the song limit until 11 PM. Thank you!',
                 erro_enviar_pedido: "Couldn't send your request right now. Please try again in a few seconds.",
                 limite_creditos_alert: 'You already have {n} songs in the queue. Another request frees up in about {minutos} min.',
@@ -2472,6 +2472,8 @@
                 useFirebase = false;
                 updateFirebaseStatus(false);
                 carregarDoLocalStorage();
+                filaCarregada = true;
+                apresentacaoCarregada = true;
                 // Sem Firebase não existe etapa de restauração de sessão. Libera
                 // o envio no modo local em vez de deixar o formulário travado
                 // indefinidamente esperando onAuthStateChanged.
@@ -2747,10 +2749,11 @@
         // (mesma contagem usada em podeAdicionarPedido) — em vermelho quando já bateu
         // o teto, sinal de que só está conseguindo pedir mais porque a fila está curta.
         // Escapa um deviceId pra poder colocar dentro de um literal de string JS de
-        // aspas simples num atributo onclick (deviceIds são UUIDs normalmente, sem
-        // esses caracteres, mas o formato legado/local não é garantido).
+        // aspas simples num atributo onclick. São DUAS camadas: primeiro a string
+        // JS, depois o atributo HTML — sem a segunda, uma aspa dupla no deviceId
+        // (que vem do cliente) fechava o atributo e injetava HTML na tela do DJ.
         function escaparParaStringJs(texto) {
-            return String(texto).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            return escaparHtml(String(texto).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]/g, ' '));
         }
 
         function badgeDispositivo(pedido, filaAtual) {
@@ -2815,7 +2818,8 @@
             artista: (valor, campoObrigatorio) => {
                 const v = (valor || '').trim();
                 if (campoObrigatorio && v.length === 0) return { valido: false, mensagem: t('erro_artista_vazio') };
-                if (v.length > 100) return { valido: false, mensagem: t('erro_artista_longo') };
+                // Mesmo limite de database.rules.json (campo "artista").
+                if (v.length > 80) return { valido: false, mensagem: t('erro_artista_longo') };
                 return { valido: true };
             }
         };
@@ -3338,10 +3342,15 @@
             if (meus.length === 0) return;
 
             // Limpa da lista quem já não está mais esperando (cantou, foi removido, etc.)
-            const idsNaFila = new Set(fila.map(p => p.id));
-            const idsEmAndamento = apresentacaoAtual ? new Set([apresentacaoAtual.id]) : new Set();
-            meus = meus.filter(id => idsNaFila.has(id) || idsEmAndamento.has(id));
-            salvarMeusPedidos(meus);
+            // Só depois que a fila E a apresentação foram carregadas: ao abrir
+            // a página as duas ainda estão vazias, e limpar nessa hora apagava os
+            // pedidos da pessoa a cada recarregamento.
+            if (filaCarregada && apresentacaoCarregada) {
+                const idsNaFila = new Set(fila.map(p => p.id));
+                const idsEmAndamento = apresentacaoAtual ? new Set([apresentacaoAtual.id]) : new Set();
+                meus = meus.filter(id => idsNaFila.has(id) || idsEmAndamento.has(id));
+                salvarMeusPedidos(meus);
+            }
 
             // Usa só a fila ATIVA — um pedido ausente (ver acaoMarcarAusente) não
             // conta como "próximo da vez" mesmo se sobrar sozinho no topo do array.
@@ -4269,6 +4278,18 @@
         //     precisa estar atualizada pra calcular a prioridade de um pedido novo)
         //   - historico: só as últimas 12 em tempo real (cobre o uso normal); a
         //     lista completa só é buscada sob demanda (ver carregarHistoricoCompleto)
+        // Viram true quando o dado real chega (do servidor, ou do localStorage no
+        // modo local). Antes disso "fila vazia" quer dizer só "ainda não sei".
+        let filaCarregada = false;
+        let apresentacaoCarregada = false;
+
+        // Ignora um nó de apresentação sem cantor (ex: só "avaliacoes", deixado por
+        // um voto que chegou depois do fim) — tratá-lo como apresentação em
+        // andamento travava o "Chamar próximo" do DJ.
+        function apresentacaoValida(valor) {
+            return valor && valor.nome ? valor : null;
+        }
+
         function sincronizarComFirebase() {
             if (!useFirebase || !db) return;
 
@@ -4289,12 +4310,14 @@
                 }
                 atualizarIndicadorNovosPedidos();
                 fila = filaRecebida;
+                filaCarregada = true;
                 atualizarUI();
             }, (error) => tratarErroDeSincronizacao(error));
 
             db.ref(caminhoBar('apresentacaoAtual')).on('value', (snapshot) => {
                 if (syncInProgress) return;
-                apresentacaoAtual = snapshot.val() || null;
+                apresentacaoAtual = apresentacaoValida(snapshot.val());
+                apresentacaoCarregada = true;
                 atualizarUI();
             }, (error) => tratarErroDeSincronizacao(error));
 
@@ -4360,7 +4383,11 @@
         // de volta a partir da própria chave do mapa.
         function mapaFilaParaArray(mapa) {
             if (!mapa) return [];
-            if (Array.isArray(mapa)) return mapa; // dado antigo (schema anterior), só por segurança
+            if (Array.isArray(mapa)) {
+                // Dado antigo (schema anterior), ou mapa com ids pequenos que o
+                // Firebase entrega como array: a posição é o próprio id.
+                return mapa.map((p, i) => (p ? { ...p, id: p.id ?? i } : null)).filter(Boolean);
+            }
             // Ordena por pedidoId (mesmo esquema de objetoParaArray, aqui acima) —
             // como pedidoId é o próprio "id" gerado em montarNovoPedido
             // (Date.now() + ...), essa ordem ascendente é a ordem de chegada, a
@@ -4406,6 +4433,7 @@
                 .then((snapshot) => {
                     historico = objetoParaArray(snapshot.val());
                     historicoCompletoCarregado = true;
+                    ouvirHistoricoCompleto();
                     atualizarUI();
                     return true;
                 })
@@ -4415,6 +4443,23 @@
                 })
                 .finally(() => { buscandoHistoricoCompleto = null; });
             return buscandoHistoricoCompleto;
+        }
+
+        // Depois de carregado, o histórico completo continua AO VIVO. Antes ele
+        // congelava nesse ponto: com dois aparelhos de DJ, cada um ficava com uma
+        // cópia velha, sem ver as músicas (nem o "Limpar Tudo") do outro.
+        let ouvindoHistoricoCompleto = false;
+        function ouvirHistoricoCompleto() {
+            if (ouvindoHistoricoCompleto || !useFirebase || !db) return;
+            ouvindoHistoricoCompleto = true;
+            db.ref(caminhoBar('historico')).on('value', (snapshot) => {
+                if (syncInProgress) return;
+                historico = objetoParaArray(snapshot.val());
+                atualizarUI();
+            }, (error) => {
+                ouvindoHistoricoCompleto = false;
+                tratarErroDeSincronizacao(error);
+            });
         }
 
         function salvarNoFirebase() {
@@ -4632,6 +4677,14 @@
             }
         });
 
+        // A API do YouTube devolve títulos com entidades HTML ("Guns N&#39; Roses").
+        // <textarea> só decodifica texto: não cria elementos nem executa nada.
+        function decodificarEntidadesHtml(texto) {
+            const area = document.createElement('textarea');
+            area.innerHTML = texto || '';
+            return area.value;
+        }
+
         async function buscarNoYoutube() {
             const query = document.getElementById('youtube-busca-input').value.trim();
             const resultadosDiv = document.getElementById('youtube-resultados');
@@ -4675,8 +4728,8 @@
                 resultadosDiv.innerHTML = '';
                 itens.forEach(item => {
                     const videoId = item.id.videoId;
-                    const titulo = item.snippet.title;
-                    const canal = item.snippet.channelTitle;
+                    const titulo = decodificarEntidadesHtml(item.snippet.title);
+                    const canal = decodificarEntidadesHtml(item.snippet.channelTitle);
                     const thumb = item.snippet.thumbnails?.default?.url || '';
 
                     const card = document.createElement('button');
@@ -4710,7 +4763,9 @@
         function escaparHtml(texto) {
             const div = document.createElement('div');
             div.textContent = (texto === null || texto === undefined) ? '' : String(texto);
-            return div.innerHTML;
+            // innerHTML não escapa aspas, e este texto também é usado dentro de
+            // atributos (title, href, aria-label).
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         // Remove acentos e deixa minúsculo — usado pra AGRUPAR nomes/textos parecidos
@@ -4734,7 +4789,7 @@
 
         function selecionarVideoYoutube(videoId, titulo) {
             youtubeUrlSelecionada = `https://www.youtube.com/watch?v=${videoId}`;
-            document.getElementById('input-musica').value = titulo;
+            document.getElementById('input-musica').value = titulo.slice(0, 100);
 
             // Quando a música vem do YouTube, o título já traz tudo (música + artista) —
             // não faz sentido obrigar a pessoa a digitar o artista de novo.
@@ -4908,7 +4963,7 @@
             const tagOpcional = document.getElementById('artista-opcional-tag');
             // Setar .value por JS não dispara o 'input' que desfaz a escolha do YouTube.
             inputMusica.value = fav.musica.slice(0, 100);
-            inputArtista.value = (fav.artista || '').slice(0, 100);
+            inputArtista.value = (fav.artista || '').slice(0, 80);
             if (fav.youtubeUrl) {
                 // Já foi pedida com um vídeo do YouTube: reaproveita o link, igual a escolher no modal.
                 youtubeUrlSelecionada = fav.youtubeUrl;
@@ -5331,7 +5386,7 @@
                     // lido diretamente do Firebase, não apenas a cópia local do cliente.
                     if (fechamentoSnapshot.val() === true) {
                         filaManualFechada = true;
-                        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.textContent = btnEnviar.dataset.labelOriginal || 'ENVIAR PEDIDO'; }
+                        liberarBotaoEnviar(btnEnviar);
                         mostrarAvisoCliente(t('fila_encerrada_alert'));
                         atualizarUI();
                         return;
@@ -5343,12 +5398,12 @@
                     // bloquear esse dispositivo). Dispositivo bloqueado é checado
                     // ANTES de qualquer outra coisa.
                     if (dispositivoBloqueado(DEVICE_ID, dispositivosBloqueados)) {
-                        if (btnEnviar) { btnEnviar.disabled = false; }
+                        liberarBotaoEnviar(btnEnviar);
                         mostrarAvisoCliente(t('dispositivo_bloqueado_alert'));
                         return;
                     }
                     if (!podeAdicionarPedido(listaAtual, DEVICE_ID)) {
-                        if (btnEnviar) { btnEnviar.disabled = false; }
+                        liberarBotaoEnviar(btnEnviar);
                         mostrarAvisoCliente(textoLimiteCreditos());
                         return;
                     }
@@ -5394,13 +5449,13 @@
                         if (error) {
                             console.error('❌ Erro ao gravar pedido:', error);
                             alert(t('erro_enviar_pedido'));
-                            if (btnEnviar) { btnEnviar.disabled = false; }
+                            liberarBotaoEnviar(btnEnviar);
                         }
                     });
                 }).catch((error) => {
                     console.error('❌ Erro ao ler a fila antes de gravar pedido:', error);
                     alert(t('erro_enviar_pedido'));
-                    if (btnEnviar) { btnEnviar.disabled = false; }
+                    liberarBotaoEnviar(btnEnviar);
                 });
             } else {
                 // Sem Firebase (modo offline/local) não existe risco de dois dispositivos
@@ -5417,13 +5472,17 @@
             }
         }
 
+        // Destrava o botão e devolve o rótulo normal, no idioma atual (o envio troca
+        // o texto por "ENVIANDO PEDIDO...").
+        function liberarBotaoEnviar(btn) {
+            if (!btn) return;
+            btn.disabled = false;
+            btn.textContent = t('btn_enviar_pedido');
+        }
+
         // Parte final do envio do pedido — comum aos dois caminhos (com ou sem Firebase)
         function finalizarEnvioPedido(nome, mesa, btnEnviar, pedido) {
-            if (btnEnviar) {
-                btnEnviar.disabled = false;
-                btnEnviar.textContent = btnEnviar.dataset.labelOriginal || 'ENVIAR PEDIDO';
-            }
-            if (btnEnviar && !btnEnviar.dataset.labelOriginal) btnEnviar.dataset.labelOriginal = 'ENVIAR PEDIDO';
+            liberarBotaoEnviar(btnEnviar);
 
             // Lembra o nome e a mesa neste navegador, para não precisar digitar de novo
             // da próxima vez — se isso falhar, não pode impedir o resto da confirmação
@@ -6127,7 +6186,7 @@
         // deixar o servidor "travado" achando que alguém está se apresentando.
         function acaoProximoFirebase(id, pedidoLocal) {
             db.ref(caminhoBar('apresentacaoAtual')).transaction((atualNoServidor) => {
-                if (atualNoServidor) return; // aborta: já tem apresentação rolando no servidor
+                if (apresentacaoValida(atualNoServidor)) return; // aborta: já tem apresentação rolando no servidor
                 return { ...pedidoLocal, avaliacoes: {}, iniciadoEm: new Date().toISOString() };
             }, (error, comprometido, snapshotApresentacao) => {
                 if (error) {
@@ -6139,7 +6198,7 @@
                     // Outra aba/dispositivo já chamou alguém nesse meio-tempo —
                     // sincroniza com o que realmente está em andamento em vez de
                     // seguir com um pedido que não é mais o atual.
-                    apresentacaoAtual = snapshotApresentacao.val();
+                    apresentacaoAtual = apresentacaoValida(snapshotApresentacao.val());
                     atualizarUI();
                     alert('Outra tela do admin já chamou alguém. Atualizando a fila...');
                     return;
@@ -6355,23 +6414,23 @@
             registrarNoHistoricoPermanente(registro); // guarda pra sempre, mesmo depois de "Limpar Tudo"
 
             if (useFirebase && db) {
-                // Só grava "apresentacaoAtual" (libera o mutex — ver
-                // acaoProximoFirebase/acaoNaoApareceuFirebase) e "historico" — NUNCA
-                // o objeto inteiro (fila/contagem/etc, como salvarNoFirebase()
-                // fazia), pra não sobrescrever com a cópia local o que outra aba do
-                // admin possa ter mudado nesses campos nesse meio-tempo.
-                // "historico" continua sendo um .update() de array inteiro (não
-                // .push() por item, como historicoPermanente) — duas finalizações
-                // em abas diferentes quase ao mesmo tempo ainda podem fazer uma
-                // sobrescrever a outra aqui. Risco pré-existente, não introduzido
-                // por essa mudança, e fora do escopo deste fix (esse cobre
-                // fila/contagem/apresentacaoAtual, a causa do desalinhamento de
-                // vezesCantadas). historicoPermanente (linha acima) não tem esse
-                // problema porque já usa push().
-                const dados = { apresentacaoAtual: null };
-                if (historicoCompletoCarregado) dados.historico = historico;
-                db.ref(caminhoBar()).update(dados, (error) => {
-                    if (error) { console.error('❌ Erro ao finalizar apresentação:', error); avisarFalhaAoSalvar(error); }
+                // Duas gravações pequenas, cada uma em cima do dado ATUAL do servidor
+                // (nunca da cópia local, que pode estar atrás da de outro DJ).
+                // 1) Libera o palco, só se ainda for esta mesma apresentação.
+                db.ref(caminhoBar('apresentacaoAtual')).transaction((atual) => {
+                    if (atual && atual.nome && String(atual.id) !== String(pedido.id)) return; // outra tela já chamou o próximo
+                    return null;
+                }, (error) => {
+                    if (error) { console.error('❌ Erro ao liberar o palco:', error); avisarFalhaAoSalvar(error); }
+                });
+                // 2) Acrescenta esta música no topo do histórico da noite.
+                db.ref(caminhoBar('historico')).transaction((atual) => {
+                    const lista = objetoParaArray(atual).filter(Boolean);
+                    // A mesma apresentação finalizada em duas telas entra uma vez só.
+                    if (lista.some(h => String(h.id) === String(registro.id) && h.iniciadoEm === registro.iniciadoEm)) return;
+                    return [registro, ...lista];
+                }, (error) => {
+                    if (error) { console.error('❌ Erro ao gravar no histórico:', error); avisarFalhaAoSalvar(error); }
                 });
             } else {
                 salvarNoLocalStorage();
@@ -7015,8 +7074,8 @@
                 }, (error, comprometido, snapshot) => {
                     if (error) { console.error('❌ Erro ao voltar da ausência:', error); avisarFalhaAoSalvar(error); return; }
                     if (comprometido && snapshot && snapshot.exists()) {
-                        const atualizado = snapshot.val();
-                        fila = fila.map(p => String(p.id) === String(id) ? atualizado : p);
+                        const atualizado = snapshot.val(); // o id é a chave do nó, não vem no valor
+                        fila = fila.map(p => String(p.id) === String(id) ? { ...atualizado, id: p.id } : p);
                         ordenarFila();
                     }
                     atualizarUI();
@@ -7148,6 +7207,7 @@
             // zerar tudo de uma vez, então não faz sentido escrever só um path
             // por vez aqui.
             salvarNoFirebase();
+            ouvirHistoricoCompleto();
             atualizarUI();
         }
 
