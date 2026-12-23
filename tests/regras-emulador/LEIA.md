@@ -1,13 +1,16 @@
-# Teste das regras no emulador (sem tocar no banco real)
+# Testes no emulador do Firebase (sem tocar no banco real)
 
-Confere, no emulador do Realtime Database, que a lista `bares/{bar}/admins` (login do DJ com Google)
-funciona e que clientes anônimos continuam como antes.
+- `admins-google.test.mjs`: as regras de `database.rules.json` (login do DJ, donos dos pedidos, campos aceitos, votos).
+- `fluxo-firebase.test.mjs`: as páginas num navegador ligado aos emuladores (dois DJs, Subir/Descer, recarregar a página, telão...).
+
+Rodam sozinhos no GitHub a cada PR. Para rodar no computador:
 
 ```bash
 cd tests/regras-emulador
-npm i --no-save firebase-tools@14 @firebase/rules-unit-testing firebase --legacy-peer-deps
-npx firebase emulators:exec --only database --project demo-karaoke "node admins-google.test.mjs"
+npm install --no-package-lock --legacy-peer-deps
+npx playwright install chromium
+npm test
 ```
 
-Precisa de Java 11+. O pedido do cliente depende da hora de Brasília (12h–22h59), então esse caso
-muda de resultado esperado conforme o horário em que o teste roda.
+Precisa de Java 21+. Os testes usam as regras do repositório; as regras publicadas só mudam quando
+`database.rules.json` é colado no Console do Firebase.

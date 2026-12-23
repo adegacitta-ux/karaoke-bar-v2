@@ -14,3 +14,9 @@ graphify-out/.graphify_chunk_*.json
 graphify-out/cost.json
 graphify-out/cache/last_query_stamp
 graphify-out/cache/stat-index.json
+
+# Testes no emulador do Firebase
+tests/regras-emulador/node_modules/
+tests/regras-emulador/package-lock.json
+tests/regras-emulador/*.log
+tests/regras-emulador/regras-copiadas.json

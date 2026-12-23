@@ -304,19 +304,38 @@
     // recebe o nó inteiro do bar). Nada é gravado; nenhum campo novo no banco.
     const MIN_VOTOS_MAIS_APLAUDIDA=2;
     const ROTACAO_DESTAQUES_MS=12000;
-    let ultimoHistorico=[],ultimaContagem={},modoPainel='recentes',rotacaoDestaques=null;
+    let ultimoHistorico=[],ultimaContagem={},ultimaApresentacao=null,modoPainel='recentes',rotacaoDestaques=null;
     function nomeDaChaveContagem(chave){
-      if(!String(chave||'').startsWith('nome:'))return '';
-      const corpo=chave.slice(5),i=corpo.lastIndexOf('@mesa');
+      const prefixo=['pessoa:','nome:'].find(p=>String(chave||'').startsWith(p));
+      if(!prefixo)return ''; // "aparelho:" é cópia usada só na regra anti-burla
+      const corpo=chave.slice(prefixo.length),i=corpo.lastIndexOf('@mesa');
       const nomes=(i>=0?corpo.slice(0,i):corpo).split('+').filter(Boolean).map(formatarNomeExibicao).join(' & ');
       const mesa=i>=0?normalizarMesa(corpo.slice(i+5)).toLocaleUpperCase('pt-BR'):'';
       return mesa?nomes+' · Mesa '+mesa:nomes;
     }
-    function calcularDestaques(historico,contagem){
+    // Mesma normalização de normalizarNomeContagem() do index.html: a chave não
+    // tem acento, então o nome bonito vem dos pedidos conhecidos.
+    function nomesComAcento(pedidos){
+      const nomes={};
+      (pedidos||[]).filter(Boolean).forEach(p=>String(p.nome||'').split(/\s+e\s+|\s*[&\/+,]\s*/i).forEach(parte=>{
+        const chave=parte.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').trim().replace(/\s+/g,' ');
+        if(chave && !nomes[chave])nomes[chave]=formatarNomeExibicao(parte);
+      }));
+      return nomes;
+    }
+    function calcularDestaques(historico,contagem,atual){
+      const chaves=Object.keys(contagem||{});
+      const temContagemNova=chaves.some(chave=>chave.startsWith('pessoa:'));
+      const acentos=nomesComAcento([atual,...(historico||[])]);
       // Soma chaves antigas que só diferem na grafia da mesa ("mesa5" e "5").
       const porNome={};
       Object.entries(contagem||{}).forEach(([chave,qtd])=>{
-        const nome=nomeDaChaveContagem(chave);
+        if(temContagemNova && chave.startsWith('nome:'))return;
+        let nome=nomeDaChaveContagem(chave);
+        if(chave.startsWith('pessoa:')){
+          const [semAcento,...resto]=nome.split(' · ');
+          nome=[acentos[semAcento.toLowerCase()]||semAcento,...resto].join(' · ');
+        }
         if(nome)porNome[nome]=(porNome[nome]||0)+(Number(qtd)||0);
       });
       const podio=Object.entries(porNome)
@@ -350,7 +369,7 @@
     function renderPainelHistorico(){
       const section=document.getElementById('recent-history');
       if(!section)return;
-      const destaques=calcularDestaques(ultimoHistorico,ultimaContagem);
+      const destaques=calcularDestaques(ultimoHistorico,ultimaContagem,ultimaApresentacao);
       const temDestaques=destaques.podio.length>0||!!destaques.aplaudida;
       const modo=(modoPainel==='destaques'&&temDestaques)?'destaques':'recentes';
       section.dataset.modo=modo;
@@ -394,7 +413,9 @@
     }
     function renderData(data){
       data=data||{};
-      const atual=data.apresentacaoAtual||null;
+      // Sem nome não é apresentação (ex: só um voto atrasado).
+      const atual=data.apresentacaoAtual&&data.apresentacaoAtual.nome?data.apresentacaoAtual:null;
+      ultimaApresentacao=atual;
       verificarNovaChamada(atual);
       const historico=filaParaArray(data.historico).filter(item=>item && (item.nome || item.musica));
       const fila=ordenarFilaDoTelão(filaParaArray(data.fila),historico[0]||null);

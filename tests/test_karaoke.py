@@ -2758,7 +2758,7 @@ def test_historico_completo_sob_demanda(browser, base_url):
                         window.__buscouCompleto = true;
                         return Promise.resolve({ val: () => historicoCompleto20 });
                     },
-                    on: function(evento, cb) { cb({ val: () => null }); }
+                    on: function(evento, cb) { cb({ val: () => path.endsWith('/historico') ? historicoCompleto20 : null }); }
                 };
             }
         };
@@ -3647,6 +3647,7 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
     cliente_a = {"uid": "uid-a", "token": {}}
     dono_do_pedido_b = {"uid": "uid-b", "token": {}}
     root = {"bares": {"TESTE": {"config": {"adminEmail": "dj@bar.com"}, "admins": {"dono@gmail,com": True}}}}
+    root_com_palco = {"bares": {"TESTE": {"config": {"adminEmail": "dj@bar.com"}, "karaoke": {"apresentacaoAtual": {"nome": "Ana"}}}}}
     pedido_de_b = {"criadoPor": "uid-b", "nome": "Beto", "timestampFila": 1000}
     # Horários de Brasília (UTC-3) em ms UTC, como o "now" do servidor.
     AS_20H = 1796943600000    # 10/12/2026 20:00 BRT (23:00 UTC)
@@ -3748,13 +3749,21 @@ def test_regras_de_ownership_fila_e_avaliacoes(browser, base_url):
         ("vezesCantadas_normal_e_aceito", "validate_vezes", True, {"newData": 2}),
         # --- apresentacaoAtual/avaliacoes/$votanteId ---
         ("voto_com_votanteId_igual_ao_proprio_uid_e_permitido", "write_aval", True, {
-            "auth": cliente_a, "$votanteId": "uid-a",
+            "auth": cliente_a, "root": root_com_palco, "$barId": "TESTE", "$votanteId": "uid-a",
         }),
         ("voto_com_votanteId_de_OUTRO_uid_e_rejeitado", "write_aval", False, {
-            "auth": cliente_a, "$votanteId": "uid-b",
+            "auth": cliente_a, "root": root_com_palco, "$barId": "TESTE", "$votanteId": "uid-b",
         }),
         ("sem_autenticacao_NAO_pode_votar", "write_aval", False, {
-            "auth": None, "$votanteId": "uid-a",
+            "auth": None, "root": root_com_palco, "$barId": "TESTE", "$votanteId": "uid-a",
+        }),
+        ("voto_sem_ninguem_no_palco_e_rejeitado", "write_aval", False, {
+            "auth": cliente_a, "root": root, "$barId": "TESTE", "$votanteId": "uid-a",
+        }),
+        # Bar sem adminEmail: "sem e-mail" não pode contar como igual a "sem admin".
+        ("anonimo_NAO_vira_admin_de_bar_inexistente", "write_fila", False, {
+            "auth": cliente_a, "root": {"bares": {}}, "$barId": "OUTRO", "now": AS_20H,
+            "data": pedido_de_b, "newData": {**pedido_de_b, "timestampFila": 9999},
         }),
         ("nota_valida_dentro_do_intervalo_e_aceita", "validate_aval", True, {"newData": 3}),
         ("nota_acima_de_5_e_rejeitada", "validate_aval", False, {"newData": 6}),
